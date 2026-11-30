@@ -150,7 +150,7 @@ export async function fitStops(input: {
     const seconds = learner ? matrix.durations?.[learner.matrixIndex]?.[0] : null;
     if (learner && seconds != null && !Number.isNaN(seconds)) {
       const travel = seconds / 60;
-      home = { travel, arrive: addTravel(leave, travel, settings.lunchStart, settings.lunchEnd) };
+      home = { travel, arrive: addTravel(leave, travel, packed.lunchStart, packed.lunchEnd) };
     }
   }
   return { packed, missing, office: { ...officePoint, postcode: input.officePostcode }, home };

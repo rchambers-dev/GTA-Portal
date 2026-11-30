@@ -1575,8 +1575,9 @@ function DayTimeline({
   const stops = [...day.stops].filter((stop) => !hiddenStops.includes(`${date}:${stop.gtaId}`)).sort(
     (a, b) => (a.arriveMinutes ?? Number.MAX_SAFE_INTEGER) - (b.arriveMinutes ?? Number.MAX_SAFE_INTEGER) || a.sortOrder - b.sortOrder,
   );
-  const lunchStart = timeToMinutes(page.settings.lunchStart) ?? 12 * 60 + 30;
-  const lunchEnd = lunchStart + page.settings.lunchMinutes;
+  const configuredLunch = timeToMinutes(page.settings.lunchStart) ?? 12 * 60 + 30;
+  const lunchStart = packed?.lunchStart ?? configuredLunch;
+  const lunchEnd = packed?.lunchEnd ?? configuredLunch + page.settings.lunchMinutes;
   const leave = packed?.leaveMinutes ?? timeToMinutes(page.settings.startTime) ?? 10 * 60;
   const back = home?.arrive ?? packed?.returnArrive;
   const backTravel = home?.travel ?? packed?.returnTravel;
