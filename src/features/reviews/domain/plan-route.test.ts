@@ -150,6 +150,82 @@ describe("plan route", () => {
     ])).toBe(true);
   });
 
+  it("keeps same-workplace visits back to back and starts lunch when that block ends", () => {
+    const lunch: RouteSettings = {
+      ...settings,
+      startMinutes: 12 * 60,
+      lunchStart: 12 * 60 + 30,
+      lunchEnd: 13 * 60,
+      stayMinutes: 30,
+    };
+    const people = [
+      learner("ben", 1, "Babcock Land Defence", "HU17 7LX"),
+      learner("edward", 2, "Babcock Land Defence", "HU17 7LX"),
+    ];
+    const drive = matrix([
+      [0, 3 * 60, 3 * 60],
+      [3 * 60, 0, 5 * 60],
+      [3 * 60, 5 * 60, 0],
+    ]);
+    const packed = retimeDay(people, drive, 0, lunch, {});
+    expect(packed.stops.map((stop) => [stop.id, stop.arrive, stop.leave])).toEqual([
+      ["ben", 12 * 60 + 3, 12 * 60 + 18],
+      ["edward", 12 * 60 + 18, 12 * 60 + 33],
+    ]);
+    expect(packed.lunchStart).toBe(12 * 60 + 33);
+    expect(packed.lunchEnd).toBe(13 * 60 + 3);
+    expect(lunch.lunchStart).toBe(12 * 60 + 30);
+  });
+
+  it("still pushes a visit that has just driven from another site past lunch", () => {
+    const lunch: RouteSettings = {
+      ...settings,
+      startMinutes: 12 * 60,
+      lunchStart: 12 * 60 + 30,
+      lunchEnd: 13 * 60,
+      stayMinutes: 30,
+    };
+    const person = learner("visitor", 1, "Other Yard", "DN5 5EE");
+    const drive = matrix([
+      [0, 20 * 60],
+      [20 * 60, 0],
+    ]);
+    const packed = retimeDay([person], drive, 0, lunch, {});
+    expect(packed.stops[0].arrive).toBe(13 * 60);
+    expect(packed.stops[0].leave).toBe(13 * 60 + 30);
+    expect(packed.lunchStart).toBe(12 * 60 + 30);
+    expect(packed.lunchEnd).toBe(13 * 60);
+  });
+
+  it("splits a long same-site block at the latest lunch start", () => {
+    const lunch: RouteSettings = {
+      ...settings,
+      startMinutes: 12 * 60,
+      lunchStart: 12 * 60 + 30,
+      lunchEnd: 13 * 60,
+      stayMinutes: 15,
+      returnBy: 18 * 60,
+    };
+    const people = Array.from({ length: 9 }, (_, index) => learner(`p${index + 1}`, index + 1, "Yard", "HU17 7LX"));
+    const size = people.length + 1;
+    const drive = matrix(Array.from({ length: size }, () => Array.from({ length: size }, () => 0)));
+    const packed = retimeDay(people, drive, 0, lunch, {});
+    expect(packed.stops.slice(0, 8).map((stop) => [stop.arrive, stop.leave])).toEqual([
+      [12 * 60, 12 * 60 + 15],
+      [12 * 60 + 15, 12 * 60 + 30],
+      [12 * 60 + 30, 12 * 60 + 45],
+      [12 * 60 + 45, 13 * 60],
+      [13 * 60, 13 * 60 + 15],
+      [13 * 60 + 15, 13 * 60 + 30],
+      [13 * 60 + 30, 13 * 60 + 45],
+      [13 * 60 + 45, 14 * 60],
+    ]);
+    expect(packed.stops[8].arrive).toBe(14 * 60 + 30);
+    expect(packed.stops[8].leave).toBe(14 * 60 + 45);
+    expect(packed.lunchStart).toBe(14 * 60);
+    expect(packed.lunchEnd).toBe(14 * 60 + 30);
+  });
+
   it("reorders a route the same way as dropping a stop onto another", () => {
     expect(moveRouteIds(["a", "b", "c"], "a", "c")).toEqual(["b", "c", "a"]);
     expect(moveRouteIds(["a", "b", "c"], "c", "a")).toEqual(["c", "a", "b"]);
