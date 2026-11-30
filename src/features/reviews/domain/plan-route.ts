@@ -46,7 +46,15 @@ export type PackedDay = {
   leaveMinutes: number;
   callStart: number;
   callEnd: number;
+  /** Lunch actually used for this day. A same-site block can move it later than the settings window. */
+  lunchStart: number;
+  lunchEnd: number;
 };
+
+type LunchWindow = { start: number; end: number };
+
+/** Same-site work may delay lunch, but not by more than an hour and a half. */
+const LUNCH_SLIP_MINUTES = 90;
 
 function companyKey(value: string): string {
   return value.trim().toLowerCase();
@@ -92,11 +100,26 @@ export function addTravel(time: number, durationMinutes: number, lunchStart: num
   return start + durationMinutes;
 }
 
-export function scheduleStop(time: number, driveMinutes: number, stayMinutes: number, lunchStart: number, lunchEnd: number) {
+export function scheduleStop(
+  time: number,
+  driveMinutes: number,
+  stayMinutes: number,
+  lunchStart: number,
+  lunchEnd: number,
+  continueOnSite = false,
+) {
+  if (continueOnSite) {
+    const arrive = time + Math.max(0, driveMinutes);
+    return { arrive, leave: arrive + stayMinutes };
+  }
   let arrive = addTravel(time, driveMinutes, lunchStart, lunchEnd);
   arrive = skipLunch(arrive, lunchStart, lunchEnd);
   if (arrive < lunchStart && arrive + stayMinutes > lunchStart) arrive = lunchEnd;
   return { arrive, leave: arrive + stayMinutes };
+}
+
+function nominalLunch(settings: RouteSettings): LunchWindow {
+  return { start: settings.lunchStart, end: settings.lunchEnd };
 }
 
 function driveMinutesBetween(matrix: DriveMatrix, fromIndex: number, toIndex: number): number | null {
@@ -160,9 +183,14 @@ function planWorkplaceBatch(input: {
   together: RouteLearner[];
   nextFrozen?: { learner: RouteLearner; arrive: number } | null;
   ignoreReturnBy?: boolean;
+  lunch?: LunchWindow;
 }) {
   const { group, matrix, officeIndex, settings, together } = input;
   if (!group.length) return null;
+  const nominalStart = settings.lunchStart;
+  const duration = settings.lunchEnd - settings.lunchStart;
+  const latestLunch = nominalStart + LUNCH_SLIP_MINUTES;
+  let lunch = input.lunch ?? nominalLunch(settings);
   let currentTime = input.time;
   let currentLocation = input.location;
   let previous: { company?: string; postcode?: string } | null = input.lastStop;
@@ -173,7 +201,24 @@ function planWorkplaceBatch(input: {
     if (measured == null && !samePlace) return null;
     const travel = samePlace ? 0 : measured || 0;
     const stay = stayMinutesFor(learner, previous, together, settings);
-    const { arrive, leave } = scheduleStop(currentTime, travel, stay, settings.lunchStart, settings.lunchEnd);
+    const onSite = Boolean(samePlace) && travel === 0;
+    let arrive: number;
+    let leave: number;
+    if (onSite) {
+      const blockEnd = currentTime + stay;
+      const runsIntoLunch = currentTime < lunch.end && blockEnd > lunch.start;
+      if (runsIntoLunch && blockEnd > latestLunch) {
+        if (currentTime <= latestLunch) lunch = { start: currentTime, end: currentTime + duration };
+        ({ arrive, leave } = scheduleStop(currentTime, 0, stay, lunch.start, lunch.end));
+      } else if (runsIntoLunch) {
+        ({ arrive, leave } = scheduleStop(currentTime, 0, stay, lunch.start, lunch.end, true));
+        lunch = { start: leave, end: leave + duration };
+      } else {
+        ({ arrive, leave } = scheduleStop(currentTime, 0, stay, lunch.start, lunch.end, true));
+      }
+    } else {
+      ({ arrive, leave } = scheduleStop(currentTime, travel, stay, lunch.start, lunch.end));
+    }
     placed.push({ learner, travel, arrive, leave });
     currentTime = leave;
     currentLocation = learner.matrixIndex;
@@ -185,14 +230,14 @@ function planWorkplaceBatch(input: {
       ? 0
       : driveMinutesBetween(matrix, last.learner.matrixIndex, input.nextFrozen.learner.matrixIndex);
     if (toFrozen == null) return null;
-    const reach = addTravel(last.leave, toFrozen, settings.lunchStart, settings.lunchEnd);
+    const reach = addTravel(last.leave, toFrozen, lunch.start, lunch.end);
     if (reach > input.nextFrozen.arrive) return null;
   }
   const back = driveMinutesBetween(matrix, last.learner.matrixIndex, officeIndex);
   if (back == null && !input.ignoreReturnBy) return null;
-  const backAt = addTravel(last.leave, back || 0, settings.lunchStart, settings.lunchEnd);
+  const backAt = addTravel(last.leave, back || 0, lunch.start, lunch.end);
   if (!input.ignoreReturnBy && backAt > settings.returnBy) return null;
-  return { placed, time: currentTime, location: currentLocation, backAt };
+  return { placed, time: currentTime, location: currentLocation, backAt, lunch };
 }
 
 function chronologicalStops(stops: PackedStop[], matrix: DriveMatrix, officeIndex: number): PackedStop[] {
@@ -207,14 +252,21 @@ function chronologicalStops(stops: PackedStop[], matrix: DriveMatrix, officeInde
   });
 }
 
-function finishPackedDay(stops: PackedStop[], calls: { callStart: number; callEnd: number; leaveMinutes: number }, matrix: DriveMatrix, officeIndex: number, settings: RouteSettings): PackedDay {
+function finishPackedDay(
+  stops: PackedStop[],
+  calls: { callStart: number; callEnd: number; leaveMinutes: number },
+  matrix: DriveMatrix,
+  officeIndex: number,
+  settings: RouteSettings,
+  lunch: LunchWindow,
+): PackedDay {
   const ordered = chronologicalStops(stops, matrix, officeIndex);
   let returnTravel = 0;
   let returnArrive = settings.startMinutes;
   if (ordered.length) {
     const last = ordered[ordered.length - 1];
     returnTravel = driveMinutesBetween(matrix, last.matrixIndex, officeIndex) || 0;
-    returnArrive = addTravel(last.leave, returnTravel, settings.lunchStart, settings.lunchEnd);
+    returnArrive = addTravel(last.leave, returnTravel, lunch.start, lunch.end);
   }
   const driveTotal = ordered.reduce((sum, stop) => sum + stop.travelMinutes, 0) + (ordered.length ? returnTravel : 0);
   return {
@@ -225,6 +277,8 @@ function finishPackedDay(stops: PackedStop[], calls: { callStart: number; callEn
     leaveMinutes: calls.leaveMinutes,
     callStart: calls.callStart,
     callEnd: calls.callEnd,
+    lunchStart: lunch.start,
+    lunchEnd: lunch.end,
   };
 }
 
@@ -278,6 +332,7 @@ function packLinearSequence(
   const calls = scheduleOfficeCalls(settings.startMinutes, settings.callMinutes || 0, settings.lunchStart, settings.lunchEnd);
   let time = calls.leaveMinutes;
   let location = officeIndex;
+  let lunch = nominalLunch(settings);
   const stops: PackedStop[] = [];
   const placedIds = new Set<string>();
 
@@ -330,6 +385,7 @@ function packLinearSequence(
       settings,
       together: sequence,
       nextFrozen,
+      lunch,
     });
     if (!sim && keepAll) {
       sim = planWorkplaceBatch({
@@ -343,6 +399,7 @@ function packLinearSequence(
         together: sequence,
         nextFrozen: null,
         ignoreReturnBy: true,
+        lunch,
       });
     }
     if (!sim) continue;
@@ -352,9 +409,10 @@ function packLinearSequence(
     }
     time = sim.time;
     location = sim.location;
+    lunch = sim.lunch;
   }
 
-  let packed = finishPackedDay(stops, calls, matrix, officeIndex, settings);
+  let packed = finishPackedDay(stops, calls, matrix, officeIndex, settings, lunch);
   if (allowTrim) packed = trimPackedToReturnBy(packed, sequence, matrix, officeIndex, settings, frozenById);
   return packed;
 }
@@ -375,12 +433,13 @@ export function packDay(candidates: RouteLearner[], matrix: DriveMatrix, officeI
   const calls = scheduleOfficeCalls(settings.startMinutes, settings.callMinutes || 0, settings.lunchStart, settings.lunchEnd);
   let time = calls.leaveMinutes;
   let location = officeIndex;
+  let lunch = nominalLunch(settings);
   while (remaining.length) {
     const lastStop = stops[stops.length - 1] || null;
     let best: { group: RouteLearner[]; sim: NonNullable<ReturnType<typeof planWorkplaceBatch>>; tightness: number; samePlace: number; band: number; travel: number } | null = null;
     for (const group of workplaceGroups(remaining)) {
       const head = group[0];
-      const sim = planWorkplaceBatch({ group, time, location, lastStop, matrix, officeIndex, settings, together: group });
+      const sim = planWorkplaceBatch({ group, time, location, lastStop, matrix, officeIndex, settings, together: group, lunch });
       if (!sim) continue;
       const band = Math.max(...group.map((item) => item.dueRank));
       const samePlace = lastStop ? Number(sameWorkplace(lastStop, head)) : 0;
@@ -403,8 +462,9 @@ export function packDay(candidates: RouteLearner[], matrix: DriveMatrix, officeI
     }
     time = best.sim.time;
     location = best.sim.location;
+    lunch = best.sim.lunch;
   }
-  return finishPackedDay(stops, calls, matrix, officeIndex, settings);
+  return finishPackedDay(stops, calls, matrix, officeIndex, settings, lunch);
 }
 
 function workplaceInsertOrder(learners: RouteLearner[], candidate: RouteLearner, frozenById: Record<string, FrozenTime>): number[] {
@@ -492,6 +552,8 @@ export function emptyPackedDay(settings: RouteSettings): PackedDay {
     leaveMinutes: calls.leaveMinutes,
     callStart: calls.callStart,
     callEnd: calls.callEnd,
+    lunchStart: settings.lunchStart,
+    lunchEnd: settings.lunchEnd,
   };
 }
 
