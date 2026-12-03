@@ -4,7 +4,7 @@ import { loadVisibleLearnerConcerns } from "@/features/administration/domain/con
 import { londonToday } from "@/features/administration/domain/apprentice-tutor";
 import { excludeTestApprentices, isMissingTestColumn } from "@/features/administration/domain/test-apprentice";
 import { closedDaysInWeek, weekIsExcluded, type ClosureSpan } from "@/features/calendar/domain/open-days";
-import { buildReviewBoard, earliestBookedOn, latestCompletedOn, planBoardPill, stagePresentation, waitingOnTutors, type BoardCard, type ReviewBoard } from "./review-board";
+import { buildReviewBoard, earliestBookedOn, latestCompletedOn, onReviewRoster, planBoardPill, stagePresentation, waitingOnTutors, type BoardCard, type ReviewBoard } from "./review-board";
 import { pageAll, REVIEW_LOAD_ERROR } from "./page-all";
 
 export type ReviewBoardPage = ReviewBoard & { loadError: string | null };
@@ -165,8 +165,7 @@ export async function readReviewBoard(supabase: SupabaseClient): Promise<ReviewB
       is_test?: boolean | null;
     }>(apprenticesResult.data),
   )) {
-    if (row.status !== "in_learning") continue;
-    if (exited.has(row.gta_id)) continue;
+    if (!onReviewRoster(row.status, exited.has(row.gta_id))) continue;
     const tutorId = tutorOf.get(row.gta_id) || null;
     if (tutorId && hidden.has(tutorId)) continue;
     const review = firstOpen.get(row.gta_id);

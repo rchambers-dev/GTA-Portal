@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildReviewBoard, daysWaiting, earliestBookedOn, lastReviewLabel, latestCompletedOn, planBoardPill, sentLabel, stagePresentation, waitingOnTutors, type BoardCard } from "./review-board";
+import { buildReviewBoard, daysWaiting, earliestBookedOn, lastReviewLabel, latestCompletedOn, onReviewRoster, planBoardPill, sentLabel, stagePresentation, waitingOnTutors, type BoardCard } from "./review-board";
 
 function card(partial: Partial<BoardCard> & Pick<BoardCard, "gtaId" | "name" | "plannedOn">): BoardCard {
   return {
@@ -13,6 +13,17 @@ function card(partial: Partial<BoardCard> & Pick<BoardCard, "gtaId" | "name" | "
     ...partial,
   };
 }
+
+describe("review roster", () => {
+  it("keeps a learner who is in learning and has no active exit", () => {
+    expect(onReviewRoster("in_learning", false)).toBe(true);
+    expect(onReviewRoster("in_learning", true)).toBe(false);
+    expect(onReviewRoster("completed", false)).toBe(false);
+    expect(onReviewRoster("withdrawn", false)).toBe(false);
+    expect(onReviewRoster("break_in_learning", false)).toBe(false);
+    expect(onReviewRoster(null, false)).toBe(false);
+  });
+});
 
 describe("review board weeks", () => {
   const today = "2026-11-23";

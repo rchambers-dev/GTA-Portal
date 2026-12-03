@@ -1,5 +1,10 @@
 import { addDays, weekStartMonday } from "./plan-due";
 
+/** In learning, and no exit that is still in force. The Review Board and plan_counters both use this. */
+export function onReviewRoster(status: string | null | undefined, activeExit: boolean): boolean {
+  return status === "in_learning" && !activeExit;
+}
+
 export type BoardStage = "waiting" | "with_tutor" | "to_book" | "booked" | "locked" | "other";
 
 export type BoardCard = {
