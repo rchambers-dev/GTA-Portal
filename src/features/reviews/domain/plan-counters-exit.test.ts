@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const sql = readFileSync(
-  new URL("../../../../supabase/migrations/20261203161700_plan_counters_in_learning.sql", import.meta.url),
+  new URL("../../../../supabase/migrations/20261204091145_plan_counters_in_learning.sql", import.meta.url),
   "utf8",
 );
 
