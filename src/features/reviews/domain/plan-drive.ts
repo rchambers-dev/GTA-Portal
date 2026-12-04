@@ -76,13 +76,13 @@ export async function fitStops(input: {
   extras: DrivePerson[];
   settings: RouteSettings;
   people: DrivePerson[];
-}): Promise<{ packed: PackedDay; missing: string[]; office: (GeoPoint & { postcode: string }) | null; home: { travel: number; arrive: number } | null }> {
+}): Promise<{ packed: PackedDay; missing: string[]; office: (GeoPoint & { postcode: string }) | null; home: { travel: number; arrive: number } | null; estimated: boolean }> {
   const postcodes = [input.officePostcode, ...input.existing.map((stop) => stop.postcode), ...input.extras.map((person) => person.postcode)];
   const geo = await geocodePostcodes(postcodes);
   const officePoint = geo[normalisePostcode(input.officePostcode)];
   const settings = input.settings;
   if (!officePoint) {
-    return { packed: emptyPackedDay(settings), missing: [input.officePostcode], office: null, home: null };
+    return { packed: emptyPackedDay(settings), missing: [input.officePostcode], office: null, home: null, estimated: false };
   }
   const missing = input.extras.filter((person) => !geo[normalisePostcode(person.postcode)]).map((person) => person.postcode);
   const located: RouteLearner[] = [];
@@ -153,5 +153,5 @@ export async function fitStops(input: {
       home = { travel, arrive: addTravel(leave, travel, packed.lunchStart, packed.lunchEnd) };
     }
   }
-  return { packed, missing, office: { ...officePoint, postcode: input.officePostcode }, home };
+  return { packed, missing, office: { ...officePoint, postcode: input.officePostcode }, home, estimated: matrix.source === "estimate" };
 }

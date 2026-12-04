@@ -58,6 +58,13 @@ describe("unverified drop", () => {
     expect(lockExpiry("2026-07-16T14:00:00Z", new Date("2026-07-17T09:00:00Z")).active).toBe(false);
   });
 
+  it("keeps a stop placed after call end, and still hides one placed before it", () => {
+    const when = { date: today, today, nowMinutes: 15 * 60, callEnd };
+    expect(heldPastCallEnd(stop({ verified: false, pinnedAt: "2026-11-13T15:30:00Z" }), when)).toBe(false);
+    expect(heldPastCallEnd(stop({ verified: false, pinnedAt: "2026-11-13T08:00:00Z" }), when)).toBe(true);
+    expect(heldPastCallEnd(stop({ verified: false, pinnedAt: null }), when)).toBe(true);
+  });
+
   it("does not drop a stop on any other day", () => {
     expect(heldPastCallEnd(stop({ verified: false }), { date: "2026-11-12", today, nowMinutes: 15 * 60, callEnd })).toBe(false);
     expect(heldPastCallEnd(stop({ verified: false }), { date: "2026-11-16", today, nowMinutes: 15 * 60, callEnd })).toBe(false);

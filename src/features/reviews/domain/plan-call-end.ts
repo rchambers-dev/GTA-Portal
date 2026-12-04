@@ -76,9 +76,11 @@ export type CallEndStop = {
   completed: boolean;
   accepted: boolean;
   appointmentOn: string | null;
+  /** When the stop was pinned. Null keeps the old rule and hides it after call end. */
+  pinnedAt?: string | null;
 };
 
-/** True when this stop is today's unverified, unbooked visit and London time is at or after call end. */
+/** True when this stop is today's unverified, unbooked visit and should leave the plan after call end. */
 export function heldPastCallEnd(
   stop: CallEndStop,
   when: { date: string; today: string; nowMinutes: number; callEnd: number },
@@ -86,5 +88,8 @@ export function heldPastCallEnd(
   if (when.date !== when.today || when.nowMinutes < when.callEnd) return false;
   if (stop.verified || stop.completed || stop.accepted) return false;
   if (stop.appointmentOn === when.date) return false;
-  return true;
+  if (!stop.pinnedAt) return true;
+  const placed = londonClock(new Date(stop.pinnedAt));
+  if (placed.today !== when.today) return placed.today < when.today;
+  return placed.minutes < when.callEnd;
 }

@@ -3,7 +3,6 @@ import { canAddApprentice } from "@/features/administration/domain/apprentice-re
 import { londonToday } from "@/features/administration/domain/apprentice-tutor";
 import { ApprenticePageShell } from "@/features/apprentice-portal/components/ApprenticePageShell";
 import { loadPlanPage } from "../domain/plan-repository";
-import { loadClosureSpans } from "@/features/calendar/domain/closed-days";
 import { PlanView } from "./PlanView";
 import styles from "./plan.module.css";
 
@@ -22,7 +21,7 @@ export async function PlanScreen({
   const selectedMonth = month && /^\d{4}-\d{2}$/.test(month) ? month : selected.slice(0, 7);
   const canWrite = canAddApprentice(session);
   const page = await loadPlanPage({ canWrite, date: selected, month: selectedMonth });
-  const closedDays = await loadClosureSpans();
+  const closedDays = page.closedDays;
 
   return (
     <ApprenticePageShell

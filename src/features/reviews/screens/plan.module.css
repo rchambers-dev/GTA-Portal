@@ -390,6 +390,21 @@
   color: #9a3412;
 }
 
+.statusError {
+  color: #9c2f2f;
+  font-weight: 700;
+}
+
+.driveNote,
+.saving {
+  color: #5d6573;
+  margin: 4px 0 0;
+}
+
+.saving {
+  font-weight: 700;
+}
+
 .settingsPage {
   display: grid;
   grid-template-columns: 11rem minmax(0, 1fr);
