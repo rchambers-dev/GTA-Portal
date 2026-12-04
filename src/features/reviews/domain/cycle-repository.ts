@@ -19,6 +19,7 @@ import {
   type CycleStepId,
 } from "./cycle";
 import { methodLabel, reviewDueLabel } from "./plan-due";
+import { onReviewRoster } from "./review-board";
 import { pageAll, REVIEW_LOAD_ERROR } from "./page-all";
 import {
   emptyTutorForm,
@@ -119,6 +120,7 @@ async function loadShared(supabase: SupabaseClient): Promise<Loaded> {
     signoffsResult,
     profilesResult,
     concernsResult,
+    exitsResult,
     reviewersResult,
     formsResult,
     targetsResult,
@@ -137,6 +139,7 @@ async function loadShared(supabase: SupabaseClient): Promise<Loaded> {
     supabase.from("apprentice_safeguarding_signoffs").select("gta_id, signed_on, recorded_by").is("reversed_at", null),
     supabase.from("profiles").select("id, display_name"),
     loadVisibleLearnerConcerns(supabase),
+    supabase.from("learner_exits").select("gta_id, reversed_at"),
     supabase.from("review_reviewers").select("profile_id, is_default"),
     supabase.from("review_tutor_forms").select("pack_id, previous_summary, tutor_comment, entry_method, submitted_at"),
     supabase.from("review_targets").select("pack_id, kind, slot, action, owner, measure, target_date, status, carried_from_id"),
@@ -152,6 +155,14 @@ async function loadShared(supabase: SupabaseClient): Promise<Loaded> {
     eventsResult,
   ].find((result) => result.error);
   if (failed?.error) console.error("The review cycle could not be loaded.", failed.error.message);
+  if (exitsResult.error) console.error("Learner exits could not be loaded for the review cycle.", exitsResult.error.message);
+  const activeExit = new Set(
+    exitsResult.error
+      ? []
+      : asRows<{ gta_id: string; reversed_at: string | null }>(exitsResult.data)
+          .filter((row) => !row.reversed_at)
+          .map((row) => row.gta_id),
+  );
   const profiles = new Map(asRows<{ id: string; display_name: string | null }>(profilesResult.data).map((row) => [row.id, row.display_name || "Unnamed"]));
   const tutorRows = asRows<{ apprentice_id: string; tutor_id: string }>(tutorsResult.data);
   const tutors = new Map<string, { id: string; name: string }>();
@@ -161,7 +172,9 @@ async function loadShared(supabase: SupabaseClient): Promise<Loaded> {
   const reviewerRows = asRows<{ profile_id: string; is_default: boolean }>(reviewersResult.data);
   return {
     error: failed?.error ? REVIEW_LOAD_ERROR : null,
-    apprentices: excludeTestApprentices(asRows<ApprenticeRow>(apprenticesResult.data)),
+    apprentices: excludeTestApprentices(asRows<ApprenticeRow>(apprenticesResult.data)).filter((row) =>
+      onReviewRoster(row.status, activeExit.has(row.gta_id)),
+    ),
     programmes: new Map(asRows<{ id: string; name: string | null }>(programmesResult.data).map((row) => [row.id, row.name || "Programme"])),
     jobs: new Map(
       asRows<{ gta_id: string; employer_id: string | null; site_id: string | null; manager_id: string | null }>(jobsResult.data).map((row) => [
