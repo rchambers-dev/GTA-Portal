@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { loadVisibleLearnerConcerns } from "@/features/administration/domain/concern-reader";
 import { clientError } from "@/lib/http/client-error";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -84,6 +85,8 @@ export type PlanStop = {
   notes: string;
   notesUntil: string;
   method: string;
+  saving?: boolean;
+  pinnedAt?: string | null;
 };
 
 export type PlanSettings = {
@@ -132,6 +135,7 @@ export type PlanPageData = {
   days: PlanDay[];
   day: PlanDay | null;
   loadError: string | null;
+  closedDays: { date: string; name: string }[];
 };
 
 const EMPTY_COUNTS: Record<PlanCounter, number> = {
@@ -156,12 +160,6 @@ export async function readPlanPage(
   options: { canWrite: boolean; date: string; month: string },
 ): Promise<PlanPageData> {
   const today = londonToday();
-  const released = await supabase.rpc("release_unverified_after_call_end");
-  const releaseMissing = released.error?.code === "PGRST202"
-    || /release_unverified_after_call_end/i.test(released.error?.message || "");
-  const expired = await supabase.rpc("release_expired_review_locks");
-  const expiredMissing = expired.error?.code === "PGRST202"
-    || /release_expired_review_locks/i.test(expired.error?.message || "");
   const monthStart = `${options.month}-01`;
   const [year, month] = options.month.split("-").map(Number);
   const nextMonthDate = new Date(Date.UTC(year, month, 1));
@@ -182,8 +180,11 @@ export async function readPlanPage(
     settingsResult,
     daysResult,
     stopsResult,
-    completedResult,
     holdsResult,
+    bookingsResult,
+    packsResult,
+    formsResult,
+    closuresResult,
   ] = await Promise.all([
     supabase.from("plan_counters").select("gta_id, name, tutor, stage, counter, appointment_on"),
     loadPlanApprentices(supabase),
@@ -197,7 +198,7 @@ export async function readPlanPage(
     pageAll((from, to) =>
       supabase
         .from("reviews")
-        .select("id, gta_id, status, planned_on, actual_on, method, notes, interval_weeks")
+        .select("id, gta_id, status, planned_on, actual_on, method, notes, notes_until, interval_weeks")
         .range(from, to),
     ),
     loadVisibleLearnerConcerns(supabase),
@@ -219,19 +220,33 @@ export async function readPlanPage(
     supabase
       .from("review_day_stops")
       .select(
-        "date_on, gta_id, sort_order, kind, verified, completed, accepted, excluded, arrive_minutes, leave_minutes, locked_until_minutes, locked_at, lock_arrive_minutes, lock_leave_minutes, accepted_arrive_minutes, accepted_leave_minutes",
+        "date_on, gta_id, sort_order, kind, verified, completed, accepted, excluded, arrive_minutes, leave_minutes, locked_until_minutes, locked_at, lock_arrive_minutes, lock_leave_minutes, accepted_arrive_minutes, accepted_leave_minutes, pinned_at",
       )
       .gte("date_on", monthStart)
       .lt("date_on", nextMonth)
       .eq("excluded", false),
-    supabase
-      .from("reviews")
-      .select("id, gta_id, actual_on, method, planned_on")
-      .eq("status", "completed")
-      .order("actual_on", { ascending: false })
-      .limit(200),
     supabase.from("review_holds").select("review_id, held_until, reason, released_at"),
+    supabase.from("review_bookings").select("review_id, appointment_on, appointment_minutes, method"),
+    supabase.from("review_packs").select("id, review_id, gta_id, stage"),
+    supabase.from("review_tutor_forms").select("pack_id, entry_method, submitted_at"),
+    supabase.from("calendar_closures").select("name, starts_on, ends_on, removed_at").is("removed_at", null),
   ]);
+
+  let monthStops = stopsResult;
+  if (monthStops.error && /pinned_at/i.test(monthStops.error.message || "")) {
+    const again = await supabase
+      .from("review_day_stops")
+      .select(
+        "date_on, gta_id, sort_order, kind, verified, completed, accepted, excluded, arrive_minutes, leave_minutes, locked_until_minutes, locked_at, lock_arrive_minutes, lock_leave_minutes, accepted_arrive_minutes, accepted_leave_minutes",
+      )
+      .gte("date_on", monthStart)
+      .lt("date_on", nextMonth)
+      .eq("excluded", false);
+    monthStops = {
+      ...again,
+      data: (again.data ?? []).map((row) => ({ ...row, pinned_at: null })),
+    } as typeof stopsResult;
+  }
 
   const problems: string[] = [];
   for (const result of [
@@ -240,12 +255,10 @@ export async function readPlanPage(
     employmentsResult,
     reviewsResult,
     settingsResult,
-    stopsResult,
+    monthStops,
   ]) {
     if (result.error) problems.push(clientError("The plan could not be loaded.", result.error));
   }
-  if (released.error && !releaseMissing) problems.push(clientError("The plan could not be loaded.", released.error));
-  if (expired.error && !expiredMissing) problems.push(clientError("The plan could not be loaded.", expired.error));
 
   const employers = new Map(
     ((employersResult.data ?? []) as { employer_id: string; company_name: string }[]).map((row) => [
@@ -317,15 +330,6 @@ export async function readPlanPage(
       holds.set(row.review_id, { until, reason: row.reason?.trim() || "" });
     }
   }
-  const noteUntil = new Map<string, string>();
-  const untilResult = await pageAll<{ id: string; notes_until: string | null }>((from, to) =>
-    supabase.from("reviews").select("id, notes_until").range(from, to),
-  );
-  if (!untilResult.error) {
-    for (const row of untilResult.data) {
-      if (row.notes_until) noteUntil.set(row.id, row.notes_until);
-    }
-  }
   type ReviewRow = {
     id: string;
     gta_id: string;
@@ -334,9 +338,14 @@ export async function readPlanPage(
     actual_on: string | null;
     method: string | null;
     notes: string | null;
+    notes_until: string | null;
     interval_weeks: number | null;
   };
   const reviews = (reviewsResult.data ?? []) as ReviewRow[];
+  const noteUntil = new Map<string, string>();
+  for (const row of reviews) {
+    if (row.notes_until) noteUntil.set(row.id, row.notes_until);
+  }
   const openReview = new Map(reviews.filter((row) => row.status === "open").map((row) => [row.gta_id, row]));
   const lastActual = new Map<string, string>();
   for (const row of reviews) {
@@ -345,9 +354,7 @@ export async function readPlanPage(
     if (!current || row.actual_on > current) lastActual.set(row.gta_id, row.actual_on);
   }
   const bookings = new Map<string, { on: string | null; minutes: number | null; method: string | null }>();
-  const bookingResult = await supabase
-    .from("review_bookings")
-    .select("review_id, appointment_on, appointment_minutes, method");
+  const bookingResult = bookingsResult;
   if (bookingResult.error) problems.push(clientError("The plan could not be loaded.", bookingResult.error));
   const reviewById = new Map(reviews.map((row) => [row.id, row]));
   for (const row of (bookingResult.data ?? []) as {
@@ -365,10 +372,8 @@ export async function readPlanPage(
     });
   }
 
-  const packRows = await supabase.from("review_packs").select("id, review_id, gta_id, stage");
-  const formRows = packRows.error
-    ? { data: [], error: packRows.error }
-    : await supabase.from("review_tutor_forms").select("pack_id, entry_method, submitted_at");
+  const packRows = packsResult;
+  const formRows = formsResult;
   const formByPack = new Map(
     ((formRows.data ?? []) as { pack_id: string; entry_method: string | null; submitted_at: string | null }[]).map((row) => [row.pack_id, row]),
   );
@@ -506,6 +511,7 @@ export async function readPlanPage(
     lock_leave_minutes: number | null;
     accepted_arrive_minutes: number | null;
     accepted_leave_minutes: number | null;
+    pinned_at?: string | null;
   };
   function toStop(stop: StopRow): PlanStop {
     const person = byId.get(stop.gta_id);
@@ -544,11 +550,12 @@ export async function readPlanPage(
       notes: person?.notes || "",
       notesUntil: person?.notesUntil || "",
       method: person?.method || "in_person",
+      pinnedAt: stop.pinned_at ?? null,
     };
   }
   const stopsByDate = new Map<string, PlanStop[]>();
   const droppedByDate = new Map<string, number>();
-  for (const stop of (stopsResult.data ?? []) as StopRow[]) {
+  for (const stop of (monthStops.data ?? []) as StopRow[]) {
     const built = toStop(stop);
     if (
       !bookingResult.error &&
@@ -564,13 +571,7 @@ export async function readPlanPage(
   for (const list of stopsByDate.values()) list.sort((a, b) => a.sortOrder - b.sortOrder);
 
   const completedByDate = new Map<string, CompletedReview[]>();
-  for (const row of (completedResult.data ?? []) as {
-    id: string;
-    gta_id: string;
-    actual_on: string | null;
-    method: string | null;
-    planned_on: string | null;
-  }[]) {
+  for (const row of reviews.filter((item) => item.status === "completed")) {
     if (!row.actual_on || row.actual_on < monthStart || row.actual_on >= nextMonth) continue;
     const list = completedByDate.get(row.actual_on) ?? [];
     list.push({
@@ -630,6 +631,7 @@ export async function readPlanPage(
     days,
     day: days.find((item) => item.date === options.date) ?? emptyDay,
     loadError: problems.length ? problems.join(" ") : null,
+    closedDays: closureDays(closuresResult.data),
   };
 }
 
@@ -664,7 +666,7 @@ export async function readRebookMonth(
   month: string,
 ): Promise<{ days: RebookMonthDay[]; error: string | null }> {
   if (!/^\d{4}-\d{2}$/.test(month)) return { days: [], error: "That month is not available." };
-  await supabase.rpc("release_unverified_after_call_end");
+  void supabase.rpc("release_unverified_after_call_end");
   const monthStart = `${month}-01`;
   const [year, monthNumber] = month.split("-").map(Number);
   const nextMonth = new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 10);
@@ -729,6 +731,7 @@ export async function readRebookMonth(
           completed: stop.completed,
           accepted: stop.accepted,
           appointmentOn: bookedToday.has(stop.gta_id) ? clock.today : null,
+          pinnedAt: "pinned_at" in stop ? (stop as { pinned_at?: string | null }).pinned_at ?? null : null,
         },
         { date: stop.date_on, today: clock.today, nowMinutes: clock.minutes, callEnd },
       )
@@ -773,7 +776,31 @@ export async function loadPlanPage(input: {
   month: string;
 }): Promise<PlanPageData> {
   const supabase = await createSupabaseServerClient();
+  const release = async () => {
+    await supabase.rpc("release_unverified_after_call_end");
+    await supabase.rpc("release_expired_review_locks");
+  };
+  try {
+    after(() => {
+      void release();
+    });
+  } catch {
+    void release();
+  }
   return readPlanPage(supabase, input);
+}
+
+function closureDays(data: unknown): { date: string; name: string }[] {
+  const days: { date: string; name: string }[] = [];
+  for (const row of asRows<{ name: string | null; starts_on: string | null; ends_on: string | null; removed_at: string | null }>(data)) {
+    if (row.removed_at || !row.starts_on || !row.ends_on) continue;
+    const start = new Date(`${row.starts_on.slice(0, 10)}T00:00:00Z`);
+    const end = new Date(`${row.ends_on.slice(0, 10)}T00:00:00Z`);
+    for (let cursor = start; cursor <= end; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+      days.push({ date: cursor.toISOString().slice(0, 10), name: row.name?.trim() || "Closed" });
+    }
+  }
+  return days;
 }
 
 export { timeToMinutes };

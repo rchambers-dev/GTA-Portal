@@ -392,23 +392,15 @@ export async function applyRouteAction(input: {
 }) {
   const access = await writer();
   if (!access.ok) return access;
-  const pinned = await access.supabase.rpc("set_review_day_pins", {
+  const { error } = await access.supabase.rpc("apply_review_day_route", {
     p_date: input.date,
-    p_gta_ids: input.stops.map((stop) => stop.gtaId),
+    p_stops: input.stops.map((stop) => ({
+      gta_id: stop.gtaId,
+      arrive: Math.round(stop.arrive),
+      leave: Math.round(stop.leave),
+    })),
   });
-  const pinError = fail(pinned.error);
-  if (pinError) return pinError;
-  for (const stop of input.stops) {
-    const timed = await access.supabase.rpc("set_review_day_stop_times", {
-      p_date: input.date,
-      p_gta_id: stop.gtaId,
-      p_arrive: stop.arrive,
-      p_leave: stop.leave,
-    });
-    const timeError = fail(timed.error);
-    if (timeError) return timeError;
-  }
-  return { ok: true as const };
+  return saved(error, { ok: true as const });
 }
 
 export async function recordSafeguardingAction(input: { gtaId: string; date: string }) {

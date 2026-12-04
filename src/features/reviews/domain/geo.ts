@@ -2,6 +2,7 @@ const POSTCODES_API = "https://api.postcodes.io";
 const POSTCODES_URL = `${POSTCODES_API}/postcodes`;
 const OSRM_TABLE = "https://router.project-osrm.org/table/v1/driving";
 const OSRM_ROUTE = "https://router.project-osrm.org/route/v1/driving";
+const FETCH_MS = 2000;
 
 export type GeoPoint = { lat: number; lon: number; formatted?: string };
 
@@ -43,6 +44,7 @@ export async function geocodePostcodes(postcodes: string[]): Promise<Record<stri
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ postcodes: pending }),
+      signal: AbortSignal.timeout(FETCH_MS),
     });
     if (response.ok) {
       const payload = (await response.json()) as {
@@ -79,7 +81,7 @@ async function geocodeOne(postcode: string): Promise<GeoPoint | null> {
   const compact = encodeURIComponent(formatPostcode(postcode));
   for (const path of ["postcodes", "terminated_postcodes"]) {
     try {
-      const response = await fetch(`${POSTCODES_API}/${path}/${compact}`);
+      const response = await fetch(`${POSTCODES_API}/${path}/${compact}`, { signal: AbortSignal.timeout(FETCH_MS) });
       if (!response.ok) continue;
       const payload = (await response.json()) as {
         result?: { latitude?: number; longitude?: number; postcode?: string };
@@ -126,7 +128,7 @@ export async function drivingMatrix(points: GeoPoint[]): Promise<DriveMatrix> {
   if (cached) return cached;
   const url = `${OSRM_TABLE}/${coords}?annotations=duration,distance`;
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_MS) });
     if (!response.ok) throw new Error("routing failed");
     const payload = (await response.json()) as { durations?: number[][]; distances?: number[][] };
     if (!payload.durations) throw new Error("routing failed");
@@ -143,7 +145,7 @@ export async function drivingGeometry(points: GeoPoint[]): Promise<{ coordinates
   const coords = points.map((point) => `${point.lon},${point.lat}`).join(";");
   const url = `${OSRM_ROUTE}/${coords}?overview=full&geometries=geojson`;
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_MS) });
     if (!response.ok) return null;
     const payload = (await response.json()) as { routes?: { geometry?: { coordinates: [number, number][] } }[] };
     return payload.routes?.[0]?.geometry || null;

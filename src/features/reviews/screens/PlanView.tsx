@@ -8,7 +8,8 @@ import { fitStops, routeSettings } from "../domain/plan-drive";
 import { formatChipDate, minutesToTime, planDateParts, timeToMinutes, weekdayName } from "../domain/plan-due";
 import { NOTE_UNTIL_PRESETS, HOLD_UNTIL_PRESETS, comparePlanNotes, fillDayPeople, holdBadgeLabel, holdUntilPresets, noteUntilLabel, noteUntilPresets } from "../domain/plan-notes";
 import { DEFAULT_ROUTE_EMAIL, buildRouteEmail, buildRoutePrintHtml, routeDateLabel, routeEmailAddresses, sheetStops } from "../domain/plan-route-sheet";
-import { moveRouteIds, visitsAreInOrder, type PackedDay } from "../domain/plan-route";
+import { moveRouteIds, visitsAreInOrder, type PackedDay, type PackedStop } from "../domain/plan-route";
+import { createRouteSaveQueue } from "../domain/plan-save-queue";
 import type { ConcernReason, PlanCounter, PlanDay, PlanPageData, PlanPerson, PlanSettings, PlanStop } from "../domain/plan-repository";
 import {
   acceptDayAction,
@@ -63,6 +64,8 @@ export function PlanView({
   const [dropTab, setDropTab] = useState<PlanCounter | null>(null);
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  const [messageError, setMessageError] = useState(false);
+  const [driveEstimate, setDriveEstimate] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [hiddenStops, setHiddenStops] = useState<string[]>([]);
   const busyRef = useRef(false);
@@ -74,12 +77,23 @@ export function PlanView({
   const [packedFor, setPackedFor] = useState(serverDate);
   const [officePoint, setOfficePoint] = useState<{ lat: number; lon: number; postcode: string } | null>(null);
   const routeDragIdRef = useRef("");
+  const fitGeneration = useRef(0);
+  const routeQueue = useRef(createRouteSaveQueue((date, stops) => applyRouteAction({ date, stops })));
+  const [routeOverlay, setRouteOverlay] = useState<{ date: string; stops: PlanStop[] } | null>(null);
+  const baselineRoute = useRef<{
+    overlay: { date: string; stops: PlanStop[] } | null;
+    packed: PackedDay | null;
+    home: { travel: number; arrive: number } | null;
+    packedFor: string;
+    office: { lat: number; lon: number; postcode: string } | null;
+  } | null>(null);
   const noted = page.people
     .filter((person) => person.notes || person.holdUntil)
     .slice()
     .sort((a, b) => comparePlanNotes(a, b, page.today));
   const notesDue = noted.filter((person) => person.notes && noteUntilLabel(person.notesUntil, page.today).overdue).length;
-  const activeDay = planDayFor(page, selectedDate);
+  const serverDay = useMemo(() => planDayFor(page, selectedDate), [page, selectedDate]);
+  const activeDay = routeOverlay?.date === selectedDate ? { ...serverDay, stops: routeOverlay.stops } : serverDay;
   const route = packedFor === selectedDate ? packed : null;
   const bookedDays = useMemo(
     () => new Set(page.monthMarks.filter((item) => item.accepted && !item.completed).map((item) => item.date)),
@@ -102,7 +116,7 @@ export function PlanView({
     listRef.current?.scrollTo({ top: 0 });
   }, [query, tab]);
   const heading = planDateParts(selectedDate);
-  const stopKey = activeDay.stops.map((stop) => `${stop.gtaId}:${stop.arrive}:${stop.leave}`).join("|");
+  const stopKey = serverDay.stops.map((stop) => `${stop.gtaId}:${stop.arrive}:${stop.leave}`).join("|");
 
   useEffect(() => {
     const previous = document.title;
@@ -125,10 +139,10 @@ export function PlanView({
     let timer = 0;
     const frame = window.requestAnimationFrame(() => {
       timer = window.setTimeout(() => {
-        if (cancel || !activeDay.stops.length) return;
+        if (cancel || !serverDay.stops.length) return;
         void fitStops({
           officePostcode: page.settings.officePostcode,
-          existing: activeDay.stops,
+          existing: serverDay.stops,
           extras: [],
           settings: routeSettings(page.settings),
           people: [],
@@ -146,7 +160,11 @@ export function PlanView({
       window.cancelAnimationFrame(frame);
       window.clearTimeout(timer);
     };
-  }, [selectedDate, stopKey, page.settings]);
+  }, [selectedDate, stopKey, serverDay.stops, page.settings]);
+
+  useEffect(() => {
+    if (!baselineRoute.current) setRouteOverlay(null);
+  }, [serverDay.stops]);
 
   function go(nextDate: string, nextMonth = month) {
     if (nextMonth === month) {
@@ -184,9 +202,55 @@ export function PlanView({
     }
   }
 
+  function rememberRoute() {
+    if (baselineRoute.current) return;
+    baselineRoute.current = { overlay: routeOverlay, packed, home, packedFor, office: officePoint };
+  }
+
+  function restoreRoute() {
+    const back = baselineRoute.current;
+    baselineRoute.current = null;
+    setRouteOverlay(back?.overlay ?? null);
+    setPacked(back?.packed ?? null);
+    setHome(back?.home ?? null);
+    setPackedFor(back?.packedFor ?? selectedDate);
+    setOfficePoint(back?.office ?? null);
+    setDriveEstimate(false);
+  }
+
+  async function saveRoute(date: string, nextStops: PlanStop[], fitted: { packed: PackedDay; home: { travel: number; arrive: number } | null; office: { lat: number; lon: number; postcode: string } | null; estimated: boolean }): Promise<boolean> {
+    setMessageError(false);
+    setRouteOverlay({ date, stops: nextStops });
+    setPacked(fitted.packed);
+    setHome(fitted.home);
+    setPackedFor(date);
+    setOfficePoint(fitted.office);
+    setDriveEstimate(fitted.estimated);
+    const result = await routeQueue.current.push(
+      date,
+      nextStops.map((stop) => ({
+        gtaId: stop.gtaId,
+        arrive: Math.round(stop.arriveMinutes ?? timeToMinutes(stop.arrive) ?? 0),
+        leave: Math.round(stop.leaveMinutes ?? timeToMinutes(stop.leave) ?? 0),
+      })),
+    );
+    if (result.replaced) return false;
+    if (!result.ok) {
+      restoreRoute();
+      setMessageError(true);
+      setMessage(result.formError || "The route could not be saved. The change was taken back.");
+      return false;
+    }
+    baselineRoute.current = null;
+    setRouteOverlay({ date, stops: nextStops.map((stop) => ({ ...stop, saving: false })) });
+    if (fitted.estimated) setMessage("Estimated drive times. The road times could not be loaded in time.");
+    return true;
+  }
+
   async function placePeople(extras: PlanPerson[]) {
     if (!page.canWrite) return;
     if (activeDay.accepted) {
+      setMessageError(true);
       setMessage("This route is already accepted. Unlock it before changing the drive times.");
       return;
     }
@@ -195,6 +259,7 @@ export function PlanView({
     );
     const visibleExtras = extras.filter((person) => !hiddenTutors.has(person.tutor));
     if (extras.length && !visibleExtras.length) {
+      setMessageError(true);
       setMessage("That tutor is hidden from the plan, so they are left off the round.");
       return;
     }
@@ -203,6 +268,7 @@ export function PlanView({
     const blocked = visibleExtras.filter((person) => !allowed.includes(person));
     if (blocked.length && !allowed.length) {
       const person = blocked[0];
+      setMessageError(true);
       setMessage(
         person.method === "phone"
           ? `${person.name} is a phone review, so they stay off the driving round.`
@@ -210,34 +276,57 @@ export function PlanView({
       );
       return;
     }
-    setMessage("Checking drive times…");
-    const fitted = await fitStops({
-      officePostcode: page.settings.officePostcode,
-      existing: activeDay.stops,
-      extras: allowed,
-      settings: routeSettings(page.settings),
-      people: page.people,
+    const generation = ++fitGeneration.current;
+    const existing = activeDay.stops;
+    const already = new Set(existing.map((stop) => stop.gtaId));
+    const additions = allowed.filter((person) => !already.has(person.gtaId));
+    rememberRoute();
+    setMessageError(false);
+    setMessage(null);
+    setRouteOverlay({
+      date: selectedDate,
+      stops: [
+        ...existing,
+        ...additions.map((person, index) => ({ ...personAsStop(person, existing.length + index), saving: true })),
+      ],
     });
-    setPacked(fitted.packed);
-    setHome(fitted.home);
-    setPackedFor(selectedDate);
-    setOfficePoint(fitted.office);
+    let fitted: Awaited<ReturnType<typeof fitStops>>;
+    try {
+      fitted = await fitStops({
+        officePostcode: page.settings.officePostcode,
+        existing,
+        extras: allowed,
+        settings: routeSettings(page.settings),
+        people: page.people,
+      });
+    } catch {
+      if (generation !== fitGeneration.current) return;
+      restoreRoute();
+      setMessageError(true);
+      setMessage("The drive times could not be worked out. The learner was taken off the day.");
+      return;
+    }
+    if (generation !== fitGeneration.current) return;
     if (!fitted.office) {
+      restoreRoute();
+      setMessageError(true);
       setMessage(`Could not find the office postcode ${page.settings.officePostcode}.`);
       return;
     }
     const added = fitted.packed.stops.filter((stop) => allowed.some((person) => person.gtaId === stop.id));
     if (allowed.length && added.length < allowed.length && !fitted.missing.length) {
+      restoreRoute();
+      setMessageError(true);
       setMessage(`No space before ${page.settings.returnBy}.`);
+      return;
     }
-    if (!fitted.packed.stops.length) return;
-    await run(() =>
-      applyRouteAction({
-        date: selectedDate,
-        stops: fitted.packed.stops.map((stop) => ({ gtaId: stop.id, arrive: stop.arrive, leave: stop.leave })),
-      }),
-    );
-    if (fitted.missing.length) setMessage(`Could not find: ${fitted.missing.join(", ")}`);
+    if (!fitted.packed.stops.length) {
+      restoreRoute();
+      return;
+    }
+    const nextStops = stopsFromPacked(fitted.packed.stops, existing, page.people);
+    const saved = await saveRoute(selectedDate, nextStops, fitted);
+    if (saved && fitted.missing.length) setMessage(`Could not find: ${fitted.missing.join(", ")}`);
   }
 
   async function paperReturn(gtaId: string) {
@@ -353,20 +442,37 @@ export function PlanView({
     });
     const place = nextIds.indexOf(fromId) + 1;
     if (!visitsAreInOrder(stops)) {
+      setMessageError(true);
       setMessage(`${dragged.name} does not fit there. Fixed times on this round were left as they are.`);
       return;
     }
-    await run(async () => {
-      const result = await applyRouteAction({ date: selectedDate, stops });
-      if (result.ok) {
-        setMessage(
-          dragged.verified
-            ? `${dragged.name} was moved to stop ${place}. Their visit time was updated to match.`
-            : `${dragged.name} was moved to stop ${place}. Verified times on this round were left as they are.`,
-        );
-      }
-      return result;
+    rememberRoute();
+    const nextPlanStops = nextIds.flatMap((id, index) => {
+      const original = byId.get(id);
+      if (!original) return [];
+      const held = original.locked || original.appointmentOn === selectedDate || (original.verified && id !== fromId);
+      const next = timed.get(id);
+      const arrive = Math.round(held ? original.arriveMinutes ?? timeToMinutes(original.arrive) ?? 0 : next?.arrive ?? original.arriveMinutes ?? 0);
+      const leave = Math.round(held ? original.leaveMinutes ?? timeToMinutes(original.leave) ?? 0 : next?.leave ?? original.leaveMinutes ?? 0);
+      return [{
+        ...original,
+        verified: id === fromId ? false : original.verified,
+        sortOrder: index,
+        arrive: minutesToTime(arrive),
+        leave: minutesToTime(leave),
+        arriveMinutes: arrive,
+        leaveMinutes: leave,
+        saving: true,
+      }];
     });
+    const saved = await saveRoute(selectedDate, nextPlanStops, fitted);
+    if (!saved) return;
+    setMessageError(false);
+    setMessage(
+      dragged.verified
+        ? `${dragged.name} was moved to stop ${place}. Their visit time was updated to match.`
+        : `${dragged.name} was moved to stop ${place}. Verified times on this round were left as they are.`,
+    );
   }
 
   async function showMap() {
@@ -529,10 +635,11 @@ export function PlanView({
           onMonth={(next) => go(selectedDate, next)}
         />
         {message ? (
-          <p className={styles.status} role="status">
+          <p className={messageError ? styles.statusError : styles.status} role={messageError ? "alert" : "status"}>
             {message}
           </p>
         ) : null}
+        {driveEstimate ? <p className={styles.driveNote}>Estimated drive times</p> : null}
         <div
           className={styles.drop}
           onDragOver={(event) => event.preventDefault()}
@@ -1630,6 +1737,7 @@ function DayTimeline({
         const crosses = leaveMin <= lunchStart && nextArrive >= lunchEnd;
         return (
           <div key={stop.gtaId}>
+            {stop.saving ? <p className={styles.saving}>Saving {stop.name}…</p> : null}
             <StopCard
               workspace={workspace}
               stop={stop}
@@ -1675,6 +1783,100 @@ function DayTimeline({
       </div>
     </div>
   );
+}
+
+function personAsStop(person: PlanPerson, sortOrder: number): PlanStop {
+  return {
+    gtaId: person.gtaId,
+    name: person.name,
+    company: person.company,
+    postcode: person.postcode,
+    phone: person.phone,
+    contact: person.contact,
+    releaseDay: person.releaseDay,
+    appointmentOn: person.appointmentOn,
+    sortOrder,
+    kind: "visit",
+    verified: false,
+    completed: false,
+    accepted: false,
+    arrive: "",
+    leave: "",
+    arriveMinutes: null,
+    leaveMinutes: null,
+    locked: false,
+    lockLabel: "",
+    dueLabel: person.dueLabel,
+    dueState: person.dueState,
+    tutor: person.tutor,
+    safeguarding: person.safeguarding,
+    signoffId: person.signoffId,
+    reviewId: person.reviewId,
+    notes: person.notes,
+    notesUntil: person.notesUntil,
+    method: person.method,
+    saving: true,
+    pinnedAt: new Date().toISOString(),
+  };
+}
+
+function stopsFromPacked(packedStops: PackedStop[], existing: PlanStop[], people: PlanPerson[]): PlanStop[] {
+  const prior = new Map(existing.map((stop) => [stop.gtaId, stop]));
+  const roster = new Map(people.map((person) => [person.gtaId, person]));
+  return packedStops.map((stop, index) => {
+    const arrive = Math.round(stop.arrive);
+    const leave = Math.round(stop.leave);
+    const times = {
+      sortOrder: index,
+      arrive: minutesToTime(arrive),
+      leave: minutesToTime(leave),
+      arriveMinutes: arrive,
+      leaveMinutes: leave,
+      saving: true,
+    };
+    const kept = prior.get(stop.id);
+    if (kept) return { ...kept, ...times };
+    const person = roster.get(stop.id);
+    if (person) return { ...personAsStop(person, index), ...times };
+    return {
+      ...personAsStop(
+        {
+          gtaId: stop.id,
+          name: stop.name,
+          tutor: "",
+          company: stop.company,
+          postcode: stop.postcode,
+          location: "",
+          phone: "",
+          contact: "",
+          releaseDay: "",
+          counter: "to_book",
+          reviewId: null,
+          stage: null,
+          method: "in_person",
+          appointmentOn: null,
+          appointmentMinutes: null,
+          notes: "",
+          notesUntil: "",
+          signoffId: null,
+          dueLabel: "",
+          dueState: "unknown",
+          daysUntil: 0,
+          nextDate: null,
+          safeguarding: false,
+          concern: false,
+          concernId: null,
+          packId: null,
+          paperReturn: false,
+          paperReturnedOn: null,
+          holdUntil: "",
+          holdReason: "",
+        },
+        index,
+      ),
+      ...times,
+    };
+  });
 }
 
 function planHref(workspace: "administration" | "management", date: string, month: string) {
