@@ -40,7 +40,6 @@ export function ApprenticeLearnerView({
   exits,
   placements,
   reviews,
-  closedDays = [],
 }: {
   workspace: "administration" | "management" | "staff";
   canAssign: boolean;
@@ -50,7 +49,6 @@ export function ApprenticeLearnerView({
   exits: LearnerExitPage;
   placements: ApprenticePlacementPage;
   reviews: LearnerReviews | null;
-  closedDays?: { date: string; name: string }[];
 }) {
   const pathname = usePathname() ?? apprenticeLearnerPath(workspace, page.requestedId);
   const searchParams = useSearchParams();
@@ -116,7 +114,7 @@ export function ApprenticeLearnerView({
               />
             ) : section === "reviews" ? (
               reviews ? (
-                <LearnerReviewsPanel reviews={reviews} canChangeReviewer={canManageProgramme} closedDays={closedDays} learnerName={apprentice.name} />
+                <LearnerReviewsPanel reviews={reviews} canChangeReviewer={canManageProgramme} />
               ) : (
                 <p className={styles.error} role="alert">
                   Reviews could not be loaded.

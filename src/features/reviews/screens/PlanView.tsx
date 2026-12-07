@@ -10,7 +10,7 @@ import { NOTE_UNTIL_PRESETS, HOLD_UNTIL_PRESETS, comparePlanNotes, fillDayPeople
 import { DEFAULT_ROUTE_EMAIL, buildRouteEmail, buildRoutePrintHtml, routeDateLabel, routeEmailAddresses, sheetStops } from "../domain/plan-route-sheet";
 import { moveRouteIds, visitsAreInOrder, type PackedDay, type PackedStop } from "../domain/plan-route";
 import { createRouteSaveQueue } from "../domain/plan-save-queue";
-import { routeStopsOnly } from "../domain/unbooked-review";
+import { routeStopsOnly, showMarkCompleted } from "../domain/unbooked-review";
 import { MarkCompletedControl, UndoCompletedButton } from "./MarkCompletedControl";
 import type { ConcernReason, PlanCounter, PlanDay, PlanPageData, PlanPerson, PlanSettings, PlanStop } from "../domain/plan-repository";
 import {
@@ -565,7 +565,6 @@ export function PlanView({
             reasons={page.concernReasons}
             today={page.today}
             closedDays={closedDays}
-            showComplete={tab === "waiting" || tab === "to_book"}
             onRecorded={(message) => {
               setMessageError(false);
               setMessage(message);
@@ -781,7 +780,6 @@ const RosterList = memo(function RosterList({
   onStatus,
   today,
   closedDays,
-  showComplete,
   onRecorded,
 }: {
   listRef?: RefObject<HTMLUListElement | null>;
@@ -795,7 +793,6 @@ const RosterList = memo(function RosterList({
   onStatus: (message: string | null) => void;
   today: string;
   closedDays: { date: string; name: string }[];
-  showComplete: boolean;
   onRecorded: (message: string) => void;
 }) {
   return (
@@ -815,7 +812,6 @@ const RosterList = memo(function RosterList({
             onStatus={onStatus}
             today={today}
             closedDays={closedDays}
-            showComplete={showComplete}
             onRecorded={onRecorded}
           />
         ))
@@ -834,7 +830,6 @@ function RosterCard({
   onStatus,
   today,
   closedDays,
-  showComplete,
   onRecorded,
 }: {
   workspace: "administration" | "management";
@@ -846,7 +841,6 @@ function RosterCard({
   onStatus: (message: string | null) => void;
   today: string;
   closedDays: { date: string; name: string }[];
-  showComplete: boolean;
   onRecorded: (message: string) => void;
 }) {
   return (
@@ -885,7 +879,7 @@ function RosterCard({
           {person.notes ? "Edit note" : "Add note"}
         </button>
       ) : null}
-      {canWrite && showComplete && person.reviewId ? (
+      {canWrite && showMarkCompleted(person.counter) && person.reviewId ? (
         <MarkCompletedControl gtaId={person.gtaId} name={person.name} today={today} closedDays={closedDays} onDone={onRecorded} />
       ) : null}
       </span>

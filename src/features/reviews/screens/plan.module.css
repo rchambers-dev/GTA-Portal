@@ -413,6 +413,11 @@
   margin-top: 8px;
 }
 
+.cardActions .completeBox {
+  flex-basis: 100%;
+  margin-top: 4px;
+}
+
 .completeBox label {
   display: grid;
   gap: 4px;

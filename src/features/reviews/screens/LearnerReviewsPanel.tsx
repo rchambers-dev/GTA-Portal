@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { LearnerReviews } from "../domain/cycle-view";
 import { openReviewAction, setReviewerAction } from "./cycle-actions";
-import { MarkCompletedControl, UndoCompletedButton } from "./MarkCompletedControl";
+import { UndoCompletedButton } from "./MarkCompletedControl";
 import styles from "./learner-reviews.module.css";
 
 function DueStanding({ reviews, canSet }: { reviews: LearnerReviews; canSet: boolean }) {
@@ -56,13 +56,9 @@ function SetNextReview({
 export function LearnerReviewsPanel({
   reviews,
   canChangeReviewer,
-  closedDays = [],
-  learnerName,
 }: {
   reviews: LearnerReviews;
   canChangeReviewer: boolean;
-  closedDays?: { date: string; name: string }[];
-  learnerName?: string;
 }) {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -125,18 +121,6 @@ export function LearnerReviewsPanel({
           <div>
             <span>Last actual date</span>
             <strong>{reviews.lastActual}</strong>
-            {canChangeReviewer && reviews.openReviewId ? (
-              <MarkCompletedControl
-                gtaId={reviews.gtaId}
-                name={learnerName || reviews.gtaId}
-                today={reviews.today}
-                closedDays={closedDays}
-                onDone={(message) => {
-                  setNotice(message);
-                  router.refresh();
-                }}
-              />
-            ) : null}
           </div>
           <label>
             Reviewer

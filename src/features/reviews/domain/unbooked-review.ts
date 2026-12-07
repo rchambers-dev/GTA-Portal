@@ -41,3 +41,8 @@ export function unbookedConfirmation(name: string, completedOn: string, removedD
 export function routeStopsOnly<T extends { completed: boolean }>(stops: T[]): T[] {
   return stops.filter((stop) => !stop.completed);
 }
+
+/** Mark completed is only offered on the Plan To book column. */
+export function showMarkCompleted(counter: string): boolean {
+  return counter === "to_book";
+}

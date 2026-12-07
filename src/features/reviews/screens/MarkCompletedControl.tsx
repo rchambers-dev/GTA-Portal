@@ -48,7 +48,7 @@ export function MarkCompletedControl({
   if (!open) {
     return (
       <button type="button" className={styles.pill} onClick={() => setOpen(true)}>
-        Mark review completed
+        Mark completed
       </button>
     );
   }

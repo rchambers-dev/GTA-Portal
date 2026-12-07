@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { counterForOpenPack, routeStopsOnly, unbookedConfirmation, withinUndoWindow } from "./unbooked-review";
+import { counterForOpenPack, routeStopsOnly, showMarkCompleted, unbookedConfirmation, withinUndoWindow } from "./unbooked-review";
 
 const sql = readFileSync(
   new URL("../../../../supabase/migrations/20261207094000_record_unbooked_review.sql", import.meta.url),
@@ -22,6 +22,21 @@ describe("last-minute review rules", () => {
     expect(unbookedConfirmation("Ben Noble", "2026-12-04", [])).toBe("Ben Noble's review was marked completed on 4 Dec 2026.");
     expect(unbookedConfirmation("Ben Noble", "2026-12-04", ["2026-12-08"])).toContain("Taken off");
     expect(unbookedConfirmation("Ben Noble", "2026-12-04", ["2026-12-08"])).toContain("Tue 8 Dec");
+  });
+
+  it("offers Mark completed only on the To book column", () => {
+    expect(showMarkCompleted("to_book")).toBe(true);
+    expect(showMarkCompleted("waiting")).toBe(false);
+    expect(showMarkCompleted("locked")).toBe(false);
+    expect(showMarkCompleted("booked")).toBe(false);
+    const plan = readFileSync(new URL("../screens/PlanView.tsx", import.meta.url), "utf8");
+    const reviews = readFileSync(new URL("../screens/LearnerReviewsPanel.tsx", import.meta.url), "utf8");
+    const control = readFileSync(new URL("../screens/MarkCompletedControl.tsx", import.meta.url), "utf8");
+    expect(plan).toContain("showMarkCompleted(person.counter)");
+    expect(control).toContain("Mark completed");
+    expect(control).not.toContain("Mark review completed");
+    expect(reviews).not.toContain("<MarkCompletedControl");
+    expect(reviews).toContain("UndoCompletedButton");
   });
 
   it("keeps a completed stop out of the driving route", () => {
