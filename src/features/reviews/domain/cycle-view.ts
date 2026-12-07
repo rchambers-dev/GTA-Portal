@@ -64,6 +64,7 @@ export type HistoryRow = {
   method: string;
   status: string;
   paperReturn: boolean;
+  undoable: boolean;
 };
 
 export type LearnerReviews = {

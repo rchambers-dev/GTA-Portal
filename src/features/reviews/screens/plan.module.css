@@ -390,6 +390,70 @@
   color: #9a3412;
 }
 
+.statusError {
+  color: #9c2f2f;
+  font-weight: 700;
+}
+
+.driveNote,
+.saving {
+  color: #5d6573;
+  margin: 4px 0 0;
+}
+
+.saving {
+  font-weight: 700;
+}
+
+.completeBox {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  margin-top: 8px;
+}
+
+.cardActions .completeBox {
+  flex-basis: 100%;
+  margin-top: 4px;
+}
+
+.completeBox label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.completeList {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.completeItem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  background: var(--bg-card, #fff);
+  border: 1px solid var(--border-subtle, #e4e7ee);
+  border-radius: 16px;
+  padding: 10px 14px;
+}
+
+.lastMinute {
+  background: #e8eef8;
+  color: #1e3a5f;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.dayReviewed {
+  box-shadow: inset 0 -3px 0 #c5d0e6;
+}
+
 .settingsPage {
   display: grid;
   grid-template-columns: 11rem minmax(0, 1fr);

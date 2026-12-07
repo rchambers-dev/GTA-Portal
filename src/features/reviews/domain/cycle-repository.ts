@@ -20,6 +20,7 @@ import {
 } from "./cycle";
 import { methodLabel, reviewDueLabel } from "./plan-due";
 import { onReviewRoster } from "./review-board";
+import { withinUndoWindow } from "./unbooked-review";
 import { pageAll, REVIEW_LOAD_ERROR } from "./page-all";
 import {
   emptyTutorForm,
@@ -445,8 +446,15 @@ export async function readLearnerReviews(supabase: SupabaseClient, gtaId: string
   const open = reviews.find((review) => review.status === "open");
   const standing = nextReviewStanding(today, open ? isoDate(open.planned_on) : null);
   const last = completed.at(-1);
+  const openPack = open ? loaded.packs.find((item) => item.review_id === open.id) : null;
+  const nextUntouched = Boolean(
+    openPack &&
+      openPack.stage === "waiting" &&
+      !loaded.events.some((event) => event.pack_id === openPack.id && event.event_type !== "created"),
+  );
   const history: HistoryRow[] = completed.map((review, index) => {
     const pack = loaded.packs.find((item) => item.review_id === review.id);
+    const latest = review.id === last?.id;
     return {
       id: review.id,
       packId: pack?.id ?? null,
@@ -457,6 +465,7 @@ export async function readLearnerReviews(supabase: SupabaseClient, gtaId: string
       method: review.method ? methodLabel(review.method) : "—",
       status: "Completed",
       paperReturn: Boolean(pack && loaded.paper.has(pack.id)),
+      undoable: latest && Boolean(review.actual_on) && withinUndoWindow(review.actual_on || "", today) && nextUntouched,
     };
   });
   return {

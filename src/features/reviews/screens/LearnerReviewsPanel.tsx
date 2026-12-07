@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { LearnerReviews } from "../domain/cycle-view";
 import { openReviewAction, setReviewerAction } from "./cycle-actions";
+import { UndoCompletedButton } from "./MarkCompletedControl";
 import styles from "./learner-reviews.module.css";
 
 function DueStanding({ reviews, canSet }: { reviews: LearnerReviews; canSet: boolean }) {
@@ -170,7 +171,18 @@ export function LearnerReviewsPanel({
                   <td>{row.plannedOn}</td>
                   <td>{row.actualOn}</td>
                   <td>{row.method}</td>
-                  <td>{row.status}</td>
+                  <td>
+                    {row.status}
+                    {row.undoable ? (
+                      <UndoCompletedButton
+                        reviewId={row.id}
+                        onDone={(message) => {
+                          setNotice(message);
+                          router.refresh();
+                        }}
+                      />
+                    ) : null}
+                  </td>
                   <td>
                     {row.packId ? (
                       <Link className={styles.link} href={`/reviews?pack=${row.packId}`}>
