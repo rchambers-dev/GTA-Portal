@@ -21,8 +21,10 @@ export type RouteSettings = {
   returnBy: number;
   stayMinutes: number;
   callMinutes: number;
-  /** Today, after the configured start: confirmation calls run first and you leave when they finish. */
+  /** Calls run from the start and you leave when they finish. */
   callsFirst?: boolean;
+  /** The block is "Ring learners", not confirmation calls. */
+  ringLearners?: boolean;
 };
 
 export type FrozenTime = { arrive: number; leave: number; booked?: boolean };
@@ -48,6 +50,8 @@ export type PackedDay = {
   leaveMinutes: number;
   callStart: number;
   callEnd: number;
+  /** Today after 10:00: a fixed ringing block, not the confirmation-call window. */
+  ringLearners?: boolean;
   /** Lunch actually used for this day. A same-site block can move it later than the settings window. */
   lunchStart: number;
   lunchEnd: number;
@@ -129,6 +133,10 @@ function driveMinutesBetween(matrix: DriveMatrix, fromIndex: number, toIndex: nu
   if (seconds == null || Number.isNaN(seconds)) return null;
   return seconds / 60;
 }
+
+/** After 10:00 London on today, Fill Day rings learners for this long instead of confirmation calls. */
+export const RING_AFTER_MINUTES = 10 * 60;
+export const RING_LEARNERS_MINUTES = 30;
 
 /** 10:52 becomes 10:55. A time already on a five-minute mark stays there. */
 export function roundUpFive(minutes: number): number {
@@ -315,6 +323,7 @@ function finishPackedDay(
     leaveMinutes: calls.leaveMinutes,
     callStart: calls.callStart,
     callEnd: calls.callEnd,
+    ringLearners: Boolean(settings.ringLearners),
     lunchStart: lunch.start,
     lunchEnd: lunch.end,
   };
@@ -590,6 +599,7 @@ export function emptyPackedDay(settings: RouteSettings): PackedDay {
     leaveMinutes: calls.leaveMinutes,
     callStart: calls.callStart,
     callEnd: calls.callEnd,
+    ringLearners: Boolean(settings.ringLearners),
     lunchStart: settings.lunchStart,
     lunchEnd: settings.lunchEnd,
   };

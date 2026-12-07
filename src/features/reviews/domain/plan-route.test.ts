@@ -34,33 +34,24 @@ describe("fill day start", () => {
     expect(fillDayStartMinutes({ date: "2026-12-07", today: "2026-12-07", nowMinutes: 9 * 60 + 40, configuredStart: configured })).toBe(configured);
   });
 
-  it("runs confirmation calls first on a late today, then leaves, and still skips lunch", () => {
+  it("rings learners for 30 minutes after 10:00, then leaves, and still skips lunch", () => {
     const late = officeWindow({
       startMinutes: 10 * 60 + 55,
-      callMinutes: 60,
+      callMinutes: 30,
       lunchStart: 13 * 60,
       lunchEnd: 13 * 60 + 30,
       callsFirst: true,
     });
-    expect(late).toEqual({ callStart: 10 * 60 + 55, callEnd: 11 * 60 + 55, leaveMinutes: 11 * 60 + 55 });
+    expect(late).toEqual({ callStart: 10 * 60 + 55, callEnd: 11 * 60 + 25, leaveMinutes: 11 * 60 + 25 });
     const acrossLunch = officeWindow({
-      startMinutes: 12 * 60 + 40,
-      callMinutes: 60,
+      startMinutes: 12 * 60 + 50,
+      callMinutes: 30,
       lunchStart: 13 * 60,
       lunchEnd: 13 * 60 + 30,
       callsFirst: true,
     });
-    expect(acrossLunch.leaveMinutes).toBe(14 * 60 + 10);
     expect(acrossLunch.callEnd).toBe(acrossLunch.leaveMinutes);
-    const noCalls = officeWindow({
-      startMinutes: 10 * 60 + 55,
-      callMinutes: 0,
-      lunchStart: 13 * 60,
-      lunchEnd: 13 * 60 + 30,
-      callsFirst: true,
-    });
-    expect(noCalls.leaveMinutes).toBe(10 * 60 + 55);
-    expect(noCalls.callStart).toBe(noCalls.callEnd);
+    expect(acrossLunch.leaveMinutes).toBe(13 * 60 + 50);
   });
 
   it("still leaves a future day at the configured start", () => {
@@ -84,11 +75,13 @@ describe("fill day start", () => {
         [21 * 60, 0],
       ]),
       0,
-      { ...settings, startMinutes: 10 * 60 + 55, callMinutes: 60, callsFirst: true },
+      { ...settings, startMinutes: 10 * 60 + 55, callMinutes: 30, callsFirst: true, ringLearners: true },
     );
-    expect(late.leaveMinutes).toBe(11 * 60 + 55);
+    expect(late.ringLearners).toBe(true);
+    expect(late.leaveMinutes).toBe(11 * 60 + 25);
     expect(late.callStart).toBe(10 * 60 + 55);
-    expect(late.stops[0].arrive).toBe(11 * 60 + 55 + 21);
+    expect(late.callEnd).toBe(late.leaveMinutes);
+    expect(late.stops[0].arrive).toBe(11 * 60 + 25 + 21);
   });
 });
 

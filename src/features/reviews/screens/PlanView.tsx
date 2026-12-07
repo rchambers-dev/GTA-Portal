@@ -4,7 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState, type RefObject } from "reac
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { fitStops, routeNeedsConfirmation, routeSettingsForDay } from "../domain/plan-drive";
+import { fitStops, routeSettingsForDay } from "../domain/plan-drive";
 import { londonClock } from "../domain/plan-call-end";
 import { formatChipDate, minutesToTime, planDateParts, timeToMinutes, weekdayName } from "../domain/plan-due";
 import { NOTE_UNTIL_PRESETS, HOLD_UNTIL_PRESETS, comparePlanNotes, fillDayPeople, holdBadgeLabel, holdUntilPresets, noteUntilLabel, noteUntilPresets } from "../domain/plan-notes";
@@ -124,12 +124,11 @@ export function PlanView({
   }, [query, tab]);
   const heading = planDateParts(selectedDate);
   const stopKey = serverDay.stops.map((stop) => `${stop.gtaId}:${stop.arrive}:${stop.leave}`).join("|");
-  function daySettings(date: string, stops: { verified: boolean; kind?: string }[]) {
+  function daySettings(date: string) {
     return routeSettingsForDay(page.settings, {
       date,
       today: page.today,
       nowMinutes: londonClock().minutes,
-      needsConfirmation: routeNeedsConfirmation(stops),
     });
   }
 
@@ -163,7 +162,6 @@ export function PlanView({
             date: selectedDate,
             today: page.today,
             nowMinutes: londonClock().minutes,
-            needsConfirmation: routeNeedsConfirmation(serverDay.stops),
           }),
           people: [],
         }).then((fitted) => {
@@ -316,10 +314,7 @@ export function PlanView({
         officePostcode: page.settings.officePostcode,
         existing,
         extras: allowed,
-        settings: daySettings(selectedDate, [
-          ...existing,
-          ...additions.map((person) => ({ verified: false, kind: person.method === "phone" ? "phone" : "visit" })),
-        ]),
+        settings: daySettings(selectedDate),
         people: page.people,
       });
     } catch {
@@ -396,7 +391,7 @@ export function PlanView({
         officePostcode: page.settings.officePostcode,
         existing: remaining,
         extras: [],
-        settings: daySettings(selectedDate, remaining),
+        settings: daySettings(selectedDate),
         people: page.people,
       });
       const kept = new Map(remaining.map((stop) => [stop.gtaId, stop]));
@@ -447,7 +442,7 @@ export function PlanView({
       officePostcode: page.settings.officePostcode,
       existing: nextStops,
       extras: [],
-      settings: daySettings(selectedDate, nextStops),
+      settings: daySettings(selectedDate),
       people: page.people,
     });
     const timed = new Map(fitted.packed.stops.map((stop) => [stop.id, stop]));
@@ -505,7 +500,7 @@ export function PlanView({
       officePostcode: page.settings.officePostcode,
       existing: activeDay.stops,
       extras: [],
-      settings: daySettings(selectedDate, activeDay.stops),
+      settings: daySettings(selectedDate),
       people: page.people,
     });
     setPacked(fitted.packed);
@@ -1693,21 +1688,30 @@ function LockIcon() {
   );
 }
 
-function officeWindowFor(page: PlanPageData, date: string, stops: PlanStop[], packed: PackedDay | null) {
-  if (packed) return { callStart: packed.callStart, callEnd: packed.callEnd, leaveMinutes: packed.leaveMinutes };
+function officeWindowFor(page: PlanPageData, date: string, packed: PackedDay | null) {
+  if (packed) {
+    return {
+      callStart: packed.callStart,
+      callEnd: packed.callEnd,
+      leaveMinutes: packed.leaveMinutes,
+      ringLearners: Boolean(packed.ringLearners),
+    };
+  }
   const settings = routeSettingsForDay(page.settings, {
     date,
     today: page.today,
     nowMinutes: londonClock().minutes,
-    needsConfirmation: routeNeedsConfirmation(stops),
   });
-  return officeWindow({
-    startMinutes: settings.startMinutes,
-    callMinutes: settings.callMinutes,
-    lunchStart: settings.lunchStart,
-    lunchEnd: settings.lunchEnd,
-    callsFirst: settings.callsFirst,
-  });
+  return {
+    ...officeWindow({
+      startMinutes: settings.startMinutes,
+      callMinutes: settings.callMinutes,
+      lunchStart: settings.lunchStart,
+      lunchEnd: settings.lunchEnd,
+      callsFirst: settings.callsFirst,
+    }),
+    ringLearners: Boolean(settings.ringLearners),
+  };
 }
 
 function DayTimeline({
@@ -1754,7 +1758,7 @@ function DayTimeline({
   const configuredLunch = timeToMinutes(page.settings.lunchStart) ?? 12 * 60 + 30;
   const lunchStart = packed?.lunchStart ?? configuredLunch;
   const lunchEnd = packed?.lunchEnd ?? configuredLunch + page.settings.lunchMinutes;
-  const departure = officeWindowFor(page, date, stops, packed);
+  const departure = officeWindowFor(page, date, packed);
   const leave = departure.leaveMinutes;
   const back = home?.arrive ?? packed?.returnArrive;
   const backTravel = home?.travel ?? packed?.returnTravel;
@@ -1808,7 +1812,15 @@ function DayTimeline({
           The {page.settings.callMinutes}-minute call window ended. Anyone not verified has been moved off this round.
         </p>
       ) : null}
-      {callEnd > callStart && stops.some((stop) => stop.kind !== "phone") ? (
+      {departure.ringLearners && callEnd > callStart ? (
+        <div className={styles.stop}>
+          <div className={styles.when}>{minutesToTime(callStart)}–{minutesToTime(callEnd)}</div>
+          <div>
+            <strong>Ring learners</strong>
+            <div className={styles.meta}>30 minutes before setting off. Then set off at {minutesToTime(leave)}.</div>
+          </div>
+        </div>
+      ) : callEnd > callStart && stops.some((stop) => stop.kind !== "phone") ? (
         <div className={styles.stop}>
           <div className={styles.when}>{minutesToTime(callStart)}–{minutesToTime(callEnd)}</div>
           <div>

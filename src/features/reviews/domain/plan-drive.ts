@@ -5,6 +5,8 @@ import {
   appendFitLearners,
   emptyPackedDay,
   fillDayStartMinutes,
+  RING_AFTER_MINUTES,
+  RING_LEARNERS_MINUTES,
   retimeDay,
   type FrozenTime,
   type PackedDay,
@@ -67,33 +69,29 @@ export function routeSettings(settings: DriveSettings): RouteSettings {
   };
 }
 
-/** A driving stop still needs a confirmation call when it is not verified and not a phone review. */
-export function routeNeedsConfirmation(stops: { verified: boolean; kind?: string }[]): boolean {
-  return stops.some((stop) => !stop.verified && stop.kind !== "phone");
-}
-
 /**
- * On today, after the configured start, Fill Day leaves from the clock.
- * Confirmation calls, when someone still needs them, run first and departure follows.
+ * On today after 10:00 London, Fill Day rings learners for 30 minutes from the
+ * clock and then leaves. Verification does not matter. Earlier today, and any
+ * other day, keep the configured confirmation calls.
  */
 export function routeSettingsForDay(
   settings: DriveSettings,
-  when: { date: string; today: string; nowMinutes: number; needsConfirmation: boolean },
+  when: { date: string; today: string; nowMinutes: number },
 ): RouteSettings {
   const base = routeSettings(settings);
   const startMinutes = fillDayStartMinutes({
     date: when.date,
     today: when.today,
     nowMinutes: when.nowMinutes,
-    configuredStart: base.startMinutes,
+    configuredStart: RING_AFTER_MINUTES,
   });
-  const late = startMinutes !== base.startMinutes;
-  const callsFirst = late && when.needsConfirmation;
+  if (startMinutes === RING_AFTER_MINUTES) return base;
   return {
     ...base,
     startMinutes,
-    callMinutes: late && !when.needsConfirmation ? 0 : base.callMinutes,
-    callsFirst,
+    callMinutes: RING_LEARNERS_MINUTES,
+    callsFirst: true,
+    ringLearners: true,
   };
 }
 
