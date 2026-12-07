@@ -418,6 +418,127 @@
   margin-top: 4px;
 }
 
+.completeForm {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+  color: var(--text-primary);
+}
+
+.cardActions .completeForm {
+  flex-basis: 100%;
+}
+
+.completeForm label {
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+}
+
+.completeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.completeActions button {
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+}
+
+.completeForm button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-navy-700) 18%, transparent);
+}
+
+.dateField {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.dateTrigger {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dateMenu {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.65rem;
+  border: 1.5px solid color-mix(in srgb, var(--color-navy-700) 22%, var(--border-subtle));
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.dateHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 0.92rem;
+}
+
+.dateNav {
+  width: 2rem;
+  height: 2rem;
+  border: 1.5px solid color-mix(in srgb, var(--color-navy-700) 22%, var(--border-subtle));
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--color-navy-800);
+  cursor: pointer;
+}
+
+.dateGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.dateDow {
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.dateCell {
+  min-height: 2rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.dateCell:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.dateToday {
+  box-shadow: inset 0 0 0 1.5px var(--color-navy-700);
+}
+
+.dateSelected {
+  background: var(--color-navy-700);
+  border-color: var(--color-navy-700);
+  color: white;
+}
+
+.completeForm .statusError {
+  margin: 0;
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+  font-size: 0.9rem;
+}
+
 .completeBox label {
   display: grid;
   gap: 4px;

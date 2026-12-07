@@ -35,6 +35,12 @@ describe("last-minute review rules", () => {
     expect(plan).toContain("showMarkCompleted(person.counter)");
     expect(control).toContain("Mark completed");
     expect(control).not.toContain("Mark review completed");
+    expect(control).toContain("<FormField");
+    expect(control).toContain("<Select");
+    expect(control).not.toContain("<select");
+    expect(control).not.toContain('type="date"');
+    expect(control).toContain("primaryBtn");
+    expect(control).toContain("secondaryBtn");
     expect(reviews).not.toContain("<MarkCompletedControl");
     expect(reviews).toContain("UndoCompletedButton");
   });
