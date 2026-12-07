@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -10,6 +11,7 @@ import { activeBookingCounts, bookingsToCsv, filterBookings } from "./domain/boo
 import { EXAMPLE_CENTRES, exampleBookingsFor, exampleOpenDay, exampleOpenDays } from "./domain/example";
 import { openDaysFeatureOff, TABLES_BANNER, tablesMissing } from "./domain/missing";
 import { isoToLondonLocal, londonLocalToIso } from "./domain/time";
+import { openDayDateText } from "./domain/format";
 import { formFromOpenDay, validateOpenDay } from "./domain/validate";
 import { OpenDayDetail } from "./screens/OpenDayDetail";
 import { OpenDayForm } from "./screens/OpenDayForm";
@@ -72,12 +74,17 @@ describe("open days access and fallback", () => {
     expect(nav).toContain('label: "Open days"');
     expect(nav).toContain("`${base}/open-days`");
     const migration = readFileSync(
-      path.join(process.cwd(), "supabase/migrations/20261117120000_open_days.sql"),
+      path.join(process.cwd(), "supabase/migrations/20261207104043_open_days.sql"),
       "utf8",
+    );
+    expect(createHash("sha256").update(migration).digest("hex")).toBe(
+      "16034ec7885c360e9ed84aa69237f36da9b5f9b479a1b7c471c96eb9af10f484",
     );
     expect(migration).toContain("create table public.open_days");
     expect(migration).toContain("create table public.open_day_bookings");
     expect(migration).toContain("create table public.open_day_booking_vehicles");
+    expect(migration).toContain("create table public.open_day_submit_attempts");
+    expect(migration).toContain("centre_name text");
     expect(migration).toContain("Not applied");
     expect(migration.toLowerCase()).not.toContain("parking");
     const drawerCss = readFileSync(
@@ -204,6 +211,28 @@ describe("open days screens", () => {
     expect(list).toContain('href="/administration/marketing/open-days/new"');
     expect(list).toContain("New open day");
     expect(list).not.toContain("parking");
+    expect(list.match(/Saturday 15 August 2026/g)).toHaveLength(1);
+    expect(openDayDateText({ dateLabel: "Open Saturday", dateOn: "2026-08-15" })).toBe("Open Saturday");
+    expect(openDayDateText({ dateLabel: "  ", dateOn: "2026-09-12" })).toBe("Saturday, 12 September 2026");
+    const labelled = renderToStaticMarkup(
+      createElement(OpenDaysList, {
+        workspace: "administration",
+        days: [{ ...summer!, dateLabel: "Open Saturday", dateOn: "2026-08-15" }],
+        mode: exampleMode,
+      }),
+    );
+    expect(labelled).toContain("Open Saturday");
+    expect(labelled).not.toContain("15 August 2026");
+    const labelledDetail = renderToStaticMarkup(
+      createElement(OpenDayDetail, {
+        workspace: "administration",
+        day: { ...summer!, dateLabel: "Open Saturday", dateOn: "2026-08-15" },
+        bookings: [],
+        mode: exampleMode,
+      }),
+    );
+    expect(labelledDetail).toContain("Open Saturday");
+    expect(labelledDetail).not.toContain("15 August 2026");
 
     const form = renderToStaticMarkup(
       createElement(OpenDayForm, {

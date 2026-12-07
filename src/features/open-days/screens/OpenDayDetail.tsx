@@ -16,7 +16,7 @@ import {
   bookingName,
   formatSubmitted,
   formatTimeRange,
-  formatUkDate,
+  openDayDateText,
   openDayLocation,
   openDaysPath,
   spacePackageLabel,
@@ -94,7 +94,7 @@ export function OpenDayDetail({
     <ApprenticePageShell
       eyebrow="Marketing & Recruitment"
       title={day.title}
-      description={`${day.dateLabel ?? formatUkDate(day.dateOn)} · ${formatTimeRange(day.startTime, day.endTime)} · ${openDayLocation(day)}`}
+      description={`${openDayDateText(day)} · ${formatTimeRange(day.startTime, day.endTime)} · ${openDayLocation(day)}`}
       actions={
         <Link className={admin.secondaryBtn} href={openDaysPath(workspace, day.id, "edit")}>
           Edit open day
@@ -123,7 +123,7 @@ export function OpenDayDetail({
             ) : (
               <p className={local.cardMeta}>No hero image.</p>
             )}
-            <p className={local.cardMeta}>{formatUkDate(day.dateOn)}</p>
+            <p className={local.cardMeta}>{openDayDateText(day)}</p>
             <p className={local.cardMeta}>{openDayLocation(day)}</p>
           </section>
         </div>

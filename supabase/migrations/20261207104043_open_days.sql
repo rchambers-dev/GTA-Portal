@@ -1,9 +1,14 @@
--- Filed for review. Not applied. Do not run this migration until it is approved.
--- Proposed Open Days schema for the GTA Portal Marketing section.
+-- DRAFT ONLY. Not applied. Do not run this until Reiss has approved the
+-- tables, columns and access model, and a Portal PR is ready to go with it.
+--
+-- DAT-18 recommended Open Days schema for GTA Portal Marketing
+-- (project cjtgjxgghfiskqnuttzd). This supersedes the unapplied repo file
+-- supabase/migrations/20261117120000_open_days.sql: same three tables, plus
+-- email/phone checks, a submit rate limit, and centre name on the public list.
+-- Apply only one of these files, never both.
+--
 -- Target project: GTA-Portal (ref cjtgjxgghfiskqnuttzd).
 --
--- NOT APPLIED. This file is a proposal only. Do not run it until Reiss
--- has approved the tables, columns and access model.
 --
 -- Conventions follow existing portal tables (see
 -- supabase/migrations/20261114180000_candidates_onboarding.sql):
@@ -355,6 +360,103 @@ as $$
 $$;
 
 -- ---------------------------------------------------------------------------
+-- Contact checks and submit rate limit (used only by the public submit RPCs)
+-- ---------------------------------------------------------------------------
+create table public.open_day_submit_attempts (
+  id bigint generated always as identity primary key,
+  bucket text not null,
+  attempted_at timestamptz not null default now()
+);
+
+comment on table public.open_day_submit_attempts is
+  'Rolling window of public Open Day submit attempts, used only for rate limiting. No booking PII beyond a hashed bucket.';
+
+create index open_day_submit_attempts_bucket_time_idx
+  on public.open_day_submit_attempts (bucket, attempted_at desc);
+
+alter table public.open_day_submit_attempts enable row level security;
+-- No policies: staff and anon cannot read or write this table directly.
+revoke all on table public.open_day_submit_attempts from public, anon, authenticated;
+grant select, insert, delete on table public.open_day_submit_attempts to service_role;
+
+create or replace function public.open_day_valid_email(p_email text)
+returns boolean
+language sql
+immutable
+set search_path to ''
+as $$
+  select btrim(coalesce(p_email, '')) ~* '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$';
+$$;
+
+create or replace function public.open_day_normalise_uk_phone(p_phone text)
+returns text
+language plpgsql
+immutable
+set search_path to ''
+as $$
+declare
+  v_digits text;
+begin
+  v_digits := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g');
+  if v_digits like '44%' and length(v_digits) >= 12 then
+    v_digits := '0' || substr(v_digits, 3);
+  end if;
+  if v_digits !~ '^0[0-9]{10}$' then
+    return null;
+  end if;
+  return substr(v_digits, 1, 5) || ' ' || substr(v_digits, 6, 6);
+end;
+$$;
+
+-- Five submits per email, and 20 per optional client key, in any 15-minute window.
+create or replace function public.open_day_assert_submit_rate(p_email text, p_client_key text)
+returns void
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  v_email_bucket text := 'email:' || lower(btrim(coalesce(p_email, '')));
+  v_client_bucket text;
+  v_email_hits integer;
+  v_client_hits integer;
+  v_since timestamptz := now() - interval '15 minutes';
+begin
+  if v_email_bucket = 'email:' then
+    raise exception 'Enter a valid email address.' using errcode = '22023';
+  end if;
+
+  delete from public.open_day_submit_attempts where attempted_at < now() - interval '1 day';
+
+  insert into public.open_day_submit_attempts (bucket) values (v_email_bucket);
+  select count(*) into v_email_hits
+    from public.open_day_submit_attempts
+   where bucket = v_email_bucket and attempted_at >= v_since;
+  if v_email_hits > 5 then
+    raise exception 'Too many booking attempts. Please wait a few minutes and try again.' using errcode = 'P0001';
+  end if;
+
+  if p_client_key is not null and btrim(p_client_key) <> '' then
+    v_client_bucket := 'client:' || left(btrim(p_client_key), 128);
+    insert into public.open_day_submit_attempts (bucket) values (v_client_bucket);
+    select count(*) into v_client_hits
+      from public.open_day_submit_attempts
+     where bucket = v_client_bucket and attempted_at >= v_since;
+    if v_client_hits > 20 then
+      raise exception 'Too many booking attempts. Please wait a few minutes and try again.' using errcode = 'P0001';
+    end if;
+  end if;
+end;
+$$;
+
+revoke all on function public.open_day_valid_email(text) from public, anon;
+revoke all on function public.open_day_normalise_uk_phone(text) from public, anon;
+revoke all on function public.open_day_assert_submit_rate(text, text) from public, anon, authenticated;
+grant execute on function public.open_day_valid_email(text) to authenticated, service_role;
+grant execute on function public.open_day_normalise_uk_phone(text) to authenticated, service_role;
+grant execute on function public.open_day_assert_submit_rate(text, text) to service_role;
+
+-- ---------------------------------------------------------------------------
 -- Public RPCs — granted to anon. These are the website's write path.
 -- ---------------------------------------------------------------------------
 create or replace function public.list_published_open_days()
@@ -367,6 +469,7 @@ returns table (
   start_time time,
   end_time time,
   centre_id uuid,
+  centre_name text,
   location_name text,
   address text,
   description text,
@@ -389,6 +492,7 @@ as $$
     d.start_time,
     d.end_time,
     d.centre_id,
+    c.name as centre_name,
     d.location_name,
     d.address,
     d.description,
@@ -399,6 +503,7 @@ as $$
     ) as bookings_open,
     d.capacity_trade_stands
   from public.open_days d
+  left join public.candidate_centres c on c.id = d.centre_id
   where public.open_day_is_publicly_listed(d.status)
   order by d.date_on, d.start_time nulls last, d.title;
 $$;
@@ -417,10 +522,27 @@ declare
   v_reg text;
   v_i integer := 0;
   v_vehicles jsonb := '[]'::jsonb;
+  v_phone text;
 begin
   if p_payload is null then
     raise exception 'Missing payload' using errcode = '22023';
   end if;
+
+  if btrim(coalesce(p_payload->>'first_name', '')) = ''
+     or btrim(coalesce(p_payload->>'last_name', '')) = '' then
+    raise exception 'Enter a first name and last name.' using errcode = '22023';
+  end if;
+  if not public.open_day_valid_email(p_payload->>'email') then
+    raise exception 'Enter a valid email address.' using errcode = '22023';
+  end if;
+  v_phone := public.open_day_normalise_uk_phone(p_payload->>'phone');
+  if v_phone is null then
+    raise exception 'Enter a UK phone number (11 digits, e.g. 01302 123456).' using errcode = '22023';
+  end if;
+  perform public.open_day_assert_submit_rate(
+    p_payload->>'email',
+    nullif(btrim(coalesce(p_payload->>'client_key', '')), '')
+  );
 
   select * into v_day
   from public.open_days
@@ -455,7 +577,7 @@ begin
     p_payload->>'first_name',
     p_payload->>'last_name',
     p_payload->>'email',
-    p_payload->>'phone',
+    v_phone,
     coalesce((p_payload->>'marketing_consent')::boolean, false),
     coalesce((p_payload->>'calendar_invite_requested')::boolean, false),
     true,
@@ -515,10 +637,27 @@ declare
   v_day public.open_days%rowtype;
   v_booking_id uuid;
   v_pkg text;
+  v_phone text;
 begin
   if p_payload is null then
     raise exception 'Missing payload' using errcode = '22023';
   end if;
+
+  if btrim(coalesce(p_payload->>'first_name', '')) = ''
+     or btrim(coalesce(p_payload->>'last_name', '')) = '' then
+    raise exception 'Enter a first name and last name.' using errcode = '22023';
+  end if;
+  if not public.open_day_valid_email(p_payload->>'email') then
+    raise exception 'Enter a valid email address.' using errcode = '22023';
+  end if;
+  v_phone := public.open_day_normalise_uk_phone(p_payload->>'phone');
+  if v_phone is null then
+    raise exception 'Enter a UK phone number (11 digits, e.g. 01302 123456).' using errcode = '22023';
+  end if;
+  perform public.open_day_assert_submit_rate(
+    p_payload->>'email',
+    nullif(btrim(coalesce(p_payload->>'client_key', '')), '')
+  );
 
   select * into v_day
   from public.open_days
@@ -569,7 +708,7 @@ begin
     p_payload->>'first_name',
     p_payload->>'last_name',
     p_payload->>'email',
-    p_payload->>'phone',
+    v_phone,
     coalesce((p_payload->>'marketing_consent')::boolean, false),
     coalesce((p_payload->>'calendar_invite_requested')::boolean, false),
     true,
