@@ -26,6 +26,12 @@
   align-items: center;
 }
 
+.pendingBadge {
+  background: #fff;
+  color: var(--color-navy-800);
+  border-color: var(--color-navy-700);
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;

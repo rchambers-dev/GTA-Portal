@@ -43,8 +43,17 @@ function dayTone(status: OpenDayStatus): StatusTone {
 function bookingTone(status: BookingStatus): StatusTone {
   if (status === "confirmed") return "on_track";
   if (status === "checked_in") return "checked";
-  if (status === "pending" || status === "waitlist") return "review";
+  if (status === "waitlist") return "review";
+  if (status === "pending") return "neutral";
   return "priority";
+}
+
+function BookingStatusBadge({ status }: { status: BookingStatus }) {
+  return (
+    <StatusBadge tone={bookingTone(status)} className={status === "pending" ? local.pendingBadge : undefined}>
+      {BOOKING_STATUS_LABELS[status]}
+    </StatusBadge>
+  );
 }
 
 export function OpenDayDetail({
@@ -210,7 +219,7 @@ export function OpenDayDetail({
                       <td>{row.phone}</td>
                       <td>{BOOKING_TYPE_LABELS[row.bookingType]}</td>
                       <td>
-                        <StatusBadge tone={bookingTone(row.status)}>{BOOKING_STATUS_LABELS[row.status]}</StatusBadge>
+                        <BookingStatusBadge status={row.status} />
                       </td>
                       <td>{formatSubmitted(row.submittedAt)}</td>
                       <td>{detailsCell(row)}</td>
@@ -288,6 +297,7 @@ function BookingDrawer({
   const [seenId, setSeenId] = useState(booking.id);
   const [error, setError] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [nextStatus, setNextStatus] = useState<"confirmed" | "waitlist" | "cancelled">("confirmed");
   const [pending, startTransition] = useTransition();
 
   if (seenId !== booking.id) {
@@ -295,6 +305,7 @@ function BookingDrawer({
     setNotes(booking.staffNotes ?? "");
     setError(null);
     setConfirmCancel(false);
+    setNextStatus("confirmed");
   }
 
   useEffect(() => {
@@ -305,7 +316,7 @@ function BookingDrawer({
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  function runStatus(status: "checked_in" | "cancelled") {
+  function runStatus(status: "checked_in" | "cancelled" | "confirmed" | "waitlist") {
     if (locked) {
       setError(savingMessage ?? "Saving is disabled.");
       return;
@@ -368,7 +379,7 @@ function BookingDrawer({
         <div className={local.drawerBody}>
         <div className={local.badgeRow}>
           <StatusBadge tone="neutral">{BOOKING_TYPE_LABELS[booking.bookingType]}</StatusBadge>
-          <StatusBadge tone={bookingTone(booking.status)}>{BOOKING_STATUS_LABELS[booking.status]}</StatusBadge>
+          <BookingStatusBadge status={booking.status} />
         </div>
         <p className={local.cardMeta}>Submitted {formatSubmitted(booking.submittedAt)}</p>
         {booking.bookingType === "exhibitor" ? (
@@ -411,6 +422,23 @@ function BookingDrawer({
             </li>
           </ul>
         )}
+        {booking.status === "pending" ? (
+          <FormField label="Booking status">
+            <Select
+              aria-label="Booking status"
+              value={nextStatus}
+              disabled={locked || pending}
+              options={[
+                { value: "confirmed", label: "Confirmed" },
+                { value: "waitlist", label: "Waitlist" },
+                { value: "cancelled", label: "Cancelled" },
+              ]}
+              onChange={(value) => {
+                if (value === "confirmed" || value === "waitlist" || value === "cancelled") setNextStatus(value);
+              }}
+            />
+          </FormField>
+        ) : null}
         <FormField label="Staff notes">
           <TextArea
             value={notes}
@@ -429,6 +457,11 @@ function BookingDrawer({
           <button type="button" className={admin.secondaryBtn} disabled={locked || pending} onClick={saveNotes}>
             Save notes
           </button>
+          {booking.status === "pending" ? (
+            <button type="button" className={admin.primaryBtn} disabled={locked || pending} onClick={() => runStatus(nextStatus)}>
+              Save status
+            </button>
+          ) : (
           <button
             type="button"
             className={admin.primaryBtn}
@@ -437,7 +470,8 @@ function BookingDrawer({
           >
             Check in
           </button>
-          {confirmCancel ? (
+          )}
+          {booking.status === "pending" ? null : confirmCancel ? (
             <button
               type="button"
               className={admin.dangerBtn}

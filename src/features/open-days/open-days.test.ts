@@ -79,6 +79,16 @@ describe("open days access and fallback", () => {
     expect(migration).toContain("create table public.open_day_bookings");
     expect(migration).toContain("create table public.open_day_booking_vehicles");
     expect(migration).toContain("Not applied");
+    const pending = readFileSync(
+      path.join(process.cwd(), "supabase/migrations/20261207161000_open_day_bookings_pending.sql"),
+      "utf8",
+    );
+    expect(pending).toContain("create or replace function public.submit_open_day_exhibitor_booking(p_payload jsonb)");
+    expect(pending).toContain("create or replace function public.submit_open_day_trade_stand_booking(p_payload jsonb)");
+    expect(pending).toContain("and b.status in ('pending', 'confirmed')");
+    expect(pending).not.toContain("b.status is distinct from 'cancelled'");
+    expect(pending).toContain("'status', 'pending'");
+    expect(pending).not.toContain("'status', 'confirmed'");
     expect(migration.toLowerCase()).not.toContain("parking");
     const drawerCss = readFileSync(
       path.join(process.cwd(), "src/features/open-days/screens/open-days.module.css"),
@@ -176,6 +186,10 @@ describe("open day bookings", () => {
   it("filters by type, status and search, and exports the visible columns", () => {
     const stands = filterBookings(bookings, { tab: "trade_stand", query: "northbridge", status: "all" });
     expect(stands.map((row) => row.companyName)).toEqual(["Northbridge Motors"]);
+    const pending = filterBookings(bookings, { tab: "all", query: "", status: "all" });
+    expect(pending.some((row) => row.status === "pending" && row.lastName === "Shah")).toBe(true);
+    const onlyPending = filterBookings(bookings, { tab: "all", query: "", status: "pending" });
+    expect(onlyPending.map((row) => row.lastName)).toEqual(["Shah"]);
     const checked = filterBookings(bookings, { tab: "exhibitor", query: "", status: "checked_in" });
     expect(checked.map((row) => row.lastName)).toEqual(["Blake"]);
     const csv = bookingsToCsv(stands);
@@ -228,6 +242,8 @@ describe("open days screens", () => {
         mode: exampleMode,
       }),
     );
+    expect(detail).toContain("Priya Shah");
+    expect(detail).toContain("Pending");
     expect(detail).toContain("Alex Morgan");
     expect(detail).toContain("alex.morgan@example.test");
     expect(detail).toContain("ABC123A");
