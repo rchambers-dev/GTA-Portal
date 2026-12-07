@@ -4,6 +4,7 @@ import {
   addTravel,
   appendFitLearners,
   emptyPackedDay,
+  fillDayStartMinutes,
   retimeDay,
   type FrozenTime,
   type PackedDay,
@@ -39,6 +40,8 @@ type DriveStop = DrivePerson & {
   /** A booked appointment. Its time is kept, the same as a verified or locked stop. */
   booked?: boolean;
   appointmentOn?: string | null;
+  pinnedAt?: string | null;
+  kind?: string;
 };
 
 /** Locked, verified and booked stops keep the time they already have. */
@@ -47,8 +50,9 @@ export function stopTimeIsHeld(stop: {
   locked: boolean;
   booked?: boolean;
   appointmentOn?: string | null;
+  pinnedAt?: string | null;
 }): boolean {
-  return stop.verified || stop.locked || Boolean(stop.booked) || Boolean(stop.appointmentOn);
+  return stop.verified || stop.locked || Boolean(stop.booked) || Boolean(stop.appointmentOn) || Boolean(stop.pinnedAt);
 }
 
 export function routeSettings(settings: DriveSettings): RouteSettings {
@@ -60,6 +64,36 @@ export function routeSettings(settings: DriveSettings): RouteSettings {
     returnBy: timeToMinutes(settings.returnBy) ?? 16 * 60 + 45,
     stayMinutes: settings.stayMinutes,
     callMinutes: settings.callMinutes,
+  };
+}
+
+/** A driving stop still needs a confirmation call when it is not verified and not a phone review. */
+export function routeNeedsConfirmation(stops: { verified: boolean; kind?: string }[]): boolean {
+  return stops.some((stop) => !stop.verified && stop.kind !== "phone");
+}
+
+/**
+ * On today, after the configured start, Fill Day leaves from the clock.
+ * Confirmation calls, when someone still needs them, run first and departure follows.
+ */
+export function routeSettingsForDay(
+  settings: DriveSettings,
+  when: { date: string; today: string; nowMinutes: number; needsConfirmation: boolean },
+): RouteSettings {
+  const base = routeSettings(settings);
+  const startMinutes = fillDayStartMinutes({
+    date: when.date,
+    today: when.today,
+    nowMinutes: when.nowMinutes,
+    configuredStart: base.startMinutes,
+  });
+  const late = startMinutes !== base.startMinutes;
+  const callsFirst = late && when.needsConfirmation;
+  return {
+    ...base,
+    startMinutes,
+    callMinutes: late && !when.needsConfirmation ? 0 : base.callMinutes,
+    callsFirst,
   };
 }
 

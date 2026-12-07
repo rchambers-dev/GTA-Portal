@@ -21,6 +21,8 @@ export type RouteSettings = {
   returnBy: number;
   stayMinutes: number;
   callMinutes: number;
+  /** Today, after the configured start: confirmation calls run first and you leave when they finish. */
+  callsFirst?: boolean;
 };
 
 export type FrozenTime = { arrive: number; leave: number; booked?: boolean };
@@ -128,11 +130,47 @@ function driveMinutesBetween(matrix: DriveMatrix, fromIndex: number, toIndex: nu
   return seconds / 60;
 }
 
-function scheduleOfficeCalls(startMinutes: number, callMinutes: number, lunchStart: number, lunchEnd: number) {
-  const minutes = Number(callMinutes) || 0;
-  const leaveMinutes = skipLunch(startMinutes, lunchStart, lunchEnd);
+/** 10:52 becomes 10:55. A time already on a five-minute mark stays there. */
+export function roundUpFive(minutes: number): number {
+  if (!Number.isFinite(minutes)) return 0;
+  return Math.ceil(minutes / 5) * 5;
+}
+
+/**
+ * Fill Day on today starts at the clock once the configured start has passed.
+ * Future days, and today before that start, keep the configured time.
+ */
+export function fillDayStartMinutes(input: {
+  date: string;
+  today: string;
+  nowMinutes: number;
+  configuredStart: number;
+}): number {
+  if (input.date !== input.today || input.nowMinutes <= input.configuredStart) return input.configuredStart;
+  return roundUpFive(input.nowMinutes);
+}
+
+export function officeWindow(input: {
+  startMinutes: number;
+  callMinutes: number;
+  lunchStart: number;
+  lunchEnd: number;
+  callsFirst?: boolean;
+}): { callStart: number; callEnd: number; leaveMinutes: number } {
+  const minutes = Math.max(0, Number(input.callMinutes) || 0);
+  if (input.callsFirst) {
+    const callStart = skipLunch(input.startMinutes, input.lunchStart, input.lunchEnd);
+    if (!minutes) return { callStart, callEnd: callStart, leaveMinutes: callStart };
+    const callEnd = addTravel(callStart, minutes, input.lunchStart, input.lunchEnd);
+    return { callStart, callEnd, leaveMinutes: callEnd };
+  }
+  const leaveMinutes = skipLunch(input.startMinutes, input.lunchStart, input.lunchEnd);
   if (!minutes) return { callStart: leaveMinutes, callEnd: leaveMinutes, leaveMinutes };
   return { callStart: Math.max(0, leaveMinutes - minutes), callEnd: leaveMinutes, leaveMinutes };
+}
+
+function scheduleOfficeCalls(startMinutes: number, callMinutes: number, lunchStart: number, lunchEnd: number, callsFirst = false) {
+  return officeWindow({ startMinutes, callMinutes, lunchStart, lunchEnd, callsFirst });
 }
 
 function makeStop(learner: RouteLearner, travel: number, arrive: number, leave: number): PackedStop {
@@ -329,7 +367,7 @@ function packLinearSequence(
   keepOrder = false,
 ): PackedDay {
   const sequence = keepOrder ? [...orderedLearners] : orderFrozenChronologically(orderedLearners, frozenById);
-  const calls = scheduleOfficeCalls(settings.startMinutes, settings.callMinutes || 0, settings.lunchStart, settings.lunchEnd);
+  const calls = scheduleOfficeCalls(settings.startMinutes, settings.callMinutes || 0, settings.lunchStart, settings.lunchEnd, settings.callsFirst);
   let time = calls.leaveMinutes;
   let location = officeIndex;
   let lunch = nominalLunch(settings);
@@ -430,7 +468,7 @@ export function retimeDay(
 export function packDay(candidates: RouteLearner[], matrix: DriveMatrix, officeIndex: number, settings: RouteSettings): PackedDay {
   const remaining = [...candidates];
   const stops: PackedStop[] = [];
-  const calls = scheduleOfficeCalls(settings.startMinutes, settings.callMinutes || 0, settings.lunchStart, settings.lunchEnd);
+  const calls = scheduleOfficeCalls(settings.startMinutes, settings.callMinutes || 0, settings.lunchStart, settings.lunchEnd, settings.callsFirst);
   let time = calls.leaveMinutes;
   let location = officeIndex;
   let lunch = nominalLunch(settings);
@@ -543,7 +581,7 @@ export function appendFitLearners(
 }
 
 export function emptyPackedDay(settings: RouteSettings): PackedDay {
-  const calls = scheduleOfficeCalls(settings.startMinutes, settings.callMinutes || 0, settings.lunchStart, settings.lunchEnd);
+  const calls = scheduleOfficeCalls(settings.startMinutes, settings.callMinutes || 0, settings.lunchStart, settings.lunchEnd, settings.callsFirst);
   return {
     stops: [],
     returnTravel: 0,
