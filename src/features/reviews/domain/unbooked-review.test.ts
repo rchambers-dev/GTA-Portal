@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { counterForOpenPack, routeStopsOnly, showMarkCompleted, unbookedConfirmation, withinUndoWindow } from "./unbooked-review";
 
 const sql = readFileSync(
-  new URL("../../../../supabase/migrations/20261207094000_record_unbooked_review.sql", import.meta.url),
+  new URL("../../../../supabase/migrations/20261207095345_record_unbooked_review.sql", import.meta.url),
   "utf8",
 );
 const counters = readFileSync(
