@@ -112,20 +112,20 @@ export async function saveOpenDayAction(input: OpenDayFormInput): Promise<OpenDa
 export async function setBookingStatusAction(input: {
   bookingId: string;
   openDayId: string;
-  status: "checked_in" | "cancelled" | "confirmed" | "waitlist";
+  status: "pending" | "checked_in" | "cancelled" | "confirmed" | "waitlist";
 }): Promise<BookingMutationResult> {
   const allowed = await gate();
   if (!allowed.ok) return allowed;
-  if (!["checked_in", "cancelled", "confirmed", "waitlist"].includes(input.status)) {
+  if (!["pending", "checked_in", "cancelled", "confirmed", "waitlist"].includes(input.status)) {
     return { ok: false, message: "Choose a status." };
   }
   const now = new Date().toISOString();
   const patch =
     input.status === "checked_in"
-      ? { status: "checked_in" as const, checked_in_at: now, checked_in_by: allowed.userId }
+      ? { status: "checked_in" as const, checked_in_at: now, checked_in_by: allowed.userId, cancelled_at: null, cancelled_by: null }
       : input.status === "cancelled"
         ? { status: "cancelled" as const, cancelled_at: now, cancelled_by: allowed.userId }
-        : { status: input.status };
+        : { status: input.status, cancelled_at: null, cancelled_by: null };
 
   try {
     const supabase = await createSupabaseServerClient();

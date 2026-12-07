@@ -257,7 +257,7 @@ const EXAMPLE_DAY_BASES: OpenDayRecord[] = [
     address: null,
     description:
       "Example open day for the Doncaster centre. This text is sample data until the Open Days tables exist.",
-    heroImageUrl: "/images/brand/gta-logo.png",
+    heroImageUrl: "/gta-logo.png",
     status: "published",
     bookingsOpen: true,
     bookingsOpenFrom: "2026-06-01T08:00:00.000Z",

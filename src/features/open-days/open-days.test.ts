@@ -94,14 +94,21 @@ describe("open days access and fallback", () => {
       path.join(process.cwd(), "src/features/open-days/screens/open-days.module.css"),
       "utf8",
     );
-    expect(drawerCss).toContain("top: calc(var(--header-height) + var(--space-3))");
-    expect(drawerCss).toContain("max-height: calc(100dvh - var(--header-height) - var(--space-3))");
+    expect(drawerCss).toContain("height: 100dvh");
+    expect(drawerCss).toContain("top: 0");
+    expect(drawerCss).toContain("right: 0");
+    expect(drawerCss).toContain("@keyframes drawerIn");
+    expect(drawerCss).not.toContain("top: calc(var(--header-height)");
     const drawer = readFileSync(
       path.join(process.cwd(), "src/features/open-days/screens/OpenDayDetail.tsx"),
       "utf8",
     );
     expect(drawer).toContain("createPortal");
     expect(drawer).toContain("document.body");
+    expect(drawer).toContain("mailto:");
+    expect(drawer).toContain("tel:");
+    expect(drawer).toContain("Cancel booking");
+    expect(drawer).toContain("aria-label=\"Booking status\"");
   });
 });
 

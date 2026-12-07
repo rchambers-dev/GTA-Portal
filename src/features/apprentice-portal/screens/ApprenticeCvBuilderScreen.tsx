@@ -2172,9 +2172,7 @@ export function ApprenticeCvBuilderScreen() {
             ) : null}
             <header className={styles.cvSheetHead}>
               <div className={styles.cvBrandRow}>
-                <span className={styles.cvBrandMark} aria-hidden>
-                  GTA
-                </span>
+                <img className={styles.cvBrandMark} src="/gta-logo.png" alt="" />
                 <span className={styles.cvBrandText}>GTA Apprenticeship</span>
               </div>
               <h1 className={styles.cvName}>{cv.fullName || "Your name"}</h1>

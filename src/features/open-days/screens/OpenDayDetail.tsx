@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { FormField, Select, StatusBadge, TextArea, type StatusTone } from "@/components/ui";
@@ -279,6 +279,13 @@ function TabButton({
   );
 }
 
+const DRAWER_STATUSES = ["pending", "confirmed", "waitlist", "cancelled"] as const;
+type DrawerStatus = (typeof DRAWER_STATUSES)[number];
+
+function isDrawerStatus(value: string): value is DrawerStatus {
+  return (DRAWER_STATUSES as readonly string[]).includes(value);
+}
+
 function BookingDrawer({
   booking,
   locked,
@@ -293,34 +300,66 @@ function BookingDrawer({
   onChange: (booking: BookingRecord) => void;
 }) {
   const titleId = useId();
+  const panelRef = useRef<HTMLElement>(null);
   const [notes, setNotes] = useState(booking.staffNotes ?? "");
   const [seenId, setSeenId] = useState(booking.id);
   const [error, setError] = useState<string | null>(null);
-  const [confirmCancel, setConfirmCancel] = useState(false);
-  const [nextStatus, setNextStatus] = useState<"confirmed" | "waitlist" | "cancelled">("confirmed");
   const [pending, startTransition] = useTransition();
+  const statusOptions: { value: string; label: string }[] = DRAWER_STATUSES.map((item) => ({
+    value: item,
+    label: BOOKING_STATUS_LABELS[item],
+  }));
+  if (booking.status === "checked_in") {
+    statusOptions.unshift({ value: "checked_in", label: BOOKING_STATUS_LABELS.checked_in });
+  }
 
   if (seenId !== booking.id) {
     setSeenId(booking.id);
     setNotes(booking.staffNotes ?? "");
     setError(null);
-    setConfirmCancel(false);
-    setNextStatus("confirmed");
   }
 
   useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const root = panel;
+    const previously = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    function focusable() {
+      return [...root.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])")];
+    }
+    focusable()[0]?.focus();
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        if (root.querySelector("[role='listbox']")) return;
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      previously?.focus();
+    };
   }, [onClose]);
 
-  function runStatus(status: "checked_in" | "cancelled" | "confirmed" | "waitlist") {
+  function runStatus(status: "pending" | "checked_in" | "cancelled" | "confirmed" | "waitlist") {
     if (locked) {
       setError(savingMessage ?? "Saving is disabled.");
       return;
     }
+    if (status === booking.status) return;
     setError(null);
     startTransition(async () => {
       const result = await setBookingStatusAction({
@@ -333,7 +372,6 @@ function BookingDrawer({
         return;
       }
       onChange({ ...booking, status, staffNotes: notes.trim() || null });
-      setConfirmCancel(false);
     });
   }
 
@@ -357,141 +395,108 @@ function BookingDrawer({
     });
   }
 
-  const cancelled = booking.status === "cancelled";
   if (typeof document === "undefined") return null;
   return createPortal(
     <>
       <button type="button" className={local.backdrop} aria-label="Close booking details" onClick={onClose} />
-      <aside className={local.drawer} role="dialog" aria-modal="true" aria-labelledby={titleId} data-booking-drawer="">
-        <div className={local.drawerHead}>
-          <div>
-            <h2 id={titleId} className={admin.formGroupTitle}>
-              {bookingName(booking.firstName, booking.lastName)}
-            </h2>
-            <p className={local.cardMeta}>
-              {booking.email} · {booking.phone}
-            </p>
-          </div>
-          <button type="button" className={`${admin.secondaryBtn} ${admin.compactBtn}`} onClick={onClose}>
-            Close
+      <aside ref={panelRef} className={local.drawer} role="dialog" aria-modal="true" aria-labelledby={titleId} data-booking-drawer="">
+        <header className={local.drawerHead}>
+          <h2 id={titleId} className={local.drawerTitle}>
+            {bookingName(booking.firstName, booking.lastName)}
+          </h2>
+          <button type="button" className={local.iconClose} aria-label="Close" onClick={onClose}>
+            <span aria-hidden>×</span>
           </button>
-        </div>
+        </header>
         <div className={local.drawerBody}>
-        <div className={local.badgeRow}>
-          <StatusBadge tone="neutral">{BOOKING_TYPE_LABELS[booking.bookingType]}</StatusBadge>
-          <BookingStatusBadge status={booking.status} />
-        </div>
-        <p className={local.cardMeta}>Submitted {formatSubmitted(booking.submittedAt)}</p>
-        {booking.bookingType === "exhibitor" ? (
-          <div>
-            <h3 className={admin.formGroupTitle}>Vehicles</h3>
-            {booking.vehicles.length === 0 ? (
-              <p className={local.cardMeta}>No vehicles recorded.</p>
+          <section className={local.drawerSection}>
+            <h3>Contact</h3>
+            <p><a href={`mailto:${booking.email}`}>{booking.email}</a></p>
+            <p><a href={`tel:${booking.phone.replace(/\s+/g, "")}`}>{booking.phone}</a></p>
+          </section>
+          <section className={local.drawerSection}>
+            <h3>Booking</h3>
+            <div className={local.badgeRow}>
+              <StatusBadge tone="neutral">{BOOKING_TYPE_LABELS[booking.bookingType]}</StatusBadge>
+              <BookingStatusBadge status={booking.status} />
+            </div>
+            <p className={local.cardMeta}>Submitted {formatSubmitted(booking.submittedAt)}</p>
+            <FormField label="Status">
+              <Select
+                aria-label="Booking status"
+                value={booking.status}
+                disabled={locked || pending}
+                options={statusOptions}
+                onChange={(value) => {
+                  if (isDrawerStatus(value)) runStatus(value);
+                }}
+              />
+            </FormField>
+          </section>
+          <section className={local.drawerSection}>
+            <h3>{booking.bookingType === "exhibitor" ? "Vehicles" : "Trade stand"}</h3>
+            {booking.bookingType === "exhibitor" ? (
+              booking.vehicles.length === 0 ? (
+                <p className={local.cardMeta}>No vehicles recorded.</p>
+              ) : (
+                <ul className={local.vehicleList}>
+                  {booking.vehicles.map((vehicle) => (
+                    <li key={vehicle.id}>
+                      <strong>{vehicleSummary(vehicle)}</strong>
+                      <div className={local.cardMeta}>
+                        {[vehicle.category, vehicle.carClub].filter(Boolean).join(" · ") || "No category or car club"}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )
             ) : (
-              <ul className={local.vehicleList}>
-                {booking.vehicles.map((vehicle) => (
-                  <li key={vehicle.id}>
-                    <strong>{vehicleSummary(vehicle)}</strong>
-                    <div className={local.cardMeta}>
-                      {[vehicle.category, vehicle.carClub].filter(Boolean).join(" · ") || "No category or car club"}
-                    </div>
-                  </li>
-                ))}
+              <ul className={local.detailList}>
+                <li><strong>Company.</strong> {booking.companyName || "Not recorded"}</li>
+                <li><strong>Business type.</strong> {booking.businessType || "Not recorded"}</li>
+                <li><strong>Space package.</strong> {spacePackageLabel(booking.spacePackageId) || "Not recorded"}</li>
+                <li><strong>Vehicle regs.</strong> {booking.vehicleRegs || "Not recorded"}</li>
+                <li><strong>Insurance confirmed.</strong> {booking.insuranceConfirmed ? "Yes" : "No"}</li>
+                <li><strong>Risk assessment confirmed.</strong> {booking.riskAssessmentConfirmed ? "Yes" : "No"}</li>
               </ul>
             )}
-          </div>
-        ) : (
-          <ul className={local.detailList}>
-            <li>
-              <strong>Company.</strong> {booking.companyName || "Not recorded"}
-            </li>
-            <li>
-              <strong>Business type.</strong> {booking.businessType || "Not recorded"}
-            </li>
-            <li>
-              <strong>Space package.</strong> {spacePackageLabel(booking.spacePackageId) || "Not recorded"}
-            </li>
-            <li>
-              <strong>Vehicle regs.</strong> {booking.vehicleRegs || "Not recorded"}
-            </li>
-            <li>
-              <strong>Insurance confirmed.</strong> {booking.insuranceConfirmed ? "Yes" : "No"}
-            </li>
-            <li>
-              <strong>Risk assessment confirmed.</strong> {booking.riskAssessmentConfirmed ? "Yes" : "No"}
-            </li>
-          </ul>
-        )}
-        {booking.status === "pending" ? (
-          <FormField label="Booking status">
-            <Select
-              aria-label="Booking status"
-              value={nextStatus}
+          </section>
+          <section className={local.drawerSection}>
+            <h3 id={`${titleId}-notes`}>Staff notes</h3>
+            <TextArea
+              aria-labelledby={`${titleId}-notes`}
+              value={notes}
               disabled={locked || pending}
-              options={[
-                { value: "confirmed", label: "Confirmed" },
-                { value: "waitlist", label: "Waitlist" },
-                { value: "cancelled", label: "Cancelled" },
-              ]}
-              onChange={(value) => {
-                if (value === "confirmed" || value === "waitlist" || value === "cancelled") setNextStatus(value);
-              }}
+              rows={4}
+              onChange={(event) => setNotes(event.target.value)}
             />
-          </FormField>
-        ) : null}
-        <FormField label="Staff notes">
-          <TextArea
-            value={notes}
-            disabled={locked || pending}
-            rows={4}
-            onChange={(event) => setNotes(event.target.value)}
-          />
-        </FormField>
-        {locked ? <p className={admin.formGroupMeta}>{savingMessage}</p> : null}
-        {error ? (
-          <p className={admin.error} role="alert">
-            {error}
-          </p>
-        ) : null}
-        <div className={admin.formActions}>
-          <button type="button" className={admin.secondaryBtn} disabled={locked || pending} onClick={saveNotes}>
-            Save notes
-          </button>
-          {booking.status === "pending" ? (
-            <button type="button" className={admin.primaryBtn} disabled={locked || pending} onClick={() => runStatus(nextStatus)}>
-              Save status
+          </section>
+          {locked ? <p className={admin.formGroupMeta}>{savingMessage}</p> : null}
+          {error ? <p className={admin.error} role="alert">{error}</p> : null}
+        </div>
+        <footer className={local.drawerFoot}>
+          <div className={local.drawerActions}>
+            <button type="button" className={admin.secondaryBtn} disabled={locked || pending} onClick={saveNotes}>
+              Save notes
             </button>
-          ) : (
+            <button
+              type="button"
+              className={admin.primaryBtn}
+              disabled={locked || pending || booking.status === "cancelled" || booking.status === "checked_in"}
+              onClick={() => runStatus("checked_in")}
+            >
+              Check in
+            </button>
+          </div>
           <button
             type="button"
-            className={admin.primaryBtn}
-            disabled={locked || pending || cancelled || booking.status === "checked_in"}
-            onClick={() => runStatus("checked_in")}
+            className={local.dangerText}
+            disabled={locked || pending || booking.status === "cancelled"}
+            onClick={() => runStatus("cancelled")}
           >
-            Check in
+            Cancel booking
           </button>
-          )}
-          {booking.status === "pending" ? null : confirmCancel ? (
-            <button
-              type="button"
-              className={admin.dangerBtn}
-              disabled={locked || pending}
-              onClick={() => runStatus("cancelled")}
-            >
-              Confirm cancel
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={admin.dangerBtn}
-              disabled={locked || pending || cancelled}
-              onClick={() => setConfirmCancel(true)}
-            >
-              Cancel booking
-            </button>
-          )}
-        </div>
-        </div>
+        </footer>
       </aside>
     </>,
     document.body,
