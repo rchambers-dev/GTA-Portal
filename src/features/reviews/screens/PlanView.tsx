@@ -10,6 +10,8 @@ import { NOTE_UNTIL_PRESETS, HOLD_UNTIL_PRESETS, comparePlanNotes, fillDayPeople
 import { DEFAULT_ROUTE_EMAIL, buildRouteEmail, buildRoutePrintHtml, routeDateLabel, routeEmailAddresses, sheetStops } from "../domain/plan-route-sheet";
 import { moveRouteIds, visitsAreInOrder, type PackedDay, type PackedStop } from "../domain/plan-route";
 import { createRouteSaveQueue } from "../domain/plan-save-queue";
+import { routeStopsOnly } from "../domain/unbooked-review";
+import { MarkCompletedControl, UndoCompletedButton } from "./MarkCompletedControl";
 import type { ConcernReason, PlanCounter, PlanDay, PlanPageData, PlanPerson, PlanSettings, PlanStop } from "../domain/plan-repository";
 import {
   acceptDayAction,
@@ -102,6 +104,10 @@ export function PlanView({
   const completedDays = useMemo(
     () => new Set(page.monthMarks.filter((item) => item.completed).map((item) => item.date)),
     [page.monthMarks],
+  );
+  const reviewedDays = useMemo(
+    () => new Set(page.days.filter((day) => day.completedReviews.length > 0).map((day) => day.date)),
+    [page.days],
   );
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -228,7 +234,7 @@ export function PlanView({
     setDriveEstimate(fitted.estimated);
     const result = await routeQueue.current.push(
       date,
-      nextStops.map((stop) => ({
+      routeStopsOnly(nextStops).map((stop) => ({
         gtaId: stop.gtaId,
         arrive: Math.round(stop.arriveMinutes ?? timeToMinutes(stop.arrive) ?? 0),
         leave: Math.round(stop.leaveMinutes ?? timeToMinutes(stop.leave) ?? 0),
@@ -277,7 +283,7 @@ export function PlanView({
       return;
     }
     const generation = ++fitGeneration.current;
-    const existing = activeDay.stops;
+    const existing = routeStopsOnly(activeDay.stops);
     const already = new Set(existing.map((stop) => stop.gtaId));
     const additions = allowed.filter((person) => !already.has(person.gtaId));
     rememberRoute();
@@ -557,6 +563,14 @@ export function PlanView({
             people={visible}
             canWrite={page.canWrite}
             reasons={page.concernReasons}
+            today={page.today}
+            closedDays={closedDays}
+            showComplete={tab === "waiting" || tab === "to_book"}
+            onRecorded={(message) => {
+              setMessageError(false);
+              setMessage(message);
+              router.refresh();
+            }}
             onRun={run}
             onStatus={setMessage}
             empty={
@@ -629,6 +643,7 @@ export function PlanView({
           today={page.today}
           booked={bookedDays}
           completed={completedDays}
+          reviewed={reviewedDays}
           skipped={page.settings.skipToday ? page.today : null}
           closedDays={closedDays}
           onPick={(next) => go(next, next.slice(0, 7))}
@@ -764,6 +779,10 @@ const RosterList = memo(function RosterList({
   onNote,
   onRun,
   onStatus,
+  today,
+  closedDays,
+  showComplete,
+  onRecorded,
 }: {
   listRef?: RefObject<HTMLUListElement | null>;
   workspace: "administration" | "management";
@@ -774,6 +793,10 @@ const RosterList = memo(function RosterList({
   onNote: (person: PlanPerson) => void;
   onRun: (work: () => Promise<{ ok: boolean; formError?: string | null }>, key?: string) => Promise<{ ok: boolean; formError?: string | null }>;
   onStatus: (message: string | null) => void;
+  today: string;
+  closedDays: { date: string; name: string }[];
+  showComplete: boolean;
+  onRecorded: (message: string) => void;
 }) {
   return (
     <ul className={styles.list} ref={listRef}>
@@ -790,6 +813,10 @@ const RosterList = memo(function RosterList({
             onNote={() => onNote(person)}
             onRun={onRun}
             onStatus={onStatus}
+            today={today}
+            closedDays={closedDays}
+            showComplete={showComplete}
+            onRecorded={onRecorded}
           />
         ))
       )}
@@ -805,6 +832,10 @@ function RosterCard({
   onNote,
   onRun,
   onStatus,
+  today,
+  closedDays,
+  showComplete,
+  onRecorded,
 }: {
   workspace: "administration" | "management";
   person: PlanPerson;
@@ -813,6 +844,10 @@ function RosterCard({
   onNote: () => void;
   onRun: (work: () => Promise<{ ok: boolean; formError?: string | null }>, key?: string) => Promise<{ ok: boolean; formError?: string | null }>;
   onStatus: (message: string | null) => void;
+  today: string;
+  closedDays: { date: string; name: string }[];
+  showComplete: boolean;
+  onRecorded: (message: string) => void;
 }) {
   return (
     <li
@@ -850,6 +885,9 @@ function RosterCard({
           {person.notes ? "Edit note" : "Add note"}
         </button>
       ) : null}
+      {canWrite && showComplete && person.reviewId ? (
+        <MarkCompletedControl gtaId={person.gtaId} name={person.name} today={today} closedDays={closedDays} onDone={onRecorded} />
+      ) : null}
       </span>
     </li>
   );
@@ -872,7 +910,7 @@ function DayActions({
   onRun: (work: () => Promise<{ ok: boolean; formError?: string | null }>, key?: string) => Promise<{ ok: boolean; formError?: string | null }>;
   onStatus: (message: string) => void;
 }) {
-  const stops = day.stops;
+  const stops = routeStopsOnly(day.stops);
   const ready =
     stops.length > 0 &&
     stops.every((stop) => stop.verified || stop.locked || stop.appointmentOn === date);
@@ -1435,6 +1473,7 @@ function Calendar({
   today,
   booked,
   completed,
+  reviewed,
   skipped,
   closedDays = [],
   onPick,
@@ -1445,6 +1484,7 @@ function Calendar({
   today: string;
   booked: Set<string>;
   completed: Set<string>;
+  reviewed: Set<string>;
   skipped: string | null;
   closedDays?: { date: string; name: string }[];
   onPick: (date: string) => void;
@@ -1494,7 +1534,7 @@ function Calendar({
                 styles.day,
                 iso === date ? styles.dayOn : "",
                 iso === today && iso !== date ? styles.dayToday : "",
-                completed.has(iso) ? styles.dayDone : booked.has(iso) ? styles.dayBooked : "",
+                completed.has(iso) ? styles.dayDone : booked.has(iso) ? styles.dayBooked : reviewed.has(iso) ? styles.dayReviewed : "",
                 iso === skipped ? styles.daySkipped : "",
                 closedDays.some((day) => day.date === iso) ? styles.dayClosed : "",
               ].filter(Boolean).join(" ")}
@@ -1679,35 +1719,60 @@ function DayTimeline({
   hiddenStops: string[];
   closedDays?: { date: string; name: string }[];
 }) {
-  const stops = [...day.stops].filter((stop) => !hiddenStops.includes(`${date}:${stop.gtaId}`)).sort(
+  const stops = routeStopsOnly([...day.stops].filter((stop) => !hiddenStops.includes(`${date}:${stop.gtaId}`))).sort(
     (a, b) => (a.arriveMinutes ?? Number.MAX_SAFE_INTEGER) - (b.arriveMinutes ?? Number.MAX_SAFE_INTEGER) || a.sortOrder - b.sortOrder,
   );
+  const completedOnDay = day.completedReviews ?? [];
   const configuredLunch = timeToMinutes(page.settings.lunchStart) ?? 12 * 60 + 30;
   const lunchStart = packed?.lunchStart ?? configuredLunch;
   const lunchEnd = packed?.lunchEnd ?? configuredLunch + page.settings.lunchMinutes;
   const leave = packed?.leaveMinutes ?? timeToMinutes(page.settings.startTime) ?? 10 * 60;
   const back = home?.arrive ?? packed?.returnArrive;
   const backTravel = home?.travel ?? packed?.returnTravel;
+  const completedList = completedOnDay.length ? (
+    <section className={styles.completeList} aria-label="Completed on this day">
+      <h3>Completed on this day</h3>
+      {completedOnDay.map((review) => (
+        <div key={review.id} className={styles.completeItem}>
+          <strong>{review.name}</strong>
+          <span>{review.method}</span>
+          {review.lastMinute ? <span className={styles.lastMinute}>Last-minute</span> : null}
+          {page.canWrite && review.undoable ? (
+            <UndoCompletedButton
+              reviewId={review.id}
+              onDone={(message) => void onRun(async () => ({ ok: true, formError: message }))}
+            />
+          ) : null}
+        </div>
+      ))}
+    </section>
+  ) : null;
   if (!stops.length) {
     const passed = date < page.today;
     const skipped = date === page.today && page.settings.skipToday;
     const label = weekdayName(date);
     return (
-      <p className={styles.empty}>
-        {day.completed
-          ? "This route is completed."
-          : passed
-            ? `${label} has already passed. Reviews are planned from today onwards.`
-            : skipped
-              ? `Skipping ${label} so you can book tomorrow. Uncheck “Skip today” if you need a round today.`
-              : `No visits on ${label}. Either everyone is in college, or they already fit on remaining days.`}
-      </p>
+      <div>
+        {completedList}
+        {completedList ? null : (
+          <p className={styles.empty}>
+            {day.completed
+              ? "This route is completed."
+              : passed
+                ? `${label} has already passed. Reviews are planned from today onwards.`
+                : skipped
+                  ? `Skipping ${label} so you can book tomorrow. Uncheck “Skip today” if you need a round today.`
+                  : `No visits on ${label}. Either everyone is in college, or they already fit on remaining days.`}
+          </p>
+        )}
+      </div>
     );
   }
   const callStart = timeToMinutes(page.settings.startTime) ?? leave;
   const callEnd = callStart + page.settings.callMinutes;
   return (
     <div className={locked ? styles.lockedPanel : styles.timeline}>
+      {completedList}
       {locked ? <p className={styles.lockNote}>This day is locked. The visits can’t be changed.</p> : null}
       {day.droppedUnverified ? (
         <p className={styles.lockNote}>

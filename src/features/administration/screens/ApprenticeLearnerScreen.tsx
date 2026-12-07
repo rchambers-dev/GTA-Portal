@@ -7,6 +7,7 @@ import { loadLearnerExits } from "../domain/learner-exit-repository";
 import { loadApprenticeLearner } from "../domain/apprentice-tutor-repository";
 import { canAssignApprenticeTutor } from "../domain/apprentice-tutor";
 import { loadLearnerReviews } from "@/features/reviews/domain/cycle-repository";
+import { loadClosureSpans } from "@/features/calendar/domain/closed-days";
 import { ApprenticeLearnerView } from "./ApprenticeLearnerView";
 
 /**
@@ -22,12 +23,13 @@ export async function ApprenticeLearnerScreen({
 }) {
   const session = await getSupabaseEffectiveSession();
   const canManageProgramme = canManageApprenticeProgramme(session);
-  const [page, programme, exits, placements, reviews] = await Promise.all([
+  const [page, programme, exits, placements, reviews, closedDays] = await Promise.all([
     loadApprenticeLearner(gtaId),
     loadApprenticeProgramme(gtaId, { canManage: canManageProgramme }),
     loadLearnerExits(gtaId, { canManage: canManageProgramme }),
     loadApprenticePlacements(gtaId, { canManage: canManageProgramme }),
     loadLearnerReviews(gtaId),
+    loadClosureSpans(),
   ]);
 
   return (
@@ -41,6 +43,7 @@ export async function ApprenticeLearnerScreen({
         exits={exits}
         placements={placements}
         reviews={reviews}
+        closedDays={closedDays}
       />
     </Suspense>
   );

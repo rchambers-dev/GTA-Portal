@@ -9,6 +9,7 @@ import { timeToMinutes, weekdayName } from "../domain/plan-due";
 import { readRebookMonth, type RebookMonthDay } from "../domain/plan-repository";
 import { revalidatePath } from "next/cache";
 import { revalidateAnalytics } from "../domain/revalidate-analytics";
+import { unbookedConfirmation } from "../domain/unbooked-review";
 
 const DENIED = "You do not have permission to change the plan. Administrator and Management can.";
 
@@ -447,4 +448,49 @@ export async function savePlanSettingsAction(input: {
     p_report_auto_email: true,
   });
   return saved(error, { ok: true as const });
+}
+
+function unbookedMessage(message: string): string {
+  if (/cannot be in the future/i.test(message)) return "The completed date cannot be in the future.";
+  if (/that day is closed/i.test(message)) return "That day is closed.";
+  if (/must be a weekday/i.test(message)) return "A review day must be a weekday.";
+  if (/has left/i.test(message)) return "This learner has left and cannot have a review recorded.";
+  if (/no open review/i.test(message)) return "This learner has no open review.";
+  if (/within 7 days/i.test(message)) return "This review can only be undone within 7 days.";
+  if (/already been booked|already moved on|already changed/i.test(message)) {
+    return "The next review has already moved on, so this cannot be undone.";
+  }
+  if (/42501|permission|administrator or management/i.test(message)) return DENIED;
+  return "The review could not be saved.";
+}
+
+export async function recordUnbookedReviewAction(input: {
+  gtaId: string;
+  name: string;
+  completedOn: string;
+  method: string;
+}) {
+  const access = await writer();
+  if (!access.ok) return access;
+  const method = input.method === "phone" || input.method === "teams" ? input.method : "in_person";
+  const { data, error } = await access.supabase.rpc("record_unbooked_review", {
+    p_gta_id: input.gtaId,
+    p_completed_on: input.completedOn,
+    p_method: method,
+    p_notes: null,
+  });
+  if (error) return { ok: false as const, formError: unbookedMessage(error.message || "") };
+  const payload = data as { removed_days?: unknown } | null;
+  const removed = Array.isArray(payload?.removed_days) ? payload.removed_days.map((day) => String(day).slice(0, 10)) : [];
+  refreshReviewDates();
+  return { ok: true as const, message: unbookedConfirmation(input.name, input.completedOn, removed) };
+}
+
+export async function undoUnbookedReviewAction(input: { reviewId: string }) {
+  const access = await writer();
+  if (!access.ok) return access;
+  const { error } = await access.supabase.rpc("undo_unbooked_review", { p_review_id: input.reviewId });
+  if (error) return { ok: false as const, formError: unbookedMessage(error.message || "") };
+  refreshReviewDates();
+  return { ok: true as const, message: "That completed review was undone." };
 }

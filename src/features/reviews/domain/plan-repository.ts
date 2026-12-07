@@ -18,6 +18,7 @@ import {
   type DueState,
 } from "./plan-due";
 import { pageAll } from "./page-all";
+import { withinUndoWindow } from "./unbooked-review";
 
 export type PlanCounter = "waiting" | "to_book" | "locked" | "booked";
 
@@ -110,6 +111,9 @@ export type CompletedReview = {
   actualOn: string;
   method: string;
   plannedOn: string | null;
+  /** Recorded without a booking, so it is not part of the driving route. */
+  lastMinute: boolean;
+  undoable: boolean;
 };
 
 export type PlanDay = {
@@ -570,6 +574,12 @@ export async function readPlanPage(
   }
   for (const list of stopsByDate.values()) list.sort((a, b) => a.sortOrder - b.sortOrder);
 
+  const routeFinished = new Set(dayRows.filter((row) => row.completed_at).map((row) => row.date_on));
+  const lastMinuteKeys = new Set(
+    ((monthStops.data ?? []) as StopRow[])
+      .filter((stop) => stop.completed && !routeFinished.has(stop.date_on))
+      .map((stop) => `${stop.date_on}:${stop.gta_id}`),
+  );
   const completedByDate = new Map<string, CompletedReview[]>();
   for (const row of reviews.filter((item) => item.status === "completed")) {
     if (!row.actual_on || row.actual_on < monthStart || row.actual_on >= nextMonth) continue;
@@ -581,6 +591,8 @@ export async function readPlanPage(
       actualOn: row.actual_on,
       method: methodLabel(row.method),
       plannedOn: row.planned_on,
+      lastMinute: lastMinuteKeys.has(`${row.actual_on}:${row.gta_id}`),
+      undoable: withinUndoWindow(row.actual_on, today),
     });
     completedByDate.set(row.actual_on, list);
   }
