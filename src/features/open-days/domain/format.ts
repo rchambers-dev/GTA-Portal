@@ -46,6 +46,12 @@ export function spacePackageLabel(value: string | null): string {
   return value;
 }
 
+/** The optional display label, or the calendar date when no label is set. */
+export function openDayDateText(day: { dateLabel: string | null; dateOn: string }): string {
+  const label = day.dateLabel?.trim();
+  return label || formatUkDate(day.dateOn);
+}
+
 export function formatUkDate(isoDate: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
   if (!match) return isoDate;

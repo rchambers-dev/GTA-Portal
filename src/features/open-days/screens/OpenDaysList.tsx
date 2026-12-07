@@ -6,7 +6,7 @@ import {
   OPEN_DAY_STATUS_LABELS,
   bookingCountSummary,
   formatTimeRange,
-  formatUkDate,
+  openDayDateText,
   openDayLocation,
   openDaysPath,
 } from "../domain/format";
@@ -55,8 +55,7 @@ export function OpenDaysList({
                   <h2 className={local.cardTitle}>{day.title}</h2>
                   <StatusBadge tone={statusTone(day.status)}>{OPEN_DAY_STATUS_LABELS[day.status]}</StatusBadge>
                 </div>
-                <p className={local.cardMeta}>{day.dateLabel ?? formatUkDate(day.dateOn)}</p>
-                {day.dateLabel ? <p className={local.cardMeta}>{formatUkDate(day.dateOn)}</p> : null}
+                <p className={local.cardMeta}>{openDayDateText(day)}</p>
                 <p className={local.cardMeta}>{formatTimeRange(day.startTime, day.endTime)}</p>
                 <p className={local.cardMeta}>{openDayLocation(day)}</p>
                 <div className={local.badgeRow}>
