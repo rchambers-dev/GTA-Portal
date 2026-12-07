@@ -80,7 +80,9 @@ export function SidebarNavigation() {
     <div className={styles.sidebarSlot}>
       <aside className={styles.sidebar} aria-label="Portal navigation">
         <div className={styles.brand}>
-          <Image className={styles.logoMark} src="/gta-logo.png" alt="" width={46} height={40} />
+          <span className={styles.logoMark}>
+            <Image className={styles.logoImage} src="/gta-logo.png" alt="" width={46} height={40} />
+          </span>
           <div className={styles.brandText}>
             <p className={styles.brandTitle}>GTA Apprenticeship</p>
             <p className={styles.brandSubtitle}>
