@@ -4,6 +4,9 @@ import {
   addTravel,
   appendFitLearners,
   emptyPackedDay,
+  fillDayStartMinutes,
+  RING_AFTER_MINUTES,
+  RING_LEARNERS_MINUTES,
   retimeDay,
   type FrozenTime,
   type PackedDay,
@@ -39,6 +42,8 @@ type DriveStop = DrivePerson & {
   /** A booked appointment. Its time is kept, the same as a verified or locked stop. */
   booked?: boolean;
   appointmentOn?: string | null;
+  pinnedAt?: string | null;
+  kind?: string;
 };
 
 /** Locked, verified and booked stops keep the time they already have. */
@@ -47,8 +52,9 @@ export function stopTimeIsHeld(stop: {
   locked: boolean;
   booked?: boolean;
   appointmentOn?: string | null;
+  pinnedAt?: string | null;
 }): boolean {
-  return stop.verified || stop.locked || Boolean(stop.booked) || Boolean(stop.appointmentOn);
+  return stop.verified || stop.locked || Boolean(stop.booked) || Boolean(stop.appointmentOn) || Boolean(stop.pinnedAt);
 }
 
 export function routeSettings(settings: DriveSettings): RouteSettings {
@@ -60,6 +66,32 @@ export function routeSettings(settings: DriveSettings): RouteSettings {
     returnBy: timeToMinutes(settings.returnBy) ?? 16 * 60 + 45,
     stayMinutes: settings.stayMinutes,
     callMinutes: settings.callMinutes,
+  };
+}
+
+/**
+ * On today after 10:00 London, Fill Day rings learners for 30 minutes from the
+ * clock and then leaves. Verification does not matter. Earlier today, and any
+ * other day, keep the configured confirmation calls.
+ */
+export function routeSettingsForDay(
+  settings: DriveSettings,
+  when: { date: string; today: string; nowMinutes: number },
+): RouteSettings {
+  const base = routeSettings(settings);
+  const startMinutes = fillDayStartMinutes({
+    date: when.date,
+    today: when.today,
+    nowMinutes: when.nowMinutes,
+    configuredStart: RING_AFTER_MINUTES,
+  });
+  if (startMinutes === RING_AFTER_MINUTES) return base;
+  return {
+    ...base,
+    startMinutes,
+    callMinutes: RING_LEARNERS_MINUTES,
+    callsFirst: true,
+    ringLearners: true,
   };
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DriveMatrix } from "./geo";
 import { fillDayPeople, holdBadgeLabel, holdUntilPresets, noteUntilPresets } from "./plan-notes";
-import { appendFitLearners, emptyPackedDay, moveRouteIds, packDay, retimeDay, visitsAreInOrder, type RouteLearner, type RouteSettings } from "./plan-route";
+import { appendFitLearners, emptyPackedDay, fillDayStartMinutes, moveRouteIds, officeWindow, packDay, retimeDay, visitsAreInOrder, type RouteLearner, type RouteSettings } from "./plan-route";
 import { minutesToTime } from "./plan-due";
 
 const settings: RouteSettings = {
@@ -20,6 +20,70 @@ function learner(id: string, index: number, company: string, postcode: string, d
 function matrix(seconds: number[][]): DriveMatrix {
   return { durations: seconds, distances: seconds.map((row) => row.map((value) => value)), source: "osrm" };
 }
+
+describe("fill day start", () => {
+  const configured = 10 * 60;
+
+  it("rounds today up to the next five minutes once the start has passed", () => {
+    expect(fillDayStartMinutes({ date: "2026-12-07", today: "2026-12-07", nowMinutes: 10 * 60 + 52, configuredStart: configured })).toBe(10 * 60 + 55);
+    expect(fillDayStartMinutes({ date: "2026-12-07", today: "2026-12-07", nowMinutes: 10 * 60 + 55, configuredStart: configured })).toBe(10 * 60 + 55);
+  });
+
+  it("keeps the configured start on a future day and before the start", () => {
+    expect(fillDayStartMinutes({ date: "2026-12-08", today: "2026-12-07", nowMinutes: 10 * 60 + 52, configuredStart: configured })).toBe(configured);
+    expect(fillDayStartMinutes({ date: "2026-12-07", today: "2026-12-07", nowMinutes: 9 * 60 + 40, configuredStart: configured })).toBe(configured);
+  });
+
+  it("rings learners for 30 minutes after 10:00, then leaves, and still skips lunch", () => {
+    const late = officeWindow({
+      startMinutes: 10 * 60 + 55,
+      callMinutes: 30,
+      lunchStart: 13 * 60,
+      lunchEnd: 13 * 60 + 30,
+      callsFirst: true,
+    });
+    expect(late).toEqual({ callStart: 10 * 60 + 55, callEnd: 11 * 60 + 25, leaveMinutes: 11 * 60 + 25 });
+    const acrossLunch = officeWindow({
+      startMinutes: 12 * 60 + 50,
+      callMinutes: 30,
+      lunchStart: 13 * 60,
+      lunchEnd: 13 * 60 + 30,
+      callsFirst: true,
+    });
+    expect(acrossLunch.callEnd).toBe(acrossLunch.leaveMinutes);
+    expect(acrossLunch.leaveMinutes).toBe(13 * 60 + 50);
+  });
+
+  it("still leaves a future day at the configured start", () => {
+    const people = [learner("a", 1, "Yard", "DN1 1AA")];
+    const packed = packDay(
+      people,
+      matrix([
+        [0, 21 * 60],
+        [21 * 60, 0],
+      ]),
+      0,
+      { ...settings, callMinutes: 60 },
+    );
+    expect(packed.leaveMinutes).toBe(10 * 60);
+    expect(packed.callEnd).toBe(packed.leaveMinutes);
+    expect(packed.stops[0].arrive).toBe(10 * 60 + 21);
+    const late = packDay(
+      people,
+      matrix([
+        [0, 21 * 60],
+        [21 * 60, 0],
+      ]),
+      0,
+      { ...settings, startMinutes: 10 * 60 + 55, callMinutes: 30, callsFirst: true, ringLearners: true },
+    );
+    expect(late.ringLearners).toBe(true);
+    expect(late.leaveMinutes).toBe(11 * 60 + 25);
+    expect(late.callStart).toBe(10 * 60 + 55);
+    expect(late.callEnd).toBe(late.leaveMinutes);
+    expect(late.stops[0].arrive).toBe(11 * 60 + 25 + 21);
+  });
+});
 
 describe("plan route", () => {
   it("uses the driving matrix and a 15 minute stay at the same workplace", () => {
