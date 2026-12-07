@@ -162,6 +162,34 @@ export async function setBookingStatusAction(input: {
   }
 }
 
+export async function deleteBookingAction(input: {
+  bookingId: string;
+  openDayId: string;
+}): Promise<BookingMutationResult> {
+  const allowed = await gate();
+  if (!allowed.ok) return allowed;
+  if (!input.bookingId || !input.openDayId) return { ok: false, message: "That booking was not found." };
+  try {
+    const supabase = await createSupabaseServerClient();
+    const result = await supabase
+      .from("open_day_bookings")
+      .delete()
+      .eq("id", input.bookingId)
+      .eq("open_day_id", input.openDayId)
+      .select("id");
+    if (result.error) return { ok: false, message: refused(result.error) };
+    if (!result.data?.length) return { ok: false, message: "That booking was not found." };
+    refresh(input.openDayId);
+    return { ok: true };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (tablesMissing(message) || /Missing NEXT_PUBLIC_SUPABASE/.test(message)) {
+      return { ok: false, message: TABLES_SAVING };
+    }
+    return { ok: false, message: message || ERROR_SAVING };
+  }
+}
+
 export async function saveBookingNotesAction(input: {
   bookingId: string;
   openDayId: string;

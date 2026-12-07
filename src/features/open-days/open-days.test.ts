@@ -78,6 +78,10 @@ describe("open days access and fallback", () => {
     expect(migration).toContain("create table public.open_days");
     expect(migration).toContain("create table public.open_day_bookings");
     expect(migration).toContain("create table public.open_day_booking_vehicles");
+    expect(migration).toContain("booking_id uuid not null references public.open_day_bookings(id) on delete cascade");
+    expect(migration).toContain("create policy open_day_bookings_staff on public.open_day_bookings\n  for all to authenticated\n  using (public.open_days_staff_write())");
+    expect(migration).toContain("revoke all on table public.open_day_bookings from public, anon, authenticated");
+    expect(migration).not.toContain("open_day_bookings to anon");
     expect(migration).toContain("Not applied");
     const pending = readFileSync(
       path.join(process.cwd(), "supabase/migrations/20261207161000_open_day_bookings_pending.sql"),
@@ -85,6 +89,8 @@ describe("open days access and fallback", () => {
     );
     expect(pending).toContain("create or replace function public.submit_open_day_exhibitor_booking(p_payload jsonb)");
     expect(pending).toContain("create or replace function public.submit_open_day_trade_stand_booking(p_payload jsonb)");
+    expect(pending).toContain("select count(*)");
+    expect(pending).toContain("from public.open_day_bookings b");
     expect(pending).toContain("and b.status in ('pending', 'confirmed')");
     expect(pending).not.toContain("b.status is distinct from 'cancelled'");
     expect(pending).toContain("'status', 'pending'");
@@ -108,7 +114,13 @@ describe("open days access and fallback", () => {
     expect(drawer).toContain("mailto:");
     expect(drawer).toContain("tel:");
     expect(drawer).toContain("Cancel booking");
+    expect(drawer).toContain("Delete booking");
+    expect(drawer).toContain("This can't be undone.");
     expect(drawer).toContain("aria-label=\"Booking status\"");
+    const actions = readFileSync(path.join(process.cwd(), "src/features/open-days/actions.ts"), "utf8");
+    expect(actions).toContain("export async function deleteBookingAction");
+    expect(actions).toContain("canManageOpenDays");
+    expect(actions).not.toContain("createSupabaseAdminClient");
   });
 });
 

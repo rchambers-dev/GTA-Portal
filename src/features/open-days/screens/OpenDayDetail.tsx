@@ -6,7 +6,7 @@ import Link from "next/link";
 import { FormField, Select, StatusBadge, TextArea, type StatusTone } from "@/components/ui";
 import { ApprenticePageShell } from "@/features/apprentice-portal/components/ApprenticePageShell";
 import admin from "@/features/administration/screens/admin-pages.module.css";
-import { saveBookingNotesAction, setBookingStatusAction } from "../actions";
+import { deleteBookingAction, saveBookingNotesAction, setBookingStatusAction } from "../actions";
 import { bookingsToCsv, filterBookings, type BookingTab } from "../domain/bookings";
 import {
   BOOKING_STATUS_LABELS,
@@ -243,6 +243,10 @@ export function OpenDayDetail({
           savingMessage={mode.savingMessage}
           onClose={() => setSelectedId(null)}
           onChange={(next) => setRows((current) => current.map((row) => (row.id === next.id ? next : row)))}
+          onDeleted={() => {
+            setRows((current) => current.filter((row) => row.id !== selected.id));
+            setSelectedId(null);
+          }}
         />
       ) : null}
     </ApprenticePageShell>
@@ -292,18 +296,21 @@ function BookingDrawer({
   savingMessage,
   onClose,
   onChange,
+  onDeleted,
 }: {
   booking: BookingRecord;
   locked: boolean;
   savingMessage: string | null;
   onClose: () => void;
   onChange: (booking: BookingRecord) => void;
+  onDeleted: () => void;
 }) {
   const titleId = useId();
   const panelRef = useRef<HTMLElement>(null);
   const [notes, setNotes] = useState(booking.staffNotes ?? "");
   const [seenId, setSeenId] = useState(booking.id);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
   const statusOptions: { value: string; label: string }[] = DRAWER_STATUSES.map((item) => ({
     value: item,
@@ -317,6 +324,7 @@ function BookingDrawer({
     setSeenId(booking.id);
     setNotes(booking.staffNotes ?? "");
     setError(null);
+    setConfirming(false);
   }
 
   useEffect(() => {
@@ -325,12 +333,17 @@ function BookingDrawer({
     const root = panel;
     const previously = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     function focusable() {
-      return [...root.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])")];
+      const scope = root.querySelector<HTMLElement>("[data-delete-confirm]") ?? root;
+      return [...scope.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])")];
     }
     focusable()[0]?.focus();
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
         if (root.querySelector("[role='listbox']")) return;
+        if (root.querySelector("[data-delete-confirm]")) {
+          setConfirming(false);
+          return;
+        }
         onClose();
         return;
       }
@@ -352,7 +365,7 @@ function BookingDrawer({
       document.removeEventListener("keydown", onKey);
       previously?.focus();
     };
-  }, [onClose]);
+  }, [onClose, confirming]);
 
   function runStatus(status: "pending" | "checked_in" | "cancelled" | "confirmed" | "waitlist") {
     if (locked) {
@@ -372,6 +385,26 @@ function BookingDrawer({
         return;
       }
       onChange({ ...booking, status, staffNotes: notes.trim() || null });
+    });
+  }
+
+  function removeBooking() {
+    if (locked) {
+      setError(savingMessage ?? "Saving is disabled.");
+      return;
+    }
+    setError(null);
+    startTransition(async () => {
+      const result = await deleteBookingAction({
+        bookingId: booking.id,
+        openDayId: booking.openDayId,
+      });
+      if (!result.ok) {
+        setError(result.message);
+        setConfirming(false);
+        return;
+      }
+      onDeleted();
     });
   }
 
@@ -398,7 +431,18 @@ function BookingDrawer({
   if (typeof document === "undefined") return null;
   return createPortal(
     <>
-      <button type="button" className={local.backdrop} aria-label="Close booking details" onClick={onClose} />
+      <button
+        type="button"
+        className={local.backdrop}
+        aria-label="Close booking details"
+        onClick={() => {
+          if (confirming) {
+            setConfirming(false);
+            return;
+          }
+          onClose();
+        }}
+      />
       <aside ref={panelRef} className={local.drawer} role="dialog" aria-modal="true" aria-labelledby={titleId} data-booking-drawer="">
         <header className={local.drawerHead}>
           <h2 id={titleId} className={local.drawerTitle}>
@@ -488,15 +532,47 @@ function BookingDrawer({
               Check in
             </button>
           </div>
-          <button
-            type="button"
-            className={local.dangerText}
-            disabled={locked || pending || booking.status === "cancelled"}
-            onClick={() => runStatus("cancelled")}
-          >
-            Cancel booking
-          </button>
+          <div className={local.dangerRow}>
+            <button
+              type="button"
+              className={local.dangerText}
+              disabled={locked || pending || booking.status === "cancelled"}
+              onClick={() => runStatus("cancelled")}
+            >
+              Cancel booking
+            </button>
+            <button
+              type="button"
+              className={local.dangerText}
+              disabled={locked || pending}
+              onClick={() => setConfirming(true)}
+            >
+              Delete booking
+            </button>
+          </div>
         </footer>
+        {confirming ? (
+          <div
+            className={local.confirmLayer}
+            data-delete-confirm=""
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setConfirming(false);
+            }}
+          >
+            <div className={local.confirmCard} role="alertdialog" aria-modal="true" aria-labelledby={`${titleId}-delete`}>
+              <h2 id={`${titleId}-delete`}>Delete {bookingName(booking.firstName, booking.lastName)}&apos;s booking?</h2>
+              <p>{"This can't be undone."}</p>
+              <div className={local.confirmActions}>
+                <button type="button" className={admin.secondaryBtn} disabled={pending} onClick={() => setConfirming(false)}>
+                  Cancel
+                </button>
+                <button type="button" className={admin.dangerBtn} disabled={locked || pending} onClick={removeBooking}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
       </aside>
     </>,
     document.body,

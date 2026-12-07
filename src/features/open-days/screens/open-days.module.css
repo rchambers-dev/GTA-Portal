@@ -215,6 +215,55 @@
   cursor: not-allowed;
 }
 
+.dangerRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+}
+
+.confirmLayer {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-overlay) + 2);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--color-navy-900, #0f172a) 46%, transparent);
+}
+
+.confirmCard {
+  width: min(24rem, 100%);
+  padding: 1.15rem 1.2rem 1.05rem;
+  background: #fff;
+  border-radius: var(--radius-lg, 0.75rem);
+  box-shadow: var(--shadow-lg);
+}
+
+.confirmCard h2 {
+  margin: 0;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 1.15rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--color-navy-800);
+}
+
+.confirmCard p {
+  margin: 0.4rem 0 0;
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.confirmCard button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 @keyframes drawerIn {
   from { transform: translateX(1.25rem); opacity: 0.6; }
   to { transform: translateX(0); opacity: 1; }
