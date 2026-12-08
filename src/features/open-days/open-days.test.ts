@@ -8,7 +8,8 @@ import type { EffectiveSession } from "@/lib/portal/types";
 import { canManageOpenDays } from "./domain/access";
 import { activeBookingCounts, bookingsToCsv, filterBookings } from "./domain/bookings";
 import { EXAMPLE_CENTRES, exampleBookingsFor, exampleOpenDay, exampleOpenDays } from "./domain/example";
-import { openDaysFeatureOff, TABLES_BANNER, tablesMissing } from "./domain/missing";
+import { vehicleSummary } from "./domain/format";
+import { openDaysFeatureOff, TABLES_BANNER, tablesMissing, vehicleColourColumnMissing } from "./domain/missing";
 import { isoToLondonLocal, londonLocalToIso } from "./domain/time";
 import { formFromOpenDay, validateOpenDay } from "./domain/validate";
 import { OpenDayDetail } from "./screens/OpenDayDetail";
@@ -95,6 +96,8 @@ describe("open days access and fallback", () => {
     expect(pending).not.toContain("b.status is distinct from 'cancelled'");
     expect(pending).toContain("'status', 'pending'");
     expect(pending).not.toContain("'status', 'confirmed'");
+    expect(pending).toContain("alter table public.open_day_booking_vehicles\n  add column if not exists colour text;");
+    expect(pending).toContain("nullif(btrim(coalesce(v_vehicle->>'colour', '')), '')");
     expect(migration.toLowerCase()).not.toContain("parking");
     const drawerCss = readFileSync(
       path.join(process.cwd(), "src/features/open-days/screens/open-days.module.css"),
@@ -216,6 +219,27 @@ describe("open day bookings", () => {
     expect(csv).toContain("1 vehicle, 6×3 m");
     expect(csv).toContain("Insurance confirmed");
     expect(csv.split("\r\n")).toHaveLength(2);
+    expect(vehicleSummary({
+      yearText: "2018",
+      make: "Ford",
+      model: "Ka",
+      colour: "White",
+      registration: "DNY3HTF",
+    })).toBe("2018 Ford Ka · White · DNY3HTF");
+    expect(vehicleSummary({
+      yearText: "2004",
+      make: "Honda",
+      model: "Civic Type R",
+      colour: null,
+      registration: "FN04GTA",
+    })).toBe("2004 Honda Civic Type R · FN04GTA");
+    const missingColour = {
+      message: "Could not find the 'colour' column of 'open_day_booking_vehicles' in the schema cache",
+      code: "PGRST204",
+    };
+    expect(vehicleColourColumnMissing(missingColour)).toBe(true);
+    expect(tablesMissing(missingColour.message, missingColour.code)).toBe(true);
+    expect(vehicleColourColumnMissing({ message: "relation \"open_days\" does not exist", code: "42P01" })).toBe(false);
   });
 });
 

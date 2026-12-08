@@ -3,6 +3,10 @@
 -- Staff email each person themselves. Nothing here sends email.
 -- The bookings column already defaults to pending. These two functions
 -- were inserting confirmed, which is what this replaces.
+-- Exhibitor vehicles can also carry a colour from the website.
+
+alter table public.open_day_booking_vehicles
+  add column if not exists colour text;
 
 create or replace function public.submit_open_day_exhibitor_booking(p_payload jsonb)
 returns jsonb
@@ -91,7 +95,7 @@ begin
 
     insert into public.open_day_booking_vehicles (
       booking_id, open_day_id, make, model, year_text, registration,
-      category, car_club, sort_order
+      category, car_club, colour, sort_order
     ) values (
       v_booking_id,
       v_day.id,
@@ -101,6 +105,7 @@ begin
       v_reg,
       nullif(v_vehicle->>'category', ''),
       nullif(btrim(coalesce(v_vehicle->>'car_club', '')), ''),
+      nullif(btrim(coalesce(v_vehicle->>'colour', '')), ''),
       v_i
     )
     returning id into v_vehicle_id;

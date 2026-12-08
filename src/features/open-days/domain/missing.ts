@@ -4,6 +4,18 @@ export const FLAG_BANNER = "Example data: Open Days is switched off.";
 export const FLAG_SAVING = "Saving is disabled while Open Days is switched off.";
 export const ERROR_SAVING = "Saving is disabled until Open Days can be loaded.";
 
+/** True when PostgREST or Postgres rejects a select because colour is not on the table yet. */
+export function vehicleColourColumnMissing(error: { message?: string; code?: string } | null | undefined): boolean {
+  if (!error) return false;
+  const message = error.message ?? "";
+  return (
+    error.code === "42703" ||
+    error.code === "PGRST204" ||
+    /could not find the ['"]colour['"] column/i.test(message) ||
+    /column [^.\n]*\.?colour does not exist/i.test(message)
+  );
+}
+
 export function tablesMissing(message: string | undefined, code?: string): boolean {
   return (
     code === "PGRST205" ||

@@ -6,7 +6,7 @@ import {
   exampleOpenDay,
   exampleOpenDays,
 } from "./domain/example";
-import { errorMode, exampleMode, liveMode, openDaysFeatureOff, tablesMissing } from "./domain/missing";
+import { errorMode, exampleMode, liveMode, openDaysFeatureOff, tablesMissing, vehicleColourColumnMissing } from "./domain/missing";
 import type {
   BookingRecord,
   BookingStatus,
@@ -31,14 +31,19 @@ const LIST_COLUMNS = `
   open_day_bookings ( id, booking_type, status )
 `;
 
-const BOOKING_COLUMNS = `
+const VEHICLE_COLUMNS = "id, make, model, year_text, registration, category, car_club, sort_order";
+
+function bookingColumns(includeColour: boolean): string {
+  const vehicles = includeColour ? `${VEHICLE_COLUMNS}, colour` : VEHICLE_COLUMNS;
+  return `
   id, open_day_id, booking_type, status, first_name, last_name, email, phone,
   company_name, business_type, space_package_id, vehicle_regs,
   insurance_confirmed, risk_assessment_confirmed, staff_notes, submitted_at,
   open_day_booking_vehicles (
-    id, make, model, year_text, registration, category, car_club, sort_order
+    ${vehicles}
   )
 `;
+}
 
 function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -111,6 +116,7 @@ function mapVehicles(value: unknown): VehicleRecord[] {
           model: text(row.model),
           yearText: text(row.year_text),
           registration: row.registration,
+          colour: text(row.colour),
           category: text(row.category),
           carClub: text(row.car_club),
           sortOrder: typeof row.sort_order === "number" ? row.sort_order : 0,
@@ -262,19 +268,30 @@ export async function loadOpenDayDetail(id: string): Promise<OpenDayDetailModel>
       return { mode: liveMode(), day: null, bookings: [], centres: [], missing: true };
     }
 
-    const [dayResult, bookingsResult, centresResult] = await Promise.all([
-      supabase.from("open_days").select(DAY_COLUMNS).eq("id", id).maybeSingle(),
+    const bookingsQuery = () =>
       supabase
         .from("open_day_bookings")
-        .select(BOOKING_COLUMNS)
+        .select(bookingColumns(true))
         .eq("open_day_id", id)
-        .order("submitted_at", { ascending: false }),
+        .order("submitted_at", { ascending: false });
+    const [dayResult, firstBookings, centresResult] = await Promise.all([
+      supabase.from("open_days").select(DAY_COLUMNS).eq("id", id).maybeSingle(),
+      bookingsQuery(),
       supabase
         .from("candidate_centres")
         .select("id, code, name")
         .eq("active", true)
         .order("sort_order", { ascending: true }),
     ]);
+    // Live preview runs before this migration. A missing colour column must not
+    // hide the bookings; colour stays blank until the column exists.
+    const bookingsResult = vehicleColourColumnMissing(firstBookings.error)
+      ? await supabase
+          .from("open_day_bookings")
+          .select(bookingColumns(false))
+          .eq("open_day_id", id)
+          .order("submitted_at", { ascending: false })
+      : firstBookings;
     if (isMissing(dayResult.error) || isMissing(bookingsResult.error)) return exampleDetail(id, "tables");
     if (dayResult.error) {
       return { mode: errorMode(dayResult.error.message), day: null, bookings: [], centres: [], missing: false };
