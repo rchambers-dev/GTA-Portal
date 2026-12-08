@@ -85,7 +85,7 @@ describe("open days access and fallback", () => {
     expect(migration).not.toContain("open_day_bookings to anon");
     expect(migration).toContain("Not applied");
     const pending = readFileSync(
-      path.join(process.cwd(), "supabase/migrations/20261207161000_open_day_bookings_pending.sql"),
+      path.join(process.cwd(), "supabase/migrations/20261208150626_open_day_bookings_pending.sql"),
       "utf8",
     );
     expect(pending).toContain("create or replace function public.submit_open_day_exhibitor_booking(p_payload jsonb)");
