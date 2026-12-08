@@ -60,6 +60,7 @@ export type VehicleRecord = {
   model: string | null;
   yearText: string | null;
   registration: string;
+  colour: string | null;
   category: string | null;
   carClub: string | null;
   sortOrder: number;

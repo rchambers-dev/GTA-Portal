@@ -120,8 +120,8 @@
 }
 
 .logo {
-  width: 3.35rem;
-  height: 3.35rem;
+  width: auto;
+  height: 3.6rem;
   object-fit: contain;
   flex-shrink: 0;
 }

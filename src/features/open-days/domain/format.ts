@@ -130,10 +130,11 @@ export function vehicleSummary(vehicle: {
   yearText: string | null;
   make: string | null;
   model: string | null;
+  colour?: string | null;
   registration: string;
 }): string {
   const name = [vehicle.yearText, vehicle.make, vehicle.model].filter(Boolean).join(" ");
-  return name ? `${name} · ${vehicle.registration}` : vehicle.registration;
+  return [name, vehicle.colour, vehicle.registration].filter(Boolean).join(" · ");
 }
 
 export function openDaysPath(workspace: "administration" | "management", ...parts: string[]): string {

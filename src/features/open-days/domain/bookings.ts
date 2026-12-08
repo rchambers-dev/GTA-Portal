@@ -39,6 +39,7 @@ export function filterBookings(
         vehicle.model,
         vehicle.yearText,
         vehicle.registration,
+        vehicle.colour,
         vehicle.category,
         vehicle.carClub,
       ]),

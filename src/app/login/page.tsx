@@ -45,10 +45,10 @@ export default async function LoginPage({
           <div className={styles.passBody}>
             <div className={styles.passHead}>
               <Image
-                src="/images/brand/gta-logo.png"
+                src="/gta-logo.png"
                 alt=""
-                width={56}
-                height={56}
+                width={72}
+                height={63}
                 className={styles.logo}
                 priority
               />

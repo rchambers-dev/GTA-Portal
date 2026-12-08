@@ -129,7 +129,11 @@ describe("sidebar category toggle", () => {
       path.join(process.cwd(), "src/shell/SidebarNavigation.tsx"),
       "utf8",
     );
+    expect(css).toMatch(/\.logoMark\s*\{[^}]*width:\s*2\.5rem/s);
+    expect(css).toMatch(/\.logoMark\s*\{[^}]*background:\s*#fff/s);
     expect(source).toContain("logoMark");
+    expect(source).toContain('src="/gta-logo.png"');
+    expect(source).toContain("GTA Apprenticeship");
     expect(source).toContain('data-chevron={open ? "left" : "right"}');
     const html = renderNav("/administration/dashboard", null);
     const icons = [...html.matchAll(/data-category-icon="([^"]+)"([\s\S]*?)<\/span>/g)].map(

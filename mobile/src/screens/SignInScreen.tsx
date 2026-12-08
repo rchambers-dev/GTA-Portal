@@ -32,7 +32,7 @@ export function SignInScreen({ mode, submitting, error, onSubmit }: Props) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={styles.body}>
-          <Image source={require("../../assets/gta-logo.jpg")} style={styles.logo} accessibilityIgnoresInvertColors />
+          <Image source={require("../../assets/gta-logo.png")} style={styles.logo} accessibilityIgnoresInvertColors />
           <Text style={styles.meta}>Doncaster & Sheffield</Text>
           <Text accessibilityRole="header" style={styles.title}>
             GTA Portal
@@ -107,7 +107,7 @@ export function SignInScreen({ mode, submitting, error, onSubmit }: Props) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ink },
   body: { flex: 1, justifyContent: "center", paddingHorizontal: space.xl, paddingVertical: space.xxl },
-  logo: { width: 64, height: 64, borderRadius: 14, marginBottom: space.lg },
+  logo: { width: 73, height: 64, marginBottom: space.lg, resizeMode: "contain" },
   meta: { color: "#d8dbe8", fontSize: 13, letterSpacing: 0.4, textTransform: "uppercase" },
   title: { color: colors.white, fontSize: 36, fontWeight: "700", letterSpacing: -0.6, marginTop: space.xs },
   lead: { color: "#d8dbe8", fontSize: 16, lineHeight: 23, marginTop: space.md, marginBottom: space.xl },

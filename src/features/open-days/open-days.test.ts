@@ -8,7 +8,8 @@ import type { EffectiveSession } from "@/lib/portal/types";
 import { canManageOpenDays } from "./domain/access";
 import { activeBookingCounts, bookingsToCsv, filterBookings } from "./domain/bookings";
 import { EXAMPLE_CENTRES, exampleBookingsFor, exampleOpenDay, exampleOpenDays } from "./domain/example";
-import { openDaysFeatureOff, TABLES_BANNER, tablesMissing } from "./domain/missing";
+import { vehicleSummary } from "./domain/format";
+import { openDaysFeatureOff, TABLES_BANNER, tablesMissing, vehicleColourColumnMissing } from "./domain/missing";
 import { isoToLondonLocal, londonLocalToIso } from "./domain/time";
 import { formFromOpenDay, validateOpenDay } from "./domain/validate";
 import { OpenDayDetail } from "./screens/OpenDayDetail";
@@ -78,20 +79,51 @@ describe("open days access and fallback", () => {
     expect(migration).toContain("create table public.open_days");
     expect(migration).toContain("create table public.open_day_bookings");
     expect(migration).toContain("create table public.open_day_booking_vehicles");
+    expect(migration).toContain("booking_id uuid not null references public.open_day_bookings(id) on delete cascade");
+    expect(migration).toContain("create policy open_day_bookings_staff on public.open_day_bookings\n  for all to authenticated\n  using (public.open_days_staff_write())");
+    expect(migration).toContain("revoke all on table public.open_day_bookings from public, anon, authenticated");
+    expect(migration).not.toContain("open_day_bookings to anon");
     expect(migration).toContain("Not applied");
+    const pending = readFileSync(
+      path.join(process.cwd(), "supabase/migrations/20261207161000_open_day_bookings_pending.sql"),
+      "utf8",
+    );
+    expect(pending).toContain("create or replace function public.submit_open_day_exhibitor_booking(p_payload jsonb)");
+    expect(pending).toContain("create or replace function public.submit_open_day_trade_stand_booking(p_payload jsonb)");
+    expect(pending).toContain("select count(*)");
+    expect(pending).toContain("from public.open_day_bookings b");
+    expect(pending).toContain("and b.status in ('pending', 'confirmed')");
+    expect(pending).not.toContain("b.status is distinct from 'cancelled'");
+    expect(pending).toContain("'status', 'pending'");
+    expect(pending).not.toContain("'status', 'confirmed'");
+    expect(pending).toContain("alter table public.open_day_booking_vehicles\n  add column if not exists colour text;");
+    expect(pending).toContain("nullif(btrim(coalesce(v_vehicle->>'colour', '')), '')");
     expect(migration.toLowerCase()).not.toContain("parking");
     const drawerCss = readFileSync(
       path.join(process.cwd(), "src/features/open-days/screens/open-days.module.css"),
       "utf8",
     );
-    expect(drawerCss).toContain("top: calc(var(--header-height) + var(--space-3))");
-    expect(drawerCss).toContain("max-height: calc(100dvh - var(--header-height) - var(--space-3))");
+    expect(drawerCss).toContain("height: 100dvh");
+    expect(drawerCss).toContain("top: 0");
+    expect(drawerCss).toContain("right: 0");
+    expect(drawerCss).toContain("@keyframes drawerIn");
+    expect(drawerCss).not.toContain("top: calc(var(--header-height)");
     const drawer = readFileSync(
       path.join(process.cwd(), "src/features/open-days/screens/OpenDayDetail.tsx"),
       "utf8",
     );
     expect(drawer).toContain("createPortal");
     expect(drawer).toContain("document.body");
+    expect(drawer).toContain("mailto:");
+    expect(drawer).toContain("tel:");
+    expect(drawer).toContain("Cancel booking");
+    expect(drawer).toContain("Delete booking");
+    expect(drawer).toContain("This can't be undone.");
+    expect(drawer).toContain("aria-label=\"Booking status\"");
+    const actions = readFileSync(path.join(process.cwd(), "src/features/open-days/actions.ts"), "utf8");
+    expect(actions).toContain("export async function deleteBookingAction");
+    expect(actions).toContain("canManageOpenDays");
+    expect(actions).not.toContain("createSupabaseAdminClient");
   });
 });
 
@@ -176,6 +208,10 @@ describe("open day bookings", () => {
   it("filters by type, status and search, and exports the visible columns", () => {
     const stands = filterBookings(bookings, { tab: "trade_stand", query: "northbridge", status: "all" });
     expect(stands.map((row) => row.companyName)).toEqual(["Northbridge Motors"]);
+    const pending = filterBookings(bookings, { tab: "all", query: "", status: "all" });
+    expect(pending.some((row) => row.status === "pending" && row.lastName === "Shah")).toBe(true);
+    const onlyPending = filterBookings(bookings, { tab: "all", query: "", status: "pending" });
+    expect(onlyPending.map((row) => row.lastName)).toEqual(["Shah"]);
     const checked = filterBookings(bookings, { tab: "exhibitor", query: "", status: "checked_in" });
     expect(checked.map((row) => row.lastName)).toEqual(["Blake"]);
     const csv = bookingsToCsv(stands);
@@ -183,6 +219,27 @@ describe("open day bookings", () => {
     expect(csv).toContain("1 vehicle, 6×3 m");
     expect(csv).toContain("Insurance confirmed");
     expect(csv.split("\r\n")).toHaveLength(2);
+    expect(vehicleSummary({
+      yearText: "2018",
+      make: "Ford",
+      model: "Ka",
+      colour: "White",
+      registration: "DNY3HTF",
+    })).toBe("2018 Ford Ka · White · DNY3HTF");
+    expect(vehicleSummary({
+      yearText: "2004",
+      make: "Honda",
+      model: "Civic Type R",
+      colour: null,
+      registration: "FN04GTA",
+    })).toBe("2004 Honda Civic Type R · FN04GTA");
+    const missingColour = {
+      message: "Could not find the 'colour' column of 'open_day_booking_vehicles' in the schema cache",
+      code: "PGRST204",
+    };
+    expect(vehicleColourColumnMissing(missingColour)).toBe(true);
+    expect(tablesMissing(missingColour.message, missingColour.code)).toBe(true);
+    expect(vehicleColourColumnMissing({ message: "relation \"open_days\" does not exist", code: "42P01" })).toBe(false);
   });
 });
 
@@ -228,6 +285,8 @@ describe("open days screens", () => {
         mode: exampleMode,
       }),
     );
+    expect(detail).toContain("Priya Shah");
+    expect(detail).toContain("Pending");
     expect(detail).toContain("Alex Morgan");
     expect(detail).toContain("alex.morgan@example.test");
     expect(detail).toContain("ABC123A");

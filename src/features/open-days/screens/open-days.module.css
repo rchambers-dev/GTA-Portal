@@ -26,6 +26,12 @@
   align-items: center;
 }
 
+.pendingBadge {
+  background: #fff;
+  color: var(--color-navy-800);
+  border-color: var(--color-navy-700);
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -72,46 +78,201 @@
   inset: 0;
   z-index: var(--z-overlay);
   border: 0;
-  background: color-mix(in srgb, var(--color-navy-900, #0f172a) 42%, transparent);
+  background: color-mix(in srgb, var(--color-navy-900, #0f172a) 46%, transparent);
 }
 
-/* The portal header is sticky inside the scrolling main column and paints
-   above a panel that starts at top: 0. Clear the bar, including the padding
-   that makes it taller than --header-height, and let the body scroll. */
 .drawer {
   position: fixed;
-  top: calc(var(--header-height) + var(--space-3));
+  top: 0;
   right: 0;
   bottom: 0;
   z-index: calc(var(--z-overlay) + 1);
   display: flex;
   flex-direction: column;
-  width: min(32rem, 100%);
-  height: auto;
-  max-height: calc(100dvh - var(--header-height) - var(--space-3));
+  width: min(28rem, 100%);
+  height: 100dvh;
   overflow: hidden;
-  background: var(--bg-surface, white);
+  background: var(--bg-page, #f5f6f8);
+  color: var(--text-primary);
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
   box-shadow: var(--shadow-lg);
+  animation: drawerIn 0.22s var(--ease-out, ease);
 }
 
 .drawerHead {
   display: flex;
   flex: none;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  align-items: flex-start;
-  padding: 1.25rem 1.25rem 0.85rem;
-  background: var(--bg-surface, white);
+  padding: 1rem 1.1rem;
+  background: #fff;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.drawerTitle {
+  margin: 0;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--color-navy-800);
+}
+
+.iconClose {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-navy-800);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.iconClose:hover {
+  background: var(--color-navy-50, #eef0f7);
+}
+
+.iconClose:focus-visible,
+.drawer button:focus-visible,
+.drawer a:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-navy-700) 22%, transparent);
 }
 
 .drawerBody {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 0.85rem;
   min-height: 0;
   overflow: auto;
-  padding: 0 1.25rem 2rem;
+  padding: 0.85rem;
+}
+
+.drawerSection {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  background: #fff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg, 0.75rem);
+}
+
+.drawerSection h3 {
+  margin: 0;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.drawerSection p {
+  margin: 0;
+}
+
+.drawerSection a {
+  color: var(--color-navy-800);
+  font-weight: 650;
+}
+
+.drawerFoot {
+  display: grid;
+  gap: 0.55rem;
+  flex: none;
+  padding: 0.85rem 1rem 1rem;
+  background: #fff;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.drawerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.dangerText {
+  justify-self: start;
+  border: 0;
+  background: transparent;
+  padding: 0.15rem 0;
+  color: var(--color-red-600, #c42830);
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+  font-size: 0.9rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dangerText:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dangerRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+}
+
+.confirmLayer {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-overlay) + 2);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--color-navy-900, #0f172a) 46%, transparent);
+}
+
+.confirmCard {
+  width: min(24rem, 100%);
+  padding: 1.15rem 1.2rem 1.05rem;
+  background: #fff;
+  border-radius: var(--radius-lg, 0.75rem);
+  box-shadow: var(--shadow-lg);
+}
+
+.confirmCard h2 {
+  margin: 0;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 1.15rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--color-navy-800);
+}
+
+.confirmCard p {
+  margin: 0.4rem 0 0;
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.confirmCard button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@keyframes drawerIn {
+  from { transform: translateX(1.25rem); opacity: 0.6; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@media (max-width: 640px) {
+  .drawer {
+    width: 100%;
+  }
 }
 
 @media (max-width: 800px) {

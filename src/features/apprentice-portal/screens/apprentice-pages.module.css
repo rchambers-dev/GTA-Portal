@@ -3747,20 +3747,11 @@ a.otjGapAlert[data-kind="never"]:hover {
 }
 
 .cvBrandMark {
-  display: grid;
-  place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
+  display: block;
+  width: auto;
+  height: 2.2rem;
   flex-shrink: 0;
-  border-radius: var(--radius-sm);
-  background: var(--action-primary);
-  color: var(--color-white);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
-  print-color-adjust: exact;
-  -webkit-print-color-adjust: exact;
+  object-fit: contain;
 }
 
 .cvBrandText {
