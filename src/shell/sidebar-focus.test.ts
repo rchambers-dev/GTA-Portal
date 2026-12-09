@@ -112,19 +112,17 @@ describe("sidebar category toggle", () => {
       path.join(process.cwd(), "src/shell/SidebarNavigation.module.css"),
       "utf8",
     );
-    expect(css).toMatch(/\.categoryButton[\s\S]*min-height:\s*2\.75rem/);
+    expect(css).toMatch(/\.categoryButton[\s\S]*min-height:\s*2\.5rem/);
+    expect(css).toMatch(/\.categoryButton[\s\S]*grid-template-columns:\s*2\.5rem 0fr auto/);
+    expect(css).toMatch(/\.link,\s*\.linkActive\s*\{[^}]*grid-template-columns:\s*2\.5rem 0fr auto/s);
+    expect(css).toMatch(/\.link,\s*\.linkActive\s*\{[^}]*min-height:\s*2\.5rem/s);
     expect(css).toMatch(/\.categoryButton[\s\S]*text-transform:\s*none/);
-    expect(css).toMatch(/\.categoryLabel\s*\{[^}]*white-space:\s*normal/s);
-    expect(css).not.toMatch(/\.categoryLabel\s*\{[^}]*text-overflow:\s*ellipsis/s);
+    expect(css).toMatch(/\.categoryLabel\s*\{[^}]*white-space:\s*nowrap/s);
     expect(css).toMatch(/\.chevronTrail\s*\{[^}]*display:\s*none/s);
     expect(css).toContain(".sidebarSlot:hover .chevronTrail");
     expect(css).toContain(".sidebarSlot:hover,");
-    expect(css).toContain(".sidebarSlot:hover .categoryButtonOpen .icon");
-    expect(css).toContain(".sidebar:focus-within .categoryButtonOpen .icon");
-    expect(css).toMatch(/\.categoryButtonOpen \.icon[\s\S]*display:\s*none/);
-    expect(css).toMatch(/\.categoryButtonOpen \.categoryLabel[\s\S]*text-align:\s*center/);
-    expect(css).toMatch(/\.categoryButtonOpen \.chevronTrail[\s\S]*left:\s*0\.4rem/);
-    expect(css).not.toMatch(/\.categoryButton \.icon\s*\{[^}]*display:\s*none/);
+    expect(css).not.toMatch(/\.categoryButtonOpen \.icon[\s\S]*display:\s*none/);
+    expect(css).toContain("scrollbar-gutter: stable");
     const source = readFileSync(
       path.join(process.cwd(), "src/shell/SidebarNavigation.tsx"),
       "utf8",

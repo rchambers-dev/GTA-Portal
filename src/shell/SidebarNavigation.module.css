@@ -22,35 +22,20 @@
   overflow: hidden;
   background: var(--bg-sidebar);
   color: var(--text-inverse);
-  padding: var(--space-5) 0.7rem;
-  transition: padding 0.22s var(--ease-out, ease);
-}
-
-.sidebarSlot:hover .sidebar,
-.sidebar:focus-within {
-  padding: var(--space-5) var(--space-4);
+  /* Same inset in both states, so the icon column does not slide when the rail opens. */
+  padding: var(--space-4) 1rem;
 }
 
 .brand {
   display: flex;
-  /* No gap while collapsed — a hidden label plus gap pushes the logo off-centre. */
-  gap: 0;
+  gap: 0.65rem;
   align-items: center;
   flex-shrink: 0;
   min-height: 2.5rem;
-  padding: var(--space-2) 0 var(--space-5);
+  padding: 0 0 var(--space-3);
   border-bottom: 1px solid rgb(255 255 255 / 0.1);
-  margin-bottom: var(--space-4);
-  justify-content: center;
-  transition: gap 0.16s ease;
-}
-
-.sidebarSlot:hover .brand,
-.sidebar:focus-within .brand {
+  margin-bottom: var(--space-3);
   justify-content: flex-start;
-  gap: var(--space-3);
-  padding-left: var(--space-2);
-  padding-right: var(--space-2);
 }
 
 .logoMark {
@@ -113,6 +98,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: none;
+  scrollbar-gutter: stable;
 }
 
 .nav::-webkit-scrollbar {
@@ -120,7 +106,7 @@
 }
 
 .section + .section {
-  margin-top: var(--space-4);
+  margin-top: 0.35rem;
 }
 
 .sectionTitle {
@@ -148,14 +134,14 @@
   display: grid;
   grid-template-columns: 2.5rem 0fr auto;
   align-items: center;
-  justify-content: center;
+  justify-content: start;
   column-gap: 0;
   width: 100%;
-  min-height: 2.75rem;
+  min-height: 2.5rem;
   height: auto;
   box-sizing: border-box;
   margin: 0;
-  padding: 0.35rem 0;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -174,46 +160,8 @@
 .sidebarSlot:hover .categoryButtonOpen,
 .sidebar:focus-within .categoryButton,
 .sidebar:focus-within .categoryButtonOpen {
-  justify-content: stretch;
   grid-template-columns: 2.5rem minmax(0, 1fr) auto;
   column-gap: 0.65rem;
-  padding-right: 0.65rem;
-}
-
-/* Open heading, expanded only: hide the category icon, keep the back arrow
-   on the left, and center the label on the button itself. Equal side padding
-   leaves the arrow in the left inset without shifting the label. The collapsed
-   rail still uses the icon column above. Closed rows are unchanged. */
-.sidebarSlot:hover .categoryButtonOpen,
-.sidebar:focus-within .categoryButtonOpen {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  column-gap: 0;
-  padding-left: 2.25rem;
-  padding-right: 2.25rem;
-  text-align: center;
-}
-
-.sidebarSlot:hover .categoryButtonOpen .icon,
-.sidebar:focus-within .categoryButtonOpen .icon {
-  display: none;
-}
-
-.sidebarSlot:hover .categoryButtonOpen .categoryLabel,
-.sidebar:focus-within .categoryButtonOpen .categoryLabel {
-  width: 100%;
-  text-align: center;
-}
-
-.sidebarSlot:hover .categoryButtonOpen .chevronTrail,
-.sidebar:focus-within .categoryButtonOpen .chevronTrail {
-  position: absolute;
-  left: 0.4rem;
-  right: auto;
-  top: 50%;
-  transform: translateY(-50%);
 }
 
 .categoryButton:hover,
@@ -229,10 +177,11 @@
 .categoryLabel {
   min-width: 0;
   opacity: 0;
-  overflow: visible;
-  white-space: normal;
-  text-overflow: unset;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   line-height: 1.25;
+  transition: opacity 0.16s ease;
 }
 
 .sidebarSlot:hover .categoryLabel,
@@ -264,19 +213,19 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 0.125rem;
 }
 
 .link,
 .linkActive {
-  /* Fixed icon column keeps every row’s glyph and label start-edge aligned. */
+  /* The first column stays 2.5rem at the same inset whether the rail is open or closed. */
   display: grid;
   grid-template-columns: 2.5rem 0fr auto;
   align-items: center;
-  justify-content: center;
+  justify-content: start;
   column-gap: 0;
-  height: 2.75rem;
-  min-height: 2.75rem;
+  height: 2.5rem;
+  min-height: 2.5rem;
   box-sizing: border-box;
   padding: 0;
   border-radius: var(--radius-md);
@@ -287,20 +236,15 @@
   color: var(--text-muted-inverse);
   transition:
     background-color var(--duration-fast, 0.15s) var(--ease-out, ease),
-    color var(--duration-fast, 0.15s) var(--ease-out, ease),
-    grid-template-columns 0.22s var(--ease-out, ease),
-    padding 0.16s ease,
-    column-gap 0.16s ease;
+    color var(--duration-fast, 0.15s) var(--ease-out, ease);
 }
 
 .sidebarSlot:hover .link,
 .sidebarSlot:hover .linkActive,
 .sidebar:focus-within .link,
 .sidebar:focus-within .linkActive {
-  justify-content: stretch;
   grid-template-columns: 2.5rem minmax(0, 1fr) auto;
   column-gap: 0.65rem;
-  padding-right: 0.65rem;
 }
 
 .icon {

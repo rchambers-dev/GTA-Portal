@@ -6,7 +6,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 describe("open category heading", () => {
-  it("centers the expanded heading, hides its icon, and keeps the back arrow on the left", async () => {
+  it("keeps the heading icon in place and shows the arrow on the right", async () => {
     const chrome = await launchChrome();
     try {
       const layout = await measureHeading(chrome);
@@ -14,21 +14,19 @@ describe("open category heading", () => {
       expect(layout.collapsed.iconWidth).toBeGreaterThan(0);
       expect(layout.collapsed.chevronDisplay).toBe("none");
 
-      expect(layout.open.iconDisplay).toBe("none");
+      expect(layout.open.iconDisplay).toBe("grid");
+      expect(Math.abs(layout.open.iconLeft - layout.collapsed.iconLeft)).toBeLessThan(1);
       expect(layout.open.chevronDisplay).not.toBe("none");
-      expect(Math.abs(layout.open.textCenter - layout.open.buttonCenter)).toBeLessThan(1.5);
-      expect(layout.open.chevronRight).toBeLessThan(layout.open.textLeft);
-      expect(layout.open.chevronLeft).toBeLessThan(layout.open.buttonCenter);
-      expect(layout.open.whiteSpace).toBe("normal");
+      expect(layout.open.chevronLeft).toBeGreaterThan(layout.open.textRight);
+      expect(layout.open.whiteSpace).toBe("nowrap");
 
-      expect(layout.long.iconDisplay).toBe("none");
-      expect(layout.long.lineCount).toBeGreaterThan(1);
-      expect(Math.abs(layout.long.textCenter - layout.long.buttonCenter)).toBeLessThan(1.5);
-      expect(layout.long.chevronRight).toBeLessThan(layout.long.textLeft);
+      expect(layout.long.iconDisplay).toBe("grid");
+      expect(layout.long.buttonHeight).toBeLessThan(48);
+      expect(layout.long.chevronLeft).toBeGreaterThan(layout.long.textLeft);
 
-      expect(layout.focused.iconDisplay).toBe("none");
-      expect(Math.abs(layout.focused.textCenter - layout.focused.buttonCenter)).toBeLessThan(1.5);
-      expect(layout.focused.chevronRight).toBeLessThan(layout.focused.textLeft);
+      expect(layout.focused.iconDisplay).toBe("grid");
+      expect(Math.abs(layout.focused.iconLeft - layout.collapsed.iconLeft)).toBeLessThan(1);
+      expect(layout.focused.chevronLeft).toBeGreaterThan(layout.focused.textRight);
       expect(layout.focused.active).toBe("open");
 
       expect(layout.closed.iconDisplay).toBe("grid");
@@ -54,6 +52,7 @@ type Box = {
   buttonCenter: number;
   whiteSpace: string;
   lineCount: number;
+  buttonHeight: number;
   active: string;
 };
 
@@ -148,6 +147,7 @@ function measure(id) {
     buttonCenter: buttonBox.left + buttonBox.width / 2,
     whiteSpace: getComputedStyle(label).whiteSpace,
     lineCount: lines.length,
+    buttonHeight: buttonBox.height,
     active: document.activeElement && document.activeElement.id
   };
 }

@@ -7,7 +7,7 @@
   --terracotta: #b44a2c;
   --navy: var(--color-navy-800);
   display: grid;
-  grid-template-columns: minmax(440px, 520px) minmax(0, 1fr);
+  grid-template-columns: minmax(22rem, 1fr) minmax(26rem, 1.35fr);
   gap: 20px;
   align-items: start;
   color: var(--ink);
@@ -2789,6 +2789,11 @@
   box-shadow: none;
   padding: 0;
   color: var(--text-primary);
+}
+
+.settingsMain {
+  width: 100%;
+  max-width: 72rem;
 }
 
 .stubCard {

@@ -27,7 +27,10 @@
 
 .content {
   flex: 1 0 auto;
+  width: 100%;
+  max-width: none;
   min-height: 0;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   padding: var(--space-5) var(--space-6) var(--space-8);

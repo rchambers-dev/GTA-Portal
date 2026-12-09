@@ -497,6 +497,26 @@
 
 .dashRoot {
   gap: var(--space-5);
+  width: 100%;
+}
+
+.dashSections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: var(--space-4);
+  width: 100%;
+  align-items: start;
+}
+
+.dashSections > .section {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  background: #fff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg, 0.75rem);
+  box-sizing: border-box;
 }
 
 .note {
