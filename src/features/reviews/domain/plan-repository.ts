@@ -18,6 +18,7 @@ import {
   type DueState,
 } from "./plan-due";
 import { pageAll } from "./page-all";
+import type { ReviewerTimeOff, TimeOffKind } from "./reviewer-time-off";
 import { withinUndoWindow } from "./unbooked-review";
 
 export type PlanCounter = "waiting" | "to_book" | "locked" | "booked";
@@ -140,6 +141,10 @@ export type PlanPageData = {
   day: PlanDay | null;
   loadError: string | null;
   closedDays: { date: string; name: string }[];
+  /** Default reviewer, whose time off the Plan uses. */
+  defaultReviewerId: string | null;
+  /** Time off the signed-in person is allowed to see. The Plan uses the default reviewer's rows. */
+  timeOff: ReviewerTimeOff[];
 };
 
 const EMPTY_COUNTS: Record<PlanCounter, number> = {
@@ -644,7 +649,42 @@ export async function readPlanPage(
     day: days.find((item) => item.date === options.date) ?? emptyDay,
     loadError: problems.length ? problems.join(" ") : null,
     closedDays: closureDays(closuresResult.data),
+    ...(await loadReviewerTimeOff(supabase)),
   };
+}
+
+function clockText(value: unknown): string | null {
+  return typeof value === "string" && value ? value.slice(0, 5) : null;
+}
+
+async function loadReviewerTimeOff(supabase: SupabaseClient): Promise<{ defaultReviewerId: string | null; timeOff: ReviewerTimeOff[] }> {
+  const reviewer = await supabase.from("review_reviewers").select("profile_id").eq("is_default", true).maybeSingle();
+  const defaultReviewerId = typeof reviewer.data?.profile_id === "string" ? reviewer.data.profile_id : null;
+  const rows = await supabase
+    .from("reviewer_time_off")
+    .select("id, reviewer_id, kind, starts_on, ends_on, away_from, back_at, work_from, work_until, note, created_at")
+    .order("starts_on", { ascending: true });
+  const missing = rows.error && (rows.error.code === "PGRST205" || rows.error.code === "42P01" || /reviewer_time_off/i.test(rows.error.message || "") && /does not exist|schema cache|could not find/i.test(rows.error.message || ""));
+  if (rows.error && missing) return { defaultReviewerId, timeOff: [] };
+  if (rows.error) return { defaultReviewerId, timeOff: [] };
+  const timeOff = (rows.data ?? []).flatMap((row) => {
+    const kind = row.kind === "away" || row.kind === "part_days" ? row.kind as TimeOffKind : null;
+    if (!kind || typeof row.id !== "string" || typeof row.reviewer_id !== "string") return [];
+    if (typeof row.starts_on !== "string" || typeof row.ends_on !== "string") return [];
+    return [{
+      id: row.id,
+      reviewerId: row.reviewer_id,
+      kind,
+      startsOn: row.starts_on.slice(0, 10),
+      endsOn: row.ends_on.slice(0, 10),
+      awayFrom: clockText(row.away_from),
+      backAt: clockText(row.back_at),
+      workFrom: clockText(row.work_from),
+      workUntil: clockText(row.work_until),
+      note: typeof row.note === "string" && row.note.trim() ? row.note.trim() : null,
+    }];
+  });
+  return { defaultReviewerId, timeOff };
 }
 
 function officialTutors(rows: { id: string; display_name: string | null; email: string | null }[]) {

@@ -8,6 +8,7 @@ import { phoneReviewTimeFits } from "../domain/rebook-slots";
 import { timeToMinutes, weekdayName } from "../domain/plan-due";
 import { readRebookMonth, type RebookMonthDay } from "../domain/plan-repository";
 import { revalidatePath } from "next/cache";
+import { validateTimeOff, type TimeOffInput } from "../domain/reviewer-time-off";
 import { revalidateAnalytics } from "../domain/revalidate-analytics";
 import { unbookedConfirmation } from "../domain/unbooked-review";
 
@@ -48,8 +49,54 @@ async function saved<T extends { ok: true }>(error: { message?: string } | null,
 function refreshReviewDates() {
   revalidatePath("/administration/reviews/plan");
   revalidatePath("/management/reviews/plan");
+  revalidatePath("/administration/reviews/settings");
+  revalidatePath("/management/reviews/settings");
   revalidatePath("/administration/reviews/cycle");
   revalidatePath("/management/reviews/cycle");
+}
+
+export async function saveReviewerTimeOffAction(input: TimeOffInput & { id?: string }) {
+  const access = await writer();
+  if (!access.ok) return access;
+  const session = await getSupabaseEffectiveSession();
+  const reviewerId = session?.account.id;
+  if (!reviewerId) return { ok: false as const, formError: "Sign in again to save time off." };
+  const parsed = validateTimeOff(input);
+  if (!parsed.ok) return { ok: false as const, formError: parsed.message };
+  const row = {
+    reviewer_id: reviewerId,
+    kind: parsed.value.kind,
+    starts_on: parsed.value.startsOn,
+    ends_on: parsed.value.endsOn,
+    away_from: parsed.value.awayFrom,
+    back_at: parsed.value.backAt,
+    work_from: parsed.value.workFrom,
+    work_until: parsed.value.workUntil,
+    note: parsed.value.note,
+  };
+  const result = input.id
+    ? await access.supabase.from("reviewer_time_off").update(row).eq("id", input.id).eq("reviewer_id", reviewerId)
+    : await access.supabase.from("reviewer_time_off").insert(row);
+  if (result.error) {
+    if (result.error.code === "PGRST205" || /reviewer_time_off/i.test(result.error.message || "")) {
+      return { ok: false as const, formError: "Time off is in the migration and is not on the database yet." };
+    }
+    return { ok: false as const, formError: "That time off could not be saved." };
+  }
+  refreshReviewDates();
+  return { ok: true as const };
+}
+
+export async function deleteReviewerTimeOffAction(id: string) {
+  const access = await writer();
+  if (!access.ok) return access;
+  const session = await getSupabaseEffectiveSession();
+  const reviewerId = session?.account.id;
+  if (!reviewerId) return { ok: false as const, formError: "Sign in again to delete time off." };
+  const result = await access.supabase.from("reviewer_time_off").delete().eq("id", id).eq("reviewer_id", reviewerId);
+  if (result.error) return { ok: false as const, formError: "That time off could not be deleted." };
+  refreshReviewDates();
+  return { ok: true as const };
 }
 
 function missingRpc(error: { message?: string; code?: string } | null, name: string) {
