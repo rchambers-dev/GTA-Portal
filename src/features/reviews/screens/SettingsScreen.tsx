@@ -4,7 +4,7 @@ import { londonToday } from "@/features/administration/domain/apprentice-tutor";
 import { loadPlanPage } from "../domain/plan-repository";
 import { ReviewSettingsScreen } from "./ReviewSettingsScreen";
 
-export async function SettingsScreen() {
+export async function SettingsScreen({ workspace }: { workspace: "administration" | "management" }) {
   const session = await getSupabaseEffectiveSession();
   const today = londonToday();
   const page = await loadPlanPage({
@@ -13,6 +13,6 @@ export async function SettingsScreen() {
     month: today.slice(0, 7),
   });
   return (
-    <ReviewSettingsScreen email={session?.account.email || ""} viewerId={session?.account.id || ""} page={page} />
+    <ReviewSettingsScreen workspace={workspace} page={page} />
   );
 }

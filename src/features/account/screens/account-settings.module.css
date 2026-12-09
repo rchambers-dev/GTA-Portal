@@ -1,0 +1,35 @@
+.link {
+  color: var(--color-navy-800);
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-weight: 700;
+  text-underline-offset: 0.15em;
+}
+
+.link:hover {
+  color: var(--color-navy-700);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--color-navy-700);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.profileDetails {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 1rem;
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+}
+
+.profileDetails p {
+  margin: 0;
+}
+
+.profileName {
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}

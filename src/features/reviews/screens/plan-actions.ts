@@ -53,6 +53,13 @@ function refreshReviewDates() {
   revalidatePath("/management/reviews/settings");
   revalidatePath("/administration/reviews/cycle");
   revalidatePath("/management/reviews/cycle");
+  revalidatePath("/administration/account");
+  revalidatePath("/management/account");
+  revalidatePath("/staff/account");
+  revalidatePath("/quality/account");
+  revalidatePath("/safeguarding/account");
+  revalidatePath("/employer/account");
+  revalidatePath("/apprentice/account");
 }
 
 export async function saveReviewerTimeOffAction(input: TimeOffInput & { id?: string }) {

@@ -52,6 +52,8 @@ import { PlanScreen } from "@/features/reviews/screens/PlanScreen";
 import { ReviewBoardScreen } from "@/features/reviews/screens/ReviewBoardScreen";
 import { ClosedDaysScreen } from "@/features/calendar/screens/ClosedDaysScreen";
 import { SettingsScreen } from "@/features/reviews/screens/SettingsScreen";
+import { AccountScreen } from "@/features/account/screens/AccountScreen";
+import { accountSettingsPath, accountTabFromReviewSettings } from "@/features/account/account-tabs";
 import { ReviewStubScreen } from "@/features/reviews/screens/ReviewStubScreen";
 import { OutScreen } from "@/features/reviews/screens/OutScreen";
 import { ArchiveScreen } from "@/features/reviews/screens/ArchiveScreen";
@@ -87,6 +89,15 @@ const STAFF_SHARED_REDIRECTS: Record<string, string> = {
 
 function searchValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
+}
+
+function reviewSettingsPage(
+  workspace: "administration" | "management",
+  search?: Record<string, string | string[] | undefined>,
+) {
+  const moved = accountTabFromReviewSettings(searchValue(search?.tab));
+  if (moved) redirect(accountSettingsPath(workspace, moved));
+  return <SettingsScreen workspace={workspace} />;
 }
 
 function renderOnboarding(
@@ -322,6 +333,10 @@ export async function renderWorkspacePage(
   const segment = rawSegment || "dashboard";
   const pathname = `/${workspace}/${segment}`;
   assertRouteAccess(session, pathname);
+
+  if (segment === "account") {
+    return <AccountScreen tab={searchValue(search?.tab)} />;
+  }
 
   // Learning & Progress Mentor dashboard is the Apprentice Lifecycle board.
   if (
@@ -559,7 +574,7 @@ export async function renderWorkspacePage(
       case "reviews/tutor-reviews":
         return <TutorReviewsScreen workspace="administration" />;
       case "reviews/settings":
-        return <SettingsScreen />;
+        return reviewSettingsPage("administration", search);
       case "staff":
         return <AdminStaffScreen eyebrow="Administration" />;
       case "shared-drive":
@@ -675,7 +690,7 @@ export async function renderWorkspacePage(
       case "reviews/tutor-reviews":
         return <TutorReviewsScreen workspace="management" />;
       case "reviews/settings":
-        return <SettingsScreen />;
+        return reviewSettingsPage("management", search);
       case "settings/closed-days":
         return <ClosedDaysScreen />;
       case "enrolments":

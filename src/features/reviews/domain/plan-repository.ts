@@ -657,7 +657,7 @@ function clockText(value: unknown): string | null {
   return typeof value === "string" && value ? value.slice(0, 5) : null;
 }
 
-async function loadReviewerTimeOff(supabase: SupabaseClient): Promise<{ defaultReviewerId: string | null; timeOff: ReviewerTimeOff[] }> {
+export async function loadReviewerTimeOff(supabase: SupabaseClient): Promise<{ defaultReviewerId: string | null; timeOff: ReviewerTimeOff[] }> {
   const reviewer = await supabase.from("review_reviewers").select("profile_id").eq("is_default", true).maybeSingle();
   const defaultReviewerId = typeof reviewer.data?.profile_id === "string" ? reviewer.data.profile_id : null;
   const rows = await supabase
