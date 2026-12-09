@@ -125,6 +125,7 @@ export function ManagementDashboardScreen() {
           </Link>
         </div>
 
+        <div className={apprenticeStyles.dashSections}>
         <section className={apprenticeStyles.section}>
           <h2 className={apprenticeStyles.dashSectionTitle} data-accent="navy">
             Management work
@@ -385,6 +386,7 @@ export function ManagementDashboardScreen() {
             </li>
           </ul>
         </section>
+        </div>
       </div>
     </ApprenticePageShell>
   );

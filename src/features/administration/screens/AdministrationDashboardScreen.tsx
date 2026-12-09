@@ -184,6 +184,7 @@ export function AdministrationDashboardScreen() {
           </div>
         </section>
 
+        <div className={apprenticeStyles.dashSections}>
         <section className={apprenticeStyles.section}>
           <h2 className={apprenticeStyles.dashSectionTitle} data-accent="amber">
             Needs attention
@@ -387,6 +388,7 @@ export function AdministrationDashboardScreen() {
             </ul>
           </section>
         ) : null}
+        </div>
       </div>
     </ApprenticePageShell>
   );
