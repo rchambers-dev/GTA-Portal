@@ -13,6 +13,6 @@ export async function SettingsScreen() {
     month: today.slice(0, 7),
   });
   return (
-    <ReviewSettingsScreen email={session?.account.email || ""} page={page} />
+    <ReviewSettingsScreen email={session?.account.email || ""} viewerId={session?.account.id || ""} page={page} />
   );
 }

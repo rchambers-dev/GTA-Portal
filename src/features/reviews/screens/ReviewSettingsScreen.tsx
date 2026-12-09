@@ -5,6 +5,7 @@ import { logoutAction } from "@/app/logout/actions";
 import type { PlanPageData } from "../domain/plan-repository";
 import { savePlanSettingsAction } from "./plan-actions";
 import { WeekLimitPanel, type WeekPreview } from "./WeekLimitPanel";
+import { TimeOffPanel } from "./TimeOffPanel";
 import styles from "./plan.module.css";
 
 const TABS = [
@@ -20,11 +21,13 @@ type Tab = (typeof TABS)[number]["id"];
 
 export function ReviewSettingsScreen({
   email,
+  viewerId,
   page,
   initialTab = "account",
   initialPreview = null,
 }: {
   email: string;
+  viewerId: string;
   page: PlanPageData;
   initialTab?: Tab;
   initialPreview?: WeekPreview | null;
@@ -107,6 +110,7 @@ export function ReviewSettingsScreen({
           </section>
         ) : null}
         {tab === "plan" ? (
+          <>
           <form
             className={`${styles.inline} ${styles.fields}`}
             onSubmit={(event) => {
@@ -181,6 +185,8 @@ export function ReviewSettingsScreen({
               </div>
             </div>
           </form>
+          <TimeOffPanel today={page.today} viewerId={viewerId} entries={page.timeOff} canWrite={page.canWrite} />
+          </>
         ) : null}
         {tab === "out" ? (
           <label className={styles.outBox}>

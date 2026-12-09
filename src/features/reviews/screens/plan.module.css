@@ -177,6 +177,92 @@
   background: #f8e8e6;
 }
 
+.dayAway {
+  box-shadow: inset 0 -3px 0 #c45c4a;
+}
+
+.dayHalf {
+  box-shadow: inset 0 -3px 0 #d97706;
+}
+
+.timeOff {
+  margin-top: 1.25rem;
+  padding: 1rem 1.1rem 1.15rem;
+  background: #fff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg, 0.75rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.timeOff h2 {
+  margin: 0;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 1.05rem;
+  color: var(--color-navy-800, #1e3a5f);
+}
+
+.timeOffList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.timeOffList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.7rem 0.8rem;
+  background: #f5f6f8;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md, 0.5rem);
+}
+
+.timeOffList li div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.timeOffActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.timeOffForm {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.7rem;
+  align-items: end;
+}
+
+.timeOffForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-navy-800, #1e3a5f);
+}
+
+.timeOffPastToggle {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  color: var(--color-navy-700, #243056);
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
 .fill {
   background: #1d6fbf;
   color: white;

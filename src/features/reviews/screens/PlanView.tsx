@@ -5,7 +5,9 @@ import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { fitStops, routeSettings } from "../domain/plan-drive";
+import { londonClock } from "../domain/plan-call-end";
 import { formatChipDate, minutesToTime, planDateParts, timeToMinutes, weekdayName } from "../domain/plan-due";
+import { workWindowForDay } from "../domain/reviewer-time-off";
 import { NOTE_UNTIL_PRESETS, HOLD_UNTIL_PRESETS, comparePlanNotes, fillDayPeople, fillDayRejected, holdBadgeLabel, holdUntilPresets, noteUntilLabel, noteUntilPresets, visitsThatFit } from "../domain/plan-notes";
 import { DEFAULT_ROUTE_EMAIL, buildRouteEmail, buildRoutePrintHtml, routeDateLabel, routeEmailAddresses, sheetStops } from "../domain/plan-route-sheet";
 import { moveRouteIds, visitsAreInOrder, type PackedDay, type PackedStop } from "../domain/plan-route";
@@ -123,6 +125,18 @@ export function PlanView({
   }, [query, tab]);
   const heading = planDateParts(selectedDate);
   const stopKey = serverDay.stops.map((stop) => `${stop.gtaId}:${stop.arrive}:${stop.leave}`).join("|");
+  const reviewerEntries = page.defaultReviewerId
+    ? (page.timeOff ?? []).filter((entry) => entry.reviewerId === page.defaultReviewerId)
+    : [];
+  const reviewerWindow = workWindowForDay({
+    date: selectedDate,
+    today: page.today,
+    nowMinutes: londonClock().minutes,
+    startMinutes: timeToMinutes(page.settings.startTime) ?? 10 * 60,
+    returnMinutes: timeToMinutes(page.settings.returnBy) ?? 16 * 60 + 45,
+    entries: reviewerEntries,
+  });
+  const backByLabel = minutesToTime(reviewerWindow.returnMinutes) || page.settings.returnBy;
 
   useEffect(() => {
     const previous = document.title;
@@ -150,7 +164,7 @@ export function PlanView({
           officePostcode: page.settings.officePostcode,
           existing: serverDay.stops,
           extras: [],
-          settings: routeSettings(page.settings),
+          settings: { ...routeSettings(page.settings), startMinutes: reviewerWindow.startMinutes, returnBy: reviewerWindow.returnMinutes },
           people: [],
         }).then((fitted) => {
           if (cancel) return;
@@ -166,7 +180,7 @@ export function PlanView({
       window.cancelAnimationFrame(frame);
       window.clearTimeout(timer);
     };
-  }, [selectedDate, stopKey, serverDay.stops, page.settings]);
+  }, [selectedDate, stopKey, serverDay.stops, page.settings, reviewerWindow.startMinutes, reviewerWindow.returnMinutes]);
 
   useEffect(() => {
     if (!baselineRoute.current) setRouteOverlay(null);
@@ -269,6 +283,11 @@ export function PlanView({
       setMessage("That tutor is hidden from the plan, so they are left off the round.");
       return;
     }
+    if (!reviewerWindow.available) {
+      setMessageError(true);
+      setMessage(reviewerWindow.message || "You're on holiday on this day.");
+      return;
+    }
     const weekday = weekdayName(selectedDate);
     const allowed = visibleExtras.filter((person) => person.releaseDay !== weekday && person.method !== "phone");
     const blocked = visibleExtras.filter((person) => !allowed.includes(person));
@@ -302,7 +321,7 @@ export function PlanView({
         officePostcode: page.settings.officePostcode,
         existing,
         extras: allowed,
-        settings: routeSettings(page.settings),
+        settings: { ...routeSettings(page.settings), startMinutes: reviewerWindow.startMinutes, returnBy: reviewerWindow.returnMinutes },
         people: page.people,
       });
     } catch {
@@ -326,8 +345,8 @@ export function PlanView({
       setMessageError(true);
       const notes: string[] = [];
       if (fitted.missing.length) notes.push(`Could not find: ${fitted.missing.join(", ")}.`);
-      if (leftOut.length) notes.push(`No space before ${page.settings.returnBy}.`);
-      setMessage(notes.join(" ") || `No space before ${page.settings.returnBy}.`);
+      if (leftOut.length) notes.push(`No space before ${backByLabel}.`);
+      setMessage(notes.join(" ") || `No space before ${backByLabel}.`);
       return;
     }
     if (!fitted.packed.stops.length) {
@@ -340,7 +359,7 @@ export function PlanView({
       const notes: string[] = [];
       if (fitted.estimated) notes.push("Estimated drive times. The road times could not be loaded in time.");
       if (fitted.missing.length) notes.push(`Could not find: ${fitted.missing.join(", ")}.`);
-      if (leftOut.length) notes.push(`No space before ${page.settings.returnBy} for ${leftOut.map((person) => person.name).join(", ")}.`);
+      if (leftOut.length) notes.push(`No space before ${backByLabel} for ${leftOut.map((person) => person.name).join(", ")}.`);
       setMessageError(false);
       setMessage(notes.join(" "));
     }
@@ -390,7 +409,7 @@ export function PlanView({
         officePostcode: page.settings.officePostcode,
         existing: remaining,
         extras: [],
-        settings: routeSettings(page.settings),
+        settings: { ...routeSettings(page.settings), startMinutes: reviewerWindow.startMinutes, returnBy: reviewerWindow.returnMinutes },
         people: page.people,
       });
       const kept = new Map(remaining.map((stop) => [stop.gtaId, stop]));
@@ -441,7 +460,7 @@ export function PlanView({
       officePostcode: page.settings.officePostcode,
       existing: nextStops,
       extras: [],
-      settings: routeSettings(page.settings),
+      settings: { ...routeSettings(page.settings), startMinutes: reviewerWindow.startMinutes, returnBy: reviewerWindow.returnMinutes },
       people: page.people,
     });
     const timed = new Map(fitted.packed.stops.map((stop) => [stop.id, stop]));
@@ -499,7 +518,7 @@ export function PlanView({
       officePostcode: page.settings.officePostcode,
       existing: activeDay.stops,
       extras: [],
-      settings: routeSettings(page.settings),
+      settings: { ...routeSettings(page.settings), startMinutes: reviewerWindow.startMinutes, returnBy: reviewerWindow.returnMinutes },
       people: page.people,
     });
     setPacked(fitted.packed);
@@ -656,6 +675,9 @@ export function PlanView({
           reviewed={reviewedDays}
           skipped={page.settings.skipToday ? page.today : null}
           closedDays={closedDays}
+          timeOff={reviewerEntries}
+          workStart={timeToMinutes(page.settings.startTime) ?? 10 * 60}
+          workReturn={timeToMinutes(page.settings.returnBy) ?? 16 * 60 + 45}
           onPick={(next) => go(next, next.slice(0, 7))}
           onMonth={(next) => go(selectedDate, next)}
         />
@@ -734,6 +756,7 @@ export function PlanView({
             busyKey={busyKey}
             hiddenStops={hiddenStops}
             closedDays={closedDays}
+            dayNote={reviewerWindow.message}
             onBooked={(gtaId) => setHiddenStops((current) => (current.includes(`${selectedDate}:${gtaId}`) ? current : [...current, `${selectedDate}:${gtaId}`]))}
             onNote={(gtaId) => {
               const person = page.people.find((item) => item.gtaId === gtaId);
@@ -1472,6 +1495,14 @@ function HoldSection({
   );
 }
 
+function timeOffMark(date: string, today: string, startMinutes: number, returnMinutes: number, entries: import("../domain/reviewer-time-off").ReviewerTimeOff[]): "open" | "holiday" | "half" {
+  return workWindowForDay({ date, today, nowMinutes: 0, startMinutes, returnMinutes, entries }).kind;
+}
+
+function timeOffTitle(date: string, today: string, startMinutes: number, returnMinutes: number, entries: import("../domain/reviewer-time-off").ReviewerTimeOff[]): string | undefined {
+  return workWindowForDay({ date, today, nowMinutes: 0, startMinutes, returnMinutes, entries }).message || undefined;
+}
+
 function Calendar({
   month,
   date,
@@ -1481,6 +1512,9 @@ function Calendar({
   reviewed,
   skipped,
   closedDays = [],
+  timeOff = [],
+  workStart,
+  workReturn,
   onPick,
   onMonth,
 }: {
@@ -1492,6 +1526,9 @@ function Calendar({
   reviewed: Set<string>;
   skipped: string | null;
   closedDays?: { date: string; name: string }[];
+  timeOff?: import("../domain/reviewer-time-off").ReviewerTimeOff[];
+  workStart: number;
+  workReturn: number;
   onPick: (date: string) => void;
   onMonth: (month: string) => void;
 }) {
@@ -1542,8 +1579,10 @@ function Calendar({
                 completed.has(iso) ? styles.dayDone : booked.has(iso) ? styles.dayBooked : reviewed.has(iso) ? styles.dayReviewed : "",
                 iso === skipped ? styles.daySkipped : "",
                 closedDays.some((day) => day.date === iso) ? styles.dayClosed : "",
+                timeOffMark(iso, today, workStart, workReturn, timeOff) === "holiday" ? styles.dayAway : "",
+                timeOffMark(iso, today, workStart, workReturn, timeOff) === "half" ? styles.dayHalf : "",
               ].filter(Boolean).join(" ")}
-              title={closedDays.find((day) => day.date === iso)?.name}
+              title={closedDays.find((day) => day.date === iso)?.name || timeOffTitle(iso, today, workStart, workReturn, timeOff)}
               disabled={closedDays.some((day) => day.date === iso)}
               onClick={() => onPick(iso)}
             >
@@ -1705,6 +1744,7 @@ function DayTimeline({
   busyKey,
   hiddenStops,
   closedDays = [],
+  dayNote = null,
 }: {
   workspace: "administration" | "management";
   page: PlanPageData;
@@ -1723,6 +1763,7 @@ function DayTimeline({
   busyKey: string | null;
   hiddenStops: string[];
   closedDays?: { date: string; name: string }[];
+  dayNote?: string | null;
 }) {
   const stops = routeStopsOnly([...day.stops].filter((stop) => !hiddenStops.includes(`${date}:${stop.gtaId}`))).sort(
     (a, b) => (a.arriveMinutes ?? Number.MAX_SAFE_INTEGER) - (b.arriveMinutes ?? Number.MAX_SAFE_INTEGER) || a.sortOrder - b.sortOrder,
@@ -1767,7 +1808,7 @@ function DayTimeline({
                 ? `${label} has already passed. Reviews are planned from today onwards.`
                 : skipped
                   ? `Skipping ${label} so you can book tomorrow. Uncheck “Skip today” if you need a round today.`
-                  : `No visits on ${label} yet.`}
+                  : dayNote || `No visits on ${label} yet.`}
           </p>
         )}
       </div>
@@ -1778,6 +1819,7 @@ function DayTimeline({
   return (
     <div className={locked ? styles.lockedPanel : styles.timeline}>
       {completedList}
+      {dayNote ? <p className={styles.lockNote}>{dayNote}</p> : null}
       {locked ? <p className={styles.lockNote}>This day is locked. The visits can’t be changed.</p> : null}
       {day.droppedUnverified ? (
         <p className={styles.lockNote}>
