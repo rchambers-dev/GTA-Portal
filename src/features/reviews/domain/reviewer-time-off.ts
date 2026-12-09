@@ -190,6 +190,35 @@ export function validateTimeOff(input: TimeOffInput): { ok: true; value: Omit<Re
   };
 }
 
+export type CalendarTimeOffMark = {
+  kind: "off" | "early" | "late" | "none";
+  label: string | null;
+};
+
+/** Calendar marker for a day, ignoring the clock so the cell does not change through the afternoon. */
+export function calendarTimeOffMark(input: {
+  date: string;
+  startMinutes: number;
+  returnMinutes: number;
+  entries: ReviewerTimeOff[];
+}): CalendarTimeOffMark {
+  const window = workWindowForDay({
+    date: input.date,
+    today: "1970-01-01",
+    nowMinutes: 0,
+    startMinutes: input.startMinutes,
+    returnMinutes: input.returnMinutes,
+    entries: input.entries,
+  });
+  if (!window.available || window.kind === "holiday") return { kind: "off", label: "Off" };
+  if (window.kind !== "half") return { kind: "none", label: null };
+  const startedLater = window.startMinutes > input.startMinutes;
+  const finishedEarlier = window.returnMinutes < input.returnMinutes;
+  if (finishedEarlier && !startedLater) return { kind: "early", label: `Until ${minutesToTime(window.returnMinutes)}` };
+  if (startedLater) return { kind: "late", label: `From ${minutesToTime(window.startMinutes)}` };
+  return { kind: "none", label: null };
+}
+
 export function timeOffSummary(entry: ReviewerTimeOff): string {
   if (entry.kind === "part_days") {
     const range = entry.startsOn === entry.endsOn ? entry.startsOn : `${entry.startsOn} – ${entry.endsOn}`;

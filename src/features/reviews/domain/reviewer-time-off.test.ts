@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fillDayRejected, visitsThatFit } from "./plan-notes";
 import { routeSettings } from "./plan-drive";
-import { timeOffSummary, validateTimeOff, workWindowForDay, type ReviewerTimeOff } from "./reviewer-time-off";
+import { calendarTimeOffMark, timeOffSummary, validateTimeOff, workWindowForDay, type ReviewerTimeOff } from "./reviewer-time-off";
 
 const base = {
   date: "2026-12-15",
@@ -155,5 +155,47 @@ describe("reviewer work window", () => {
     });
     expect(holiday.available).toBe(false);
     expect(timeOffSummary(entry({ kind: "part_days", startsOn: "2026-12-10", endsOn: "2026-12-22", workUntil: "12:30" }))).toContain("finish work at 12:30");
+  });
+});
+
+describe("calendar time off markers", () => {
+  const clock = { startMinutes: 10 * 60, returnMinutes: 16 * 60 + 45 };
+
+  it("marks a day fully inside an away block as off", () => {
+    expect(calendarTimeOffMark({
+      date: "2026-12-15",
+      ...clock,
+      entries: [entry({ kind: "away", startsOn: "2026-12-10", endsOn: "2026-12-22", awayFrom: "17:00", backAt: "09:00" })],
+    })).toEqual({ kind: "off", label: "Off" });
+  });
+
+  it("marks an early finish for a part day and for holiday that starts that afternoon", () => {
+    expect(calendarTimeOffMark({
+      date: "2026-12-15",
+      ...clock,
+      entries: [entry({ kind: "part_days", startsOn: "2026-12-10", endsOn: "2026-12-22", workUntil: "12:30" })],
+    })).toEqual({ kind: "early", label: "Until 12:30" });
+    expect(calendarTimeOffMark({
+      date: "2026-12-10",
+      ...clock,
+      entries: [entry({ kind: "away", startsOn: "2026-12-10", endsOn: "2026-12-22", awayFrom: "12:00", backAt: "09:00" })],
+    })).toEqual({ kind: "early", label: "Until 12:00" });
+  });
+
+  it("marks a late start for a part day and for coming back mid-day", () => {
+    expect(calendarTimeOffMark({
+      date: "2026-12-15",
+      ...clock,
+      entries: [entry({ kind: "part_days", startsOn: "2026-12-15", endsOn: "2026-12-15", workFrom: "13:00" })],
+    })).toEqual({ kind: "late", label: "From 13:00" });
+    expect(calendarTimeOffMark({
+      date: "2026-12-22",
+      ...clock,
+      entries: [entry({ kind: "away", startsOn: "2026-12-10", endsOn: "2026-12-22", awayFrom: "17:00", backAt: "13:00" })],
+    })).toEqual({ kind: "late", label: "From 13:00" });
+  });
+
+  it("marks an ordinary working day as none", () => {
+    expect(calendarTimeOffMark({ date: "2026-12-09", ...clock, entries: [] })).toEqual({ kind: "none", label: null });
   });
 });
