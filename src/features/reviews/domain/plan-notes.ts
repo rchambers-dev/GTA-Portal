@@ -68,6 +68,29 @@ export function fillDayPeople<T extends { gtaId: string; counter: string; holdUn
   return people.filter((person) => person.counter === "to_book" && !person.holdUntil && !placed.has(person.gtaId));
 }
 
+/** Visits Fill Day managed to fit, and the ones the return time left out. */
+export function visitsThatFit<T extends { gtaId: string }>(
+  allowed: T[],
+  packedIds: Iterable<string>,
+): { placed: T[]; leftOut: T[] } {
+  const packed = new Set(packedIds);
+  const placed: T[] = [];
+  const leftOut: T[] = [];
+  for (const person of allowed) {
+    if (packed.has(person.gtaId)) placed.push(person);
+    else leftOut.push(person);
+  }
+  return { placed, leftOut };
+}
+
+/**
+ * Refuse the day only when nobody fits before the return time.
+ * A postcode that cannot be found is reported separately, and a partial day is kept.
+ */
+export function fillDayRejected(placedCount: number, allowedCount: number, missingCount: number): boolean {
+  return allowedCount > 0 && placedCount === 0 && missingCount === 0;
+}
+
 export function formatNoteDate(iso: string): string {
   const [year, month, day] = iso.split("-").map(Number);
   return new Intl.DateTimeFormat("en-GB", {
