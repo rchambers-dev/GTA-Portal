@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { fitStops, routeSettings } from "../domain/plan-drive";
 import { formatChipDate, minutesToTime, planDateParts, timeToMinutes, weekdayName } from "../domain/plan-due";
-import { NOTE_UNTIL_PRESETS, HOLD_UNTIL_PRESETS, comparePlanNotes, fillDayPeople, holdBadgeLabel, holdUntilPresets, noteUntilLabel, noteUntilPresets } from "../domain/plan-notes";
+import { NOTE_UNTIL_PRESETS, HOLD_UNTIL_PRESETS, comparePlanNotes, fillDayPeople, fillDayRejected, holdBadgeLabel, holdUntilPresets, noteUntilLabel, noteUntilPresets, visitsThatFit } from "../domain/plan-notes";
 import { DEFAULT_ROUTE_EMAIL, buildRouteEmail, buildRoutePrintHtml, routeDateLabel, routeEmailAddresses, sheetStops } from "../domain/plan-route-sheet";
 import { moveRouteIds, visitsAreInOrder, type PackedDay, type PackedStop } from "../domain/plan-route";
 import { createRouteSaveQueue } from "../domain/plan-save-queue";
@@ -319,11 +319,15 @@ export function PlanView({
       setMessage(`Could not find the office postcode ${page.settings.officePostcode}.`);
       return;
     }
-    const added = fitted.packed.stops.filter((stop) => allowed.some((person) => person.gtaId === stop.id));
-    if (allowed.length && added.length < allowed.length && !fitted.missing.length) {
+    const reachable = allowed.filter((person) => !fitted.missing.includes(person.postcode));
+    const { placed, leftOut } = visitsThatFit(reachable, fitted.packed.stops.map((stop) => stop.id));
+    if (!placed.length && (fillDayRejected(placed.length, reachable.length, fitted.missing.length) || fitted.missing.length)) {
       restoreRoute();
       setMessageError(true);
-      setMessage(`No space before ${page.settings.returnBy}.`);
+      const notes: string[] = [];
+      if (fitted.missing.length) notes.push(`Could not find: ${fitted.missing.join(", ")}.`);
+      if (leftOut.length) notes.push(`No space before ${page.settings.returnBy}.`);
+      setMessage(notes.join(" ") || `No space before ${page.settings.returnBy}.`);
       return;
     }
     if (!fitted.packed.stops.length) {
@@ -332,7 +336,14 @@ export function PlanView({
     }
     const nextStops = stopsFromPacked(fitted.packed.stops, existing, page.people);
     const saved = await saveRoute(selectedDate, nextStops, fitted);
-    if (saved && fitted.missing.length) setMessage(`Could not find: ${fitted.missing.join(", ")}`);
+    if (saved && (leftOut.length || fitted.missing.length)) {
+      const notes: string[] = [];
+      if (fitted.estimated) notes.push("Estimated drive times. The road times could not be loaded in time.");
+      if (fitted.missing.length) notes.push(`Could not find: ${fitted.missing.join(", ")}.`);
+      if (leftOut.length) notes.push(`No space before ${page.settings.returnBy} for ${leftOut.map((person) => person.name).join(", ")}.`);
+      setMessageError(false);
+      setMessage(notes.join(" "));
+    }
   }
 
   async function paperReturn(gtaId: string) {
@@ -1756,7 +1767,7 @@ function DayTimeline({
                 ? `${label} has already passed. Reviews are planned from today onwards.`
                 : skipped
                   ? `Skipping ${label} so you can book tomorrow. Uncheck “Skip today” if you need a round today.`
-                  : `No visits on ${label}. Either everyone is in college, or they already fit on remaining days.`}
+                  : `No visits on ${label} yet.`}
           </p>
         )}
       </div>

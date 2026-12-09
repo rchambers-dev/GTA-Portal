@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DriveMatrix } from "./geo";
-import { fillDayPeople, holdBadgeLabel, holdUntilPresets, noteUntilPresets } from "./plan-notes";
+import { fillDayPeople, fillDayRejected, holdBadgeLabel, holdUntilPresets, noteUntilPresets, visitsThatFit } from "./plan-notes";
 import { appendFitLearners, emptyPackedDay, moveRouteIds, packDay, retimeDay, visitsAreInOrder, type RouteLearner, type RouteSettings } from "./plan-route";
 import { minutesToTime } from "./plan-due";
 
@@ -251,6 +251,20 @@ describe("learner hold", () => {
       { gtaId: "d", counter: "to_book", holdUntil: "" },
     ];
     expect(fillDayPeople(people, ["d"]).map((person) => person.gtaId)).toEqual(["a"]);
+  });
+
+  it("keeps the visits that fit before the return time and only refuses an empty day", () => {
+    const allowed = [
+      { gtaId: "near", name: "Samual Stead" },
+      { gtaId: "york", name: "Massey Shaw" },
+      { gtaId: "hull", name: "Michael Winship" },
+    ];
+    const partial = visitsThatFit(allowed, ["near", "york"]);
+    expect(partial.placed.map((person) => person.gtaId)).toEqual(["near", "york"]);
+    expect(partial.leftOut.map((person) => person.name)).toEqual(["Michael Winship"]);
+    expect(fillDayRejected(partial.placed.length, allowed.length, 0)).toBe(false);
+    expect(fillDayRejected(0, allowed.length, 0)).toBe(true);
+    expect(fillDayRejected(0, allowed.length, 1)).toBe(false);
   });
 });
 
