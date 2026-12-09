@@ -1,5 +1,4 @@
--- NOT APPLIED. Reiss approves, then this is run by hand.
--- The filename is renamed to the live apply timestamp when it is applied.
+-- Applied live on 9 Dec 2026 as version 20261209164112 (reviewer_time_off).
 -- Reviewer time off. The Plan uses the default reviewer's rows so visits
 -- are only booked while that reviewer is at work.
 
