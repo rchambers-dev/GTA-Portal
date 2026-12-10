@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { fitStops, routeSettings } from "../domain/plan-drive";
 import { londonClock } from "../domain/plan-call-end";
 import { formatChipDate, minutesToTime, planDateParts, timeToMinutes, weekdayName } from "../domain/plan-due";
-import { workWindowForDay } from "../domain/reviewer-time-off";
+import { calendarTimeOffMark, workWindowForDay } from "../domain/reviewer-time-off";
 import { NOTE_UNTIL_PRESETS, HOLD_UNTIL_PRESETS, comparePlanNotes, fillDayPeople, fillDayRejected, holdBadgeLabel, holdUntilPresets, noteUntilLabel, noteUntilPresets, visitsThatFit } from "../domain/plan-notes";
 import { DEFAULT_ROUTE_EMAIL, buildRouteEmail, buildRoutePrintHtml, routeDateLabel, routeEmailAddresses, sheetStops } from "../domain/plan-route-sheet";
 import { moveRouteIds, visitsAreInOrder, type PackedDay, type PackedStop } from "../domain/plan-route";
@@ -1495,14 +1495,6 @@ function HoldSection({
   );
 }
 
-function timeOffMark(date: string, today: string, startMinutes: number, returnMinutes: number, entries: import("../domain/reviewer-time-off").ReviewerTimeOff[]): "open" | "holiday" | "half" {
-  return workWindowForDay({ date, today, nowMinutes: 0, startMinutes, returnMinutes, entries }).kind;
-}
-
-function timeOffTitle(date: string, today: string, startMinutes: number, returnMinutes: number, entries: import("../domain/reviewer-time-off").ReviewerTimeOff[]): string | undefined {
-  return workWindowForDay({ date, today, nowMinutes: 0, startMinutes, returnMinutes, entries }).message || undefined;
-}
-
 function Calendar({
   month,
   date,
@@ -1569,31 +1561,91 @@ function Calendar({
         ))}
         {cells.map((iso, index) =>
           iso ? (
-            <button
+            <CalendarDay
               key={iso}
-              type="button"
-              className={[
-                styles.day,
-                iso === date ? styles.dayOn : "",
-                iso === today && iso !== date ? styles.dayToday : "",
-                completed.has(iso) ? styles.dayDone : booked.has(iso) ? styles.dayBooked : reviewed.has(iso) ? styles.dayReviewed : "",
-                iso === skipped ? styles.daySkipped : "",
-                closedDays.some((day) => day.date === iso) ? styles.dayClosed : "",
-                timeOffMark(iso, today, workStart, workReturn, timeOff) === "holiday" ? styles.dayAway : "",
-                timeOffMark(iso, today, workStart, workReturn, timeOff) === "half" ? styles.dayHalf : "",
-              ].filter(Boolean).join(" ")}
-              title={closedDays.find((day) => day.date === iso)?.name || timeOffTitle(iso, today, workStart, workReturn, timeOff)}
-              disabled={closedDays.some((day) => day.date === iso)}
-              onClick={() => onPick(iso)}
-            >
-              {Number(iso.slice(-2))}
-            </button>
+              iso={iso}
+              date={date}
+              today={today}
+              workStart={workStart}
+              workReturn={workReturn}
+              timeOff={timeOff}
+              closed={closedDays.some((day) => day.date === iso)}
+              closedName={closedDays.find((day) => day.date === iso)?.name}
+              booked={booked.has(iso)}
+              completed={completed.has(iso)}
+              reviewed={reviewed.has(iso)}
+              skipped={iso === skipped}
+              onPick={onPick}
+            />
           ) : (
             <span key={`gap-${index}`} />
           ),
         )}
       </div>
+      <ul className={styles.calLegend} aria-label="Time off markers">
+        <li><span className={styles.legendSwatch} data-kind="off" aria-hidden="true" /> Off</li>
+        <li><span className={styles.legendSwatch} data-kind="early" aria-hidden="true" /> Afternoon shaded, early finish</li>
+        <li><span className={styles.legendSwatch} data-kind="late" aria-hidden="true" /> Morning shaded, late start</li>
+      </ul>
     </div>
+  );
+}
+
+function CalendarDay({
+  iso,
+  date,
+  today,
+  workStart,
+  workReturn,
+  timeOff,
+  closed,
+  closedName,
+  booked,
+  completed,
+  reviewed,
+  skipped,
+  onPick,
+}: {
+  iso: string;
+  date: string;
+  today: string;
+  workStart: number;
+  workReturn: number;
+  timeOff: import("../domain/reviewer-time-off").ReviewerTimeOff[];
+  closed: boolean;
+  closedName?: string;
+  booked: boolean;
+  completed: boolean;
+  reviewed: boolean;
+  skipped: boolean;
+  onPick: (iso: string) => void;
+}) {
+  const mark = calendarTimeOffMark({ date: iso, startMinutes: workStart, returnMinutes: workReturn, entries: timeOff });
+  const dayNumber = Number(iso.slice(-2));
+  const spoken = mark.kind === "off" ? "Off" : mark.kind === "early" ? `Early finish, ${mark.label}` : mark.kind === "late" ? `Late start, ${mark.label}` : "";
+  return (
+    <button
+      type="button"
+      className={[
+        styles.day,
+        iso === date ? styles.dayOn : "",
+        iso === today && iso !== date ? styles.dayToday : "",
+        completed ? styles.dayDone : booked ? styles.dayBooked : reviewed ? styles.dayReviewed : "",
+        skipped ? styles.daySkipped : "",
+        closed ? styles.dayClosed : "",
+        mark.kind === "off" ? styles.dayOff : "",
+        mark.kind === "early" ? styles.dayEarly : "",
+        mark.kind === "late" ? styles.dayLate : "",
+      ].filter(Boolean).join(" ")}
+      title={closedName || mark.label || undefined}
+      aria-label={spoken ? `${dayNumber}, ${spoken}` : undefined}
+      disabled={closed}
+      onClick={() => onPick(iso)}
+    >
+      <span className={styles.dayNum}>{dayNumber}</span>
+      {mark.kind === "off" ? <span className={styles.offPill}>Off</span> : null}
+      {mark.kind === "early" || mark.kind === "late" ? <span className={styles.dayShade} aria-hidden="true" /> : null}
+    </button>
   );
 }
 

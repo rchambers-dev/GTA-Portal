@@ -874,13 +874,103 @@
 
 .day,
 .dayOn {
-  width: 32px;
-  height: 32px;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
   padding: 0;
   font-size: 0.75rem;
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
+}
+
+.dayNum {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+}
+
+.dayOff {
+  background: repeating-linear-gradient(-45deg, #f4f5f8, #f4f5f8 3px, #e4e7f0 3px, #e4e7f0 6px);
+  color: #5c657d;
+}
+
+.offPill {
+  position: absolute;
+  z-index: 1;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 0.5rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 999px;
+  background: #fff;
+  color: #243056;
+  border: 1px solid #d5d8e4;
+}
+
+.dayShade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  pointer-events: none;
+}
+
+.dayEarly .dayShade {
+  bottom: 0;
+  background: color-mix(in srgb, #243056 32%, transparent);
+}
+
+.dayLate .dayShade {
+  top: 0;
+  background: color-mix(in srgb, #243056 32%, transparent);
+}
+
+.calLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+  font-size: 0.72rem;
+  color: var(--text-secondary, #5a6380);
+}
+
+.calLegend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.legendSwatch {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 3px;
+  border: 1px solid #d5d8e4;
+  background: #fff;
+}
+
+.legendSwatch[data-kind="off"] {
+  background: repeating-linear-gradient(-45deg, #f4f5f8, #f4f5f8 2px, #e4e7f0 2px, #e4e7f0 4px);
+}
+
+.legendSwatch[data-kind="early"] {
+  background: linear-gradient(#fff 50%, color-mix(in srgb, #243056 32%, #fff) 50%);
+}
+
+.legendSwatch[data-kind="late"] {
+  background: linear-gradient(color-mix(in srgb, #243056 32%, #fff) 50%, #fff 50%);
 }
 
 .dayOn {
@@ -3541,4 +3631,87 @@
   box-shadow: none;
   padding: 0;
   min-width: 0;
+}
+
+.plan .calendar .calGrid {
+  grid-template-columns: repeat(5, 36px);
+}
+
+.plan .calendar .calLabel {
+  width: 36px;
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+}
+
+.plan .calendar .day,
+.plan .calendar .dayOn {
+  overflow: hidden;
+  width: 36px;
+  height: 42px;
+  min-width: 36px;
+  max-width: 36px;
+  min-height: 42px;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+}
+
+.plan .calendar .dayNum {
+  position: relative;
+  z-index: 1;
+  font-family: inherit;
+}
+
+.plan .calendar .dayOff:not(.dayOn) {
+  background: repeating-linear-gradient(-45deg, #f4f5f8, #f4f5f8 3px, #e4e7f0 3px, #e4e7f0 6px);
+  color: #5c657d;
+}
+
+.plan .calendar .dayOn.dayOff {
+  background: repeating-linear-gradient(-45deg, #e8edf6, #e8edf6 3px, #d4dced 3px, #d4dced 6px);
+  color: #243056;
+  border-color: #243056;
+}
+
+.plan .calendar .offPill {
+  position: absolute;
+  z-index: 1;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 0.5rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 999px;
+  background: #fff;
+  color: #243056;
+  border: 1px solid #d5d8e4;
+}
+
+.plan .calendar .dayShade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  pointer-events: none;
+}
+
+.plan .calendar .dayEarly .dayShade {
+  bottom: 0;
+  background: color-mix(in srgb, #243056 32%, transparent);
+}
+
+.plan .calendar .dayLate .dayShade {
+  top: 0;
+  background: color-mix(in srgb, #243056 32%, transparent);
+}
+
+.plan .calendar .dayOff .dayNum {
+  transform: translateY(-5px);
+}
+
+.plan .calendar .calLegend {
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+  color: var(--text-secondary);
 }
