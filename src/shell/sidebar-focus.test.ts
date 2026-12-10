@@ -89,6 +89,17 @@ describe("sidebar category toggle", () => {
     expect(focused).toContain('href="/administration/onboarding/apprentice"');
   });
 
+  it("opens an apprentice record without moving the sidebar into Onboarding", () => {
+    const record = "/administration/onboarding/apprentice/GTA-000018";
+    expect(groupForPath(sections, record)).toBeNull();
+    expect(activeHref(record, sections[4].items)).toBeNull();
+    expect(groupForPath(sections, "/administration/onboarding/candidates/app-1")).toBe("Onboarding");
+    expect(activeHref("/administration/onboarding/candidates/app-1", sections[4].items)).toBe(
+      "/administration/onboarding",
+    );
+    expect(groupForPath(sections, "/administration/onboarding/apprentice")).toBe("Onboarding");
+  });
+
   it("keeps one active leaf and stays focused across child routes", () => {
     const pathname = "/administration/onboarding/apprentice";
     expect(groupForPath(sections, pathname)).toBe("Onboarding");

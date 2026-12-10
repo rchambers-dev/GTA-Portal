@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { apprenticeLearnerPath } from "@/features/administration/domain/apprentice-tutor";
 import type { SearchDirectory, SearchFilter } from "../domain/search-directory";
 import styles from "./search.module.css";
 
@@ -72,7 +73,7 @@ export function SearchView({
                 {row.inLearning ? <span className={`${styles.chip} ${styles.navy}`}>In learning</span> : <span className={styles.chip}>{row.statusLabel}</span>}
                 {row.reviewDue ? <span className={`${styles.chip} ${styles.amber}`}>Review due</span> : null}
                 {row.concern ? <span className={`${styles.chip} ${styles.red}`}>Concern</span> : null}
-                <Link className={styles.open} href={`/${workspace}/onboarding/apprentice/${encodeURIComponent(row.gtaId)}`}>Open learner</Link>
+                <Link className={styles.open} href={apprenticeLearnerPath(workspace, row.gtaId)}>Open record</Link>
               </div>
             </article>
           ))}
