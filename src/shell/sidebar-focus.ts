@@ -24,8 +24,16 @@ export function itemPath(href: string): string {
   return href.split("?")[0] ?? href;
 }
 
+/** An apprentice record uses the Add apprentice URL plus a GTA id. It is not an onboarding page. */
+export function isApprenticeRecordPath(pathname: string): boolean {
+  const path = pathname.split("?")[0] ?? pathname;
+  return /^\/(?:administration|management|staff)\/onboarding\/apprentice\/[^/]+$/.test(path);
+}
+
 export function pathWithin(pathname: string, path: string): boolean {
-  return pathname === path || pathname.startsWith(`${path}/`);
+  const current = pathname.split("?")[0] ?? pathname;
+  if (isApprenticeRecordPath(current) && path.includes("/onboarding")) return false;
+  return current === path || current.startsWith(`${path}/`);
 }
 
 /** Longest matching link wins, so an overview is not active beside a deeper page. */
