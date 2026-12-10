@@ -29,7 +29,7 @@ describe("sidebar pointer focus", () => {
     );
     expect(css).toContain(".sidebarSlot:hover,");
     expect(css).toContain(".sidebarSlot:focus-within");
-    expect(css).toContain("transition: width");
+    expect(css).toMatch(/transition:[\s\S]*width 0\.22s/);
     expect(css).toContain("@media (max-width: 720px)");
     expect(css).not.toMatch(/data-pinned|\.sidebarPinned|sidebar-pin/);
   });
@@ -38,8 +38,10 @@ describe("sidebar pointer focus", () => {
     const chrome = await launchChrome();
     try {
       const widths = await exerciseRail(chrome);
-      expect(widths.rest).toBe(widths.collapsed);
-      expect(widths.hovered).toBe(widths.expanded);
+    expect(widths.rest).toBe(widths.collapsed);
+    expect(widths.slotHovered).toBe(widths.collapsed);
+    expect(widths.contentHovered).toBe(widths.contentRest);
+    expect(widths.hovered).toBe(widths.expanded);
       expect(widths.afterOpen.active).not.toBe("cat");
       expect(widths.afterOpen.expanded).toBe("true");
       expect(widths.afterOpen.detail).toBe("1");
@@ -234,21 +236,24 @@ async function exerciseRail(chrome: ChromeSession) {
   const collapsed = await widthOf("collapsedProbe");
   const expanded = await widthOf("expandedProbe");
   const rest = await widthOf("slot");
+  const contentRest = Number(await evalJs(`document.getElementById("page").getBoundingClientRect().x`));
   const cat = await point("cat");
   await mouse("mouseMoved", cat.x, cat.y);
-  const hovered = await widthOf("slot");
+  const hovered = await widthOf("panel");
+  const slotHovered = await widthOf("slot");
+  const contentHovered = Number(await evalJs(`document.getElementById("page").getBoundingClientRect().x`));
   await mouse("mousePressed", cat.x, cat.y);
   await mouse("mouseReleased", cat.x, cat.y);
   const afterOpen = await state("cat");
   await mouse("mouseMoved", 640, 30);
-  const afterOpenLeave = await widthOf("slot");
+  const afterOpenLeave = await widthOf("panel");
   await mouse("mouseMoved", cat.x, cat.y);
-  const reentry = await widthOf("slot");
+  const reentry = await widthOf("panel");
   await mouse("mousePressed", cat.x, cat.y);
   await mouse("mouseReleased", cat.x, cat.y);
   const afterClose = await state("cat");
   await mouse("mouseMoved", 640, 30);
-  const afterCloseLeave = await widthOf("slot");
+  const afterCloseLeave = await widthOf("panel");
 
   await evalJs(`document.getElementById("cat").focus()`);
   const keyboard = await state("cat");
@@ -259,14 +264,14 @@ async function exerciseRail(chrome: ChromeSession) {
   await key("keyUp", " ", "Space", 32);
   const afterSpace = await state("cat");
   await evalJs(`document.getElementById("cat").blur()`);
-  const afterKeyboardBlur = await widthOf("slot");
+  const afterKeyboardBlur = await widthOf("panel");
 
   const stuck = await point("stuck");
   await mouse("mouseMoved", stuck.x, stuck.y);
   await mouse("mousePressed", stuck.x, stuck.y);
   await mouse("mouseReleased", stuck.x, stuck.y);
   await mouse("mouseMoved", 640, 30);
-  const stuckAfterLeave = await widthOf("stuckSlot");
+  const stuckAfterLeave = await widthOf("stuckPanel");
   const stuckActive = String(await evalJs(`document.activeElement && document.activeElement.id`));
 
   await chrome.send("Emulation.setDeviceMetricsOverride", {
@@ -275,6 +280,9 @@ async function exerciseRail(chrome: ChromeSession) {
     deviceScaleFactor: 1,
     mobile: true,
   });
+  const reloaded = chrome.once("Page.loadEventFired");
+  await chrome.send("Page.reload");
+  await reloaded;
   await evalJs(`document.activeElement && document.activeElement.blur()`);
   await mouse("mouseMoved", 360, 700);
   const mobileCollapsed = await widthOf("collapsedProbe");
@@ -290,6 +298,9 @@ async function exerciseRail(chrome: ChromeSession) {
     expanded,
     rest,
     hovered,
+    slotHovered,
+    contentRest,
+    contentHovered,
     afterOpen,
     afterOpenLeave,
     reentry,
@@ -309,17 +320,21 @@ async function exerciseRail(chrome: ChromeSession) {
 }
 
 function harness(tokens: string, css: string): string {
-  return `<!doctype html><html><head><style>
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 ${tokens}
 ${css}
-.sidebarSlot { transition: none !important; }
+.sidebarSlot, .sidebar { transition: none !important; }
 body { margin: 0; }
+#row { display: flex; align-items: flex-start; }
 #stuckSlot { position: absolute; top: 180px; }
 </style></head><body>
 <div id="collapsedProbe" style="position:absolute;width:var(--sidebar-collapsed-width)"></div>
 <div id="expandedProbe" style="position:absolute;width:var(--sidebar-width)"></div>
-<div id="slot" class="sidebarSlot"><button id="cat" type="button" class="categoryButton" aria-expanded="false">Onboarding</button></div>
-<div id="stuckSlot" class="sidebarSlot"><button id="stuck" type="button" class="categoryButton" aria-expanded="false">Marketing</button></div>
+<div id="row">
+<div id="slot" class="sidebarSlot" style="height:8rem"><aside id="panel" class="sidebar"><button id="cat" type="button" class="categoryButton" aria-expanded="false">Onboarding</button></aside></div>
+<div id="page" style="width:12rem;height:3rem"></div>
+</div>
+<div id="stuckSlot" class="sidebarSlot" style="height:8rem"><aside id="stuckPanel" class="sidebar"><button id="stuck" type="button" class="categoryButton" aria-expanded="false">Marketing</button></aside></div>
 <script>
 const pointerActivationRetainsFocus = ${pointerActivationRetainsFocus.toString()};
 const shouldIgnorePointerFocus = ${shouldIgnorePointerFocus.toString()};
