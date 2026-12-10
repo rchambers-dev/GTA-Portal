@@ -1,38 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { logoutAction } from "@/app/logout/actions";
+import { accountSettingsPath, REVIEW_TABS, type ReviewTab } from "@/features/account/account-tabs";
+import linkStyles from "@/features/account/screens/account-settings.module.css";
 import type { PlanPageData } from "../domain/plan-repository";
 import { savePlanSettingsAction } from "./plan-actions";
 import { WeekLimitPanel, type WeekPreview } from "./WeekLimitPanel";
-import { TimeOffPanel } from "./TimeOffPanel";
 import styles from "./plan.module.css";
 
-const TABS = [
-  { id: "account", label: "Account" },
-  { id: "plan", label: "Plan" },
-  { id: "out", label: "Out" },
-  { id: "accessibility", label: "Accessibility" },
-  { id: "feedback", label: "Feedback" },
-  { id: "limits", label: "Limits" },
-] as const;
-
-type Tab = (typeof TABS)[number]["id"];
-
 export function ReviewSettingsScreen({
-  email,
-  viewerId,
+  workspace,
   page,
-  initialTab = "account",
+  initialTab = "plan",
   initialPreview = null,
 }: {
-  email: string;
-  viewerId: string;
+  workspace: "administration" | "management";
   page: PlanPageData;
-  initialTab?: Tab;
+  initialTab?: ReviewTab;
   initialPreview?: WeekPreview | null;
 }) {
-  const [tab, setTab] = useState<Tab>(initialTab);
+  const [tab, setTab] = useState<ReviewTab>(initialTab);
   const [message, setMessage] = useState<string | null>(null);
   const [skipToday, setSkipToday] = useState(page.settings.skipToday);
   const [officePostcode, setOffice] = useState(page.settings.officePostcode);
@@ -85,12 +72,13 @@ export function ReviewSettingsScreen({
   return (
     <div className={styles.settingsPage}>
       <h1 className={styles.srOnly}>Settings</h1>
-      <nav className={styles.settingsNav} aria-label="Settings sections">
-        {TABS.map((item) => (
+      <nav className={styles.settingsNav} aria-label="Review settings">
+        {REVIEW_TABS.map((item) => (
           <button
             key={item.id}
             type="button"
             className={tab === item.id ? styles.settingsOn : styles.settingsTab}
+            aria-current={tab === item.id ? "page" : undefined}
             onClick={() => setTab(item.id)}
           >
             {item.label}
@@ -100,15 +88,6 @@ export function ReviewSettingsScreen({
       <div className={tab === "limits" ? styles.limitsMain : styles.settingsMain}>
         <h2 className={styles.srOnly}>Review settings</h2>
         {message ? <p role="alert">{message}</p> : null}
-        {tab === "account" ? (
-          <section>
-            <h2>Signed in</h2>
-            <p>{email}</p>
-            <form action={logoutAction}>
-              <button type="submit" className={styles.solid}>Sign out</button>
-            </form>
-          </section>
-        ) : null}
         {tab === "plan" ? (
           <>
           <form
@@ -185,7 +164,9 @@ export function ReviewSettingsScreen({
               </div>
             </div>
           </form>
-          <TimeOffPanel today={page.today} viewerId={viewerId} entries={page.timeOff} canWrite={page.canWrite} />
+          <p className={styles.meta}>
+            Your time off is set in <a className={linkStyles.link} href={accountSettingsPath(workspace, "time-off")}>Account settings</a>.
+          </p>
           </>
         ) : null}
         {tab === "out" ? (
@@ -202,73 +183,8 @@ export function ReviewSettingsScreen({
             Use the Out page on visit days
           </label>
         ) : null}
-        {tab === "accessibility" ? <AccessibilityPanel /> : null}
-        {tab === "feedback" ? (
-          <section>
-            <h2>Suggest an improvement</h2>
-            <p className={styles.meta}>Tell us what would make this easier for tutors. We read these and use them to improve the app.</p>
-            <form
-              className={styles.inline}
-              onSubmit={(event) => {
-                event.preventDefault();
-                setMessage("Suggestions are not stored in the Portal yet.");
-              }}
-            >
-              <label>
-                Your suggestion
-                <textarea rows={7} maxLength={2000} required placeholder="e.g. The date picker is hard to use on a phone because…" />
-              </label>
-              <button type="submit" className={styles.solid}>Send suggestion</button>
-            </form>
-          </section>
-        ) : null}
         {tab === "limits" ? <WeekLimitPanel canWrite={page.canWrite} initialPreview={initialPreview} /> : null}
       </div>
     </div>
-  );
-}
-
-function AccessibilityPanel() {
-  const [text, setText] = useState("default");
-  const [font, setFont] = useState("outfit");
-  const [theme, setTheme] = useState("default");
-  useEffect(() => {
-    document.documentElement.dataset.text = text;
-    document.documentElement.dataset.font = font;
-    document.documentElement.dataset.theme = theme;
-  }, [text, font, theme]);
-  function pickText(value: string) {
-    setText(value);
-  }
-  function pickFont(value: string) {
-    setFont(value);
-  }
-  function pickTheme(value: string) {
-    setTheme(value);
-  }
-  return (
-    <section>
-      <h2>Text size</h2>
-      <p className={styles.meta}>Make the words on screen bigger if they are hard to read.</p>
-      <div className={styles.presets}>
-        {[["default", "Default"], ["large", "Large"], ["xl", "Extra large"]].map(([value, label]) => (
-          <button key={value} type="button" className={text === value ? styles.choiceOn : styles.pill} onClick={() => pickText(value)}>{label}</button>
-        ))}
-      </div>
-      <h2>Text font</h2>
-      <p className={styles.meta}>Pick a font that is easier for you to read.</p>
-      <div className={styles.presets}>
-        {[["outfit", "Outfit"], ["system", "System"], ["verdana", "Verdana"], ["atkinson", "Atkinson"], ["georgia", "Georgia"]].map(([value, label]) => (
-          <button key={value} type="button" className={font === value ? styles.choiceOn : styles.pill} onClick={() => pickFont(value)}>{label}</button>
-        ))}
-      </div>
-      <h2>Colour scheme</h2>
-      <p className={styles.meta}>Change the colours across the whole app.</p>
-      <div className={styles.presets}>
-        {[["default", "Warm"], ["calm", "Calm"], ["dark", "Dark"], ["contrast", "High contrast"]].map(([value, label]) => (
-          <button key={value} type="button" className={theme === value ? styles.choiceOn : styles.pill} onClick={() => pickTheme(value)}>{label}</button>
-        ))}
-      </div>
-    </section>
   );
 }
