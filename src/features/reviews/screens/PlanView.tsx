@@ -10,7 +10,7 @@ import { formatChipDate, minutesToTime, planDateParts, timeToMinutes, weekdayNam
 import { calendarTimeOffMark, workWindowForDay } from "../domain/reviewer-time-off";
 import { NOTE_UNTIL_PRESETS, HOLD_UNTIL_PRESETS, comparePlanNotes, fillDayPeople, fillDayRejected, holdBadgeLabel, holdUntilPresets, noteUntilLabel, noteUntilPresets, visitsThatFit } from "../domain/plan-notes";
 import { DEFAULT_ROUTE_EMAIL, buildRouteEmail, buildRoutePrintHtml, routeDateLabel, routeEmailAddresses, sheetStops } from "../domain/plan-route-sheet";
-import { moveRouteIds, visitsAreInOrder, type PackedDay, type PackedStop } from "../domain/plan-route";
+import { moveRouteIds, officeCallWindow, visitsAreInOrder, type PackedDay, type PackedStop } from "../domain/plan-route";
 import { createRouteSaveQueue } from "../domain/plan-save-queue";
 import { routeStopsOnly, showMarkCompleted } from "../domain/unbooked-review";
 import { MarkCompletedControl, UndoCompletedButton } from "./MarkCompletedControl";
@@ -1866,8 +1866,16 @@ function DayTimeline({
       </div>
     );
   }
-  const callStart = timeToMinutes(page.settings.startTime) ?? leave;
-  const callEnd = callStart + page.settings.callMinutes;
+  const calls = packed
+    ? { callStart: packed.callStart, callEnd: packed.callEnd }
+    : officeCallWindow({
+        startMinutes: leave,
+        callMinutes: page.settings.callMinutes,
+        lunchStart,
+        lunchEnd,
+      });
+  const callStart = calls.callStart;
+  const callEnd = calls.callEnd;
   return (
     <div className={locked ? styles.lockedPanel : styles.timeline}>
       {completedList}
