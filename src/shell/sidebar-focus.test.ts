@@ -120,7 +120,7 @@ describe("sidebar category toggle", () => {
     expect(css).toMatch(/\.categoryLabel\s*\{[^}]*white-space:\s*nowrap/s);
     expect(css).toMatch(/\.chevronTrail\s*\{[^}]*display:\s*none/s);
     expect(css).toContain(".sidebarSlot:hover .chevronTrail");
-    expect(css).toContain(".sidebarSlot:hover,");
+    expect(css).toContain(".sidebarSlot:hover .sidebar");
     expect(css).not.toMatch(/\.categoryButtonOpen \.icon[\s\S]*display:\s*none/);
     expect(css).toContain("scrollbar-gutter: stable");
     const source = readFileSync(

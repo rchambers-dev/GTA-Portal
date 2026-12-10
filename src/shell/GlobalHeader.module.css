@@ -303,6 +303,8 @@
 .user {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
   gap: var(--space-3);
   padding-left: var(--space-3);
   border-left: 1px solid var(--border-subtle);

@@ -1,22 +1,29 @@
 .sidebarSlot {
+  position: relative;
+  box-sizing: border-box;
   flex-shrink: 0;
   width: var(--sidebar-collapsed-width);
   height: 100%;
   z-index: var(--z-sidebar);
-  transition: width 0.22s var(--ease-out, ease);
+  overflow: visible;
 }
 
-/* Keyboard focus expands the rail. A pointer click must not leave focus
-   inside it, or the unpinned rail stays open after the pointer leaves. */
-.sidebarSlot:hover,
-.sidebarSlot:focus-within {
+/* The slot keeps the collapsed width. Hover and keyboard focus widen the
+   panel over the page, so the header and main column do not reflow. */
+.sidebarSlot:hover .sidebar,
+.sidebarSlot:focus-within .sidebar {
   width: var(--sidebar-width);
+  box-shadow: 12px 0 28px rgb(8 12 28 / 0.28);
 }
 
 .sidebar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  width: 100%;
+  width: var(--sidebar-collapsed-width);
   height: 100%;
   max-height: 100%;
   overflow: hidden;
@@ -24,6 +31,9 @@
   color: var(--text-inverse);
   /* Same inset in both states, so the icon column does not slide when the rail opens. */
   padding: var(--space-4) 1rem;
+  transition:
+    width 0.22s var(--ease-out, ease),
+    box-shadow 0.22s var(--ease-out, ease);
 }
 
 .brand {
@@ -341,7 +351,20 @@
 }
 
 @media (max-width: 720px) {
-  .sidebarSlot {
-    width: var(--sidebar-collapsed-width);
+  .sidebar {
+    position: relative;
+    width: 100%;
+    box-shadow: none;
+  }
+
+  .sidebarSlot:hover,
+  .sidebarSlot:focus-within {
+    width: var(--sidebar-width);
+  }
+
+  .sidebarSlot:hover .sidebar,
+  .sidebarSlot:focus-within .sidebar {
+    width: 100%;
+    box-shadow: none;
   }
 }

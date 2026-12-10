@@ -113,7 +113,7 @@ function page(tokens: string, css: string) {
   return `<!doctype html><html><head><style>
 ${tokens}
 ${css}
-.sidebarSlot { height: auto; min-height: 7rem; transition: none !important; }
+.sidebarSlot, .sidebar { height: auto; min-height: 7rem; transition: none !important; }
 #openSlot { position: absolute; top: 16px; left: 16px; }
 #longSlot { position: absolute; top: 16px; left: 420px; }
 #closedSlot { position: absolute; top: 16px; left: 860px; }
