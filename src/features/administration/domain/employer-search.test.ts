@@ -23,8 +23,8 @@ describe("employer search", () => {
     expect(filterEmployers(employers, "zzz")).toEqual([]);
   });
 
-  it("shows the current employer in the search field", () => {
-    const html = renderToStaticMarkup(
+  it("shows the current employer on a closed dropdown", () => {
+    const picked = renderToStaticMarkup(
       createElement(EmployerSearchField, {
         employers: [
           { employerId: "bca", companyName: "BCA" },
@@ -34,10 +34,18 @@ describe("employer search", () => {
         onChange: () => undefined,
       }),
     );
-    expect(html).toContain('value="OC Motor Repair Ltd"');
-    expect(html).toContain('placeholder="Search employers…"');
-    expect(html).toContain('aria-label="Clear employer"');
-    expect(html).toContain('role="combobox"');
+    expect(picked).toContain("OC Motor Repair Ltd");
+    expect(picked).toContain('aria-haspopup="listbox"');
+    expect(picked).toContain('aria-expanded="false"');
+    expect(picked).not.toContain("Search employers");
+    const empty = renderToStaticMarkup(
+      createElement(EmployerSearchField, {
+        employers: [{ employerId: "bca", companyName: "BCA" }],
+        value: "",
+        onChange: () => undefined,
+      }),
+    );
+    expect(empty).toContain("Choose an employer");
   });
 
   it("moves the highlight without leaving the list", () => {

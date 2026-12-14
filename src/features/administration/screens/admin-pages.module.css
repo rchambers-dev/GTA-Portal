@@ -2663,10 +2663,30 @@ textarea.detailFieldInput {
   font: inherit;
 }
 
-.employerSearchRow {
+.employerSearchPanel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
   display: flex;
-  align-items: center;
-  gap: 0.4rem;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.45rem;
+  border: 1.5px solid color-mix(in srgb, var(--color-navy-700) 28%, var(--border-subtle));
+  border-radius: var(--radius-sm);
+  background: var(--color-white, #fff);
+  box-shadow:
+    0 8px 24px color-mix(in srgb, var(--color-navy-900, #0f172a) 12%, transparent),
+    0 1px 0 color-mix(in srgb, var(--color-navy-900, #0f172a) 4%, transparent);
+}
+
+.employerSearchList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 14rem;
+  overflow-y: auto;
 }
 
 .learnerField .employerSearchInput {
