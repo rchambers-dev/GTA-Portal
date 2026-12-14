@@ -141,8 +141,8 @@ describe("Employers page", () => {
     expect(html).toContain("jane@example.test");
     expect(html).toContain("Jack Elliot");
     expect(html).toContain("Cameron Garner");
-    expect(html).toContain('href="/administration/onboarding/apprentice/GTA-000002"');
-    expect(html).toContain('href="/administration/onboarding/apprentice/GTA-000110"');
+    expect(html).toContain('href="/administration/apprentices/GTA-000002"');
+    expect(html).toContain('href="/administration/apprentices/GTA-000110"');
     expect(html).toContain("2 Sep 2024");
     expect(html).toContain('data-current-apprentice="GTA-000002"');
     expect(html).toContain('data-current-apprentice="GTA-000110"');

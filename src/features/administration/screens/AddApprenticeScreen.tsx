@@ -4,7 +4,7 @@ import { canAddApprentice } from "../domain/apprentice-record";
 import { AddApprenticeForm } from "./AddApprenticeForm";
 
 /**
- * Onboarding → Add apprentice.
+ * Apprenticeship Management → Add apprentice.
  * Loads and saves through the signed-in Supabase session so RLS applies.
  */
 export async function AddApprenticeScreen() {

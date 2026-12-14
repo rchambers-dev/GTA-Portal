@@ -70,7 +70,7 @@ describe("onboarding placement", () => {
     expect(html).toContain("Upcoming activity");
     expect(html).toContain("Example preview. Nothing is loaded.");
     expect(html).toContain("—");
-    expect(html).toContain('href="/administration/onboarding/apprentice"');
+    expect(html).toContain('href="/administration/apprentices/new"');
     expect(html).toContain('href="/administration/onboarding/employer"');
     expect(html).not.toContain("supabase");
   });

@@ -314,7 +314,7 @@ describe("add apprentice record", () => {
       path.join(root, "src/shell/workspaces/render-workspace-page.tsx"),
       "utf8",
     );
-    expect(route).toContain('if (segment === "onboarding/apprentice") return <AddApprenticeScreen />;');
+    expect(route).toContain('if (segment === "apprentices/new") return <AddApprenticeScreen />;');
     expect(route).not.toContain('ApprenticesVisualPreview mode="form"');
     expect(route).toContain('if (segment === "onboarding/employer") return <EmployersScreen');
     expect(route).not.toContain('EmployersVisualPreview mode="form"');

@@ -475,7 +475,8 @@ describe("employer record", () => {
       "utf8",
     );
     expect(route).toContain('if (segment === "onboarding/employer") return <EmployersScreen');
-    expect(route).toContain('redirect(`/${workspace}/onboarding/apprentice`)');
+    expect(route).toContain("legacyApprenticeLocation");
+    expect(route).toContain("permanentRedirect(movedApprentice)");
     expect(route).not.toContain('title="Apprentices"');
   });
 });

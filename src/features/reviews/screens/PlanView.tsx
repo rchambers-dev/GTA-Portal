@@ -27,6 +27,7 @@ import { NOTE_UNTIL_PRESETS, HOLD_UNTIL_PRESETS, comparePlanNotes, fillDayPeople
 import { DEFAULT_ROUTE_EMAIL, buildRouteEmail, buildRoutePrintHtml, routeDateLabel, routeEmailAddresses, sheetStops } from "../domain/plan-route-sheet";
 import { moveRouteIds, visitsAreInOrder, type PackedDay, type PackedStop } from "../domain/plan-route";
 import { createRouteSaveQueue } from "../domain/plan-save-queue";
+import { apprenticeLearnerPath } from "@/features/administration/domain/apprentice-tutor";
 import { routeStopsOnly, showMarkCompleted } from "../domain/unbooked-review";
 import { MarkCompletedControl, UndoCompletedButton } from "./MarkCompletedControl";
 import type { ConcernReason, PlanCounter, PlanDay, PlanPageData, PlanPerson, PlanSettings, PlanStop } from "../domain/plan-repository";
@@ -1027,7 +1028,7 @@ function RosterCard({
     >
       <span className={styles.cardTop}>
         <span className={styles.rowMain}>
-          <Link href={`/${workspace}/onboarding/apprentice/${person.gtaId}`} title={person.name}>{person.name}</Link>
+          <Link href={apprenticeLearnerPath(workspace, person.gtaId)} title={person.name}>{person.name}</Link>
           <span className={styles.college} title={`College ${person.releaseDay}`}>College {person.releaseDay}</span>
         </span>
         {person.holdUntil ? <span className={styles.holdBadge}>{holdBadgeLabel(person.holdUntil)}</span> : null}
@@ -1308,7 +1309,7 @@ function StopCard({
               </button>
             ) : null}
             <span className={styles.stopNum}>{index + 1}</span>
-            <Link href={`/${workspace}/onboarding/apprentice/${stop.gtaId}`} onClick={(event) => event.stopPropagation()}>
+            <Link href={apprenticeLearnerPath(workspace, stop.gtaId)} onClick={(event) => event.stopPropagation()}>
               {stop.name}
             </Link>
           </p>
@@ -1446,7 +1447,7 @@ function StopCard({
             <button type="button" className={stop.notes ? `${styles.actionGrey} ${styles.actionGreyOn}` : styles.actionGrey} disabled={held} onClick={() => onNote(stop.gtaId)}>
               {stop.notes ? "Edit note" : "Add note"}
             </button>
-            <Link className={styles.actionBlue} href={`/${workspace}/onboarding/apprentice/${stop.gtaId}`} onClick={(event) => event.stopPropagation()}>
+            <Link className={styles.actionBlue} href={apprenticeLearnerPath(workspace, stop.gtaId)} onClick={(event) => event.stopPropagation()}>
               Edit details
             </Link>
             {dayAccepted ? null : (

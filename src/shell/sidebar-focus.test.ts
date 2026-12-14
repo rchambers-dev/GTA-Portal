@@ -25,6 +25,7 @@ const sections: NavSection[] = [
     items: [
       { href: "/administration/programmes", label: "Apprenticeships", permission: "admin.records.manage" },
       { href: "/administration/enrolments", label: "Apprentice Enrolments", permission: "admin.records.manage" },
+      { href: "/administration/apprentices/new", label: "Add apprentice", permission: "admin.records.manage" },
     ],
   },
   {
@@ -39,7 +40,7 @@ const sections: NavSection[] = [
     title: "Onboarding",
     items: [
       { href: "/administration/onboarding", label: "Overview", permission: "admin.records.manage" },
-      { href: "/administration/onboarding/apprentice", label: "Add apprentice", permission: "admin.records.manage" },
+      { href: "/administration/onboarding/candidates", label: "Applicants", permission: "admin.records.manage" },
       { href: "/administration/onboarding/directory", label: "Directory", permission: "admin.records.manage" },
     ],
   },
@@ -77,26 +78,31 @@ describe("sidebar category toggle", () => {
     expect(normal).toContain('data-chevron="right"');
     expect(normal).not.toContain('data-chevron="left"');
 
-    const focused = renderNav("/administration/onboarding/apprentice", "Onboarding");
-    expect(focused).toContain(">Onboarding<");
+    const focused = renderNav("/administration/apprentices/new", "Apprenticeship Management");
+    expect(focused).toContain(">Apprenticeship Management<");
     expect(focused).toContain("Add apprentice");
-    expect(focused).toContain("Directory");
+    expect(focused).toContain("Apprentice Enrolments");
     expect(focused).not.toContain("Administration Dashboard");
-    expect(focused).not.toContain(">Marketing &amp; Recruitment<");
+    expect(focused).not.toContain(">Onboarding<");
     expect(focused).toContain('aria-expanded="true"');
     expect(focused).toContain('data-chevron="left"');
     expect(focused).not.toContain('data-chevron="right"');
-    expect(focused).toContain('href="/administration/onboarding/apprentice"');
+    expect(focused).toContain('href="/administration/apprentices/new"');
   });
 
   it("keeps one active leaf and stays focused across child routes", () => {
-    const pathname = "/administration/onboarding/apprentice";
-    expect(groupForPath(sections, pathname)).toBe("Onboarding");
-    expect(activeHref(pathname, sections[4].items)).toBe("/administration/onboarding/apprentice");
-    expect(initialFocus(sections, pathname).focused).toBe("Onboarding");
-    const html = renderNav(pathname, "Onboarding");
+    const pathname = "/administration/apprentices/new";
+    expect(groupForPath(sections, pathname)).toBe("Apprenticeship Management");
+    expect(activeHref(pathname, sections[1].items)).toBe("/administration/apprentices/new");
+    expect(initialFocus(sections, pathname).focused).toBe("Apprenticeship Management");
+    const html = renderNav(pathname, "Apprenticeship Management");
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(html).toContain('href="/administration/onboarding/apprentice"');
+    expect(html).toContain('href="/administration/apprentices/new"');
+    const record = "/administration/apprentices/GTA-000002";
+    expect(groupForPath(sections, record)).toBe("Apprenticeship Management");
+    expect(activeHref(record, sections[1].items)).toBeNull();
+    expect(initialFocus(sections, record).focused).toBe("Apprenticeship Management");
+    expect(groupForPath(sections, "/administration/onboarding/candidates/GTA-C-1")).toBe("Onboarding");
     const stayed = focusAfterNavigation(
       { focused: "Onboarding", dismissed: null },
       "Onboarding",
