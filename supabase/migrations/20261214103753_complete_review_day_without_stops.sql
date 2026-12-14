@@ -1,4 +1,3 @@
--- NOT APPLIED. Do not run this against the live database.
 -- complete_review_day currently raises 'Pick at least one learner' (22023)
 -- when p_gta_ids is empty. A day that only has completed reviews has no
 -- planned stops to send. An empty list now only stamps the day completed.

@@ -93,7 +93,7 @@ describe("held times", () => {
 describe("plan screen wiring", () => {
   const plan = readFileSync(new URL("../screens/PlanView.tsx", import.meta.url), "utf8");
   const migration = readFileSync(
-    new URL("../../../../supabase/migrations/20261214103000_complete_review_day_without_stops.sql", import.meta.url),
+    new URL("../../../../supabase/migrations/20261214103753_complete_review_day_without_stops.sql", import.meta.url),
     "utf8",
   );
   const live = readFileSync(
@@ -125,9 +125,9 @@ describe("plan screen wiring", () => {
     expect(place).not.toContain("saving: true");
   });
 
-  it("keeps the current complete_review_day rejection until the new migration is applied", () => {
+  it("records the applied empty-list completion and leaves review undo unchanged", () => {
     expect(live).toContain("Pick at least one learner");
-    expect(migration).toContain("NOT APPLIED");
+    expect(migration).not.toContain("NOT APPLIED");
     expect(migration).toContain("if cardinality(v_ids) = 0 then");
     expect(migration).toContain("A future day cannot be completed");
     expect(migration).toContain("undo_unbooked_review");
