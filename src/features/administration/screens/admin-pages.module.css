@@ -2663,6 +2663,59 @@ textarea.detailFieldInput {
   font: inherit;
 }
 
+.employerSearchRow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.learnerField .employerSearchInput {
+  min-height: 2.65rem;
+  padding: 0.65rem 0.85rem;
+  border: 1.5px solid color-mix(in srgb, var(--color-navy-700) 22%, var(--border-subtle));
+  border-radius: var(--radius-sm);
+  background: var(--color-white, #fff);
+  color: var(--color-navy-900, #0f172a);
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 550;
+}
+
+.learnerField .employerSearchInput::placeholder {
+  color: color-mix(in srgb, var(--color-navy-700) 45%, transparent);
+  font-weight: 500;
+}
+
+.learnerField .employerSearchInput:focus {
+  outline: none;
+  border-color: var(--color-navy-700);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-navy-700) 16%, transparent);
+}
+
+.employerSearchClear {
+  flex: none;
+  border: 1px solid color-mix(in srgb, var(--color-navy-700) 28%, var(--border-subtle));
+  border-radius: 999px;
+  background: var(--color-white, #fff);
+  color: var(--color-navy-800, #1e3a5f);
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.35rem 0.65rem;
+  cursor: pointer;
+}
+
+.employerSearchClear:hover {
+  border-color: var(--color-navy-700);
+}
+
+.employerSearchEmpty {
+  padding: 0.55rem 0.7rem;
+  color: var(--text-secondary);
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+  font-size: 0.9rem;
+}
+
 .learnerField textarea {
   min-height: 90px;
   resize: vertical;

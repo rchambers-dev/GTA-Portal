@@ -29,6 +29,7 @@ import {
   endApprenticePlacementAction,
   startApprenticePlacementAction,
 } from "./apprentice-placement-actions";
+import { EmployerSearchField } from "./EmployerSearchField";
 import styles from "./admin-pages.module.css";
 
 type EditorMode = "start" | "change" | "end";
@@ -414,12 +415,10 @@ function EmployerFields({
         <span>
           Employer <em className={styles.fieldRequired}>required</em>
         </span>
-        <Select
-          aria-label="Employer"
+        <EmployerSearchField
+          employers={employers}
           value={employerId}
           disabled={pending || employers.length === 0}
-          placeholder="Choose an employer"
-          options={employers.map((item) => ({ value: item.employerId, label: item.companyName }))}
           onChange={onEmployer}
         />
       </div>
