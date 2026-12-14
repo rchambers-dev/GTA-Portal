@@ -135,6 +135,11 @@ function scheduleOfficeCalls(startMinutes: number, callMinutes: number, lunchSta
   return { callStart: Math.max(0, leaveMinutes - minutes), callEnd: leaveMinutes, leaveMinutes };
 }
 
+/** Calls sit in the hour before departure. The start time is when the reviewer leaves, not when the calls begin. */
+export function officeCallWindow(settings: Pick<RouteSettings, "startMinutes" | "callMinutes" | "lunchStart" | "lunchEnd">) {
+  return scheduleOfficeCalls(settings.startMinutes, settings.callMinutes, settings.lunchStart, settings.lunchEnd);
+}
+
 function makeStop(learner: RouteLearner, travel: number, arrive: number, leave: number): PackedStop {
   return {
     id: learner.id,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DriveMatrix } from "./geo";
 import { fillDayPeople, fillDayRejected, holdBadgeLabel, holdUntilPresets, noteUntilPresets, visitsThatFit } from "./plan-notes";
-import { appendFitLearners, emptyPackedDay, moveRouteIds, packDay, retimeDay, visitsAreInOrder, type RouteLearner, type RouteSettings } from "./plan-route";
+import { appendFitLearners, emptyPackedDay, moveRouteIds, officeCallWindow, packDay, retimeDay, visitsAreInOrder, type RouteLearner, type RouteSettings } from "./plan-route";
 import { minutesToTime } from "./plan-due";
 
 const settings: RouteSettings = {
@@ -265,6 +265,66 @@ describe("learner hold", () => {
     expect(fillDayRejected(partial.placed.length, allowed.length, 0)).toBe(false);
     expect(fillDayRejected(0, allowed.length, 0)).toBe(true);
     expect(fillDayRejected(0, allowed.length, 1)).toBe(false);
+  });
+});
+
+describe("half day before 12:30", () => {
+  const half: RouteSettings = {
+    startMinutes: 10 * 60,
+    lunchStart: 12 * 60 + 30,
+    lunchEnd: 13 * 60,
+    returnBy: 12 * 60 + 30,
+    stayMinutes: 30,
+    callMinutes: 60,
+  };
+
+  it("keeps the confirmation calls before departure so they are not counted twice", () => {
+    expect(officeCallWindow(half)).toEqual({ callStart: 9 * 60, callEnd: 10 * 60, leaveMinutes: 10 * 60 });
+    const packed = packDay([learner("elliot", 1, "BCA", "DN2 4SF")], matrix([[0, 8 * 60], [8 * 60, 0]]), 0, half);
+    expect(minutesToTime(packed.callStart)).toBe("09:00");
+    expect(minutesToTime(packed.callEnd)).toBe("10:00");
+    expect(minutesToTime(packed.leaveMinutes)).toBe("10:00");
+    expect(minutesToTime(packed.stops[0].arrive)).toBe("10:08");
+    expect(minutesToTime(packed.returnArrive)).toBe("10:46");
+  });
+
+  it("fits Stead and Cairo on the real 10 Dec drives and leaves Elliot off", () => {
+    const stead = { ...learner("stead", 1, "Challenger", "S74 0DP", 2), daysUntil: 3 };
+    const cairo = { ...learner("cairo", 2, "OC Motor", "S25 4JJ", 3), daysUntil: -14 };
+    const elliot = { ...learner("elliot", 3, "BCA", "DN2 4SF", 1), daysUntil: 10 };
+    const drive = matrix([
+      [0, 34 * 60, 27 * 60, 8 * 60],
+      [34 * 60, 0, 21 * 60, 32 * 60],
+      [28 * 60, 22 * 60, 0, 29 * 60],
+      [8 * 60, 32 * 60, 29 * 60, 0],
+    ]);
+    const packed = appendFitLearners(emptyPackedDay(half), [], [cairo, stead, elliot], drive, 0, half, {});
+    expect(minutesToTime(packed.callStart)).toBe("09:00");
+    expect(minutesToTime(packed.callEnd)).toBe("10:00");
+    expect(minutesToTime(packed.leaveMinutes)).toBe("10:00");
+    expect(packed.stops.map((stop) => `${stop.id} ${minutesToTime(stop.arrive)}–${minutesToTime(stop.leave)}`)).toEqual([
+      "stead 10:34–11:04",
+      "cairo 11:25–11:55",
+    ]);
+    expect(minutesToTime(packed.returnArrive)).toBe("12:23");
+    expect(packed.stops.map((stop) => stop.id)).not.toContain("elliot");
+  });
+
+  it("packs three nearby visits when the drives fit before 12:30", () => {
+    const people = [
+      learner("elliot", 1, "BCA", "DN2 4SF"),
+      learner("daniel", 2, "Key Kars", "DN8 4AB"),
+      learner("cameron", 3, "Belton", "DN8 5SX"),
+    ];
+    const drive = matrix([
+      [0, 8 * 60, 12 * 60, 19 * 60],
+      [8 * 60, 0, 14 * 60, 21 * 60],
+      [11 * 60, 15 * 60, 0, 11 * 60],
+      [19 * 60, 21 * 60, 12 * 60, 0],
+    ]);
+    const packed = packDay(people, drive, 0, half);
+    expect(packed.stops.map((stop) => stop.id)).toEqual(["elliot", "daniel", "cameron"]);
+    expect(packed.returnArrive).toBeLessThanOrEqual(12 * 60 + 30);
   });
 });
 
