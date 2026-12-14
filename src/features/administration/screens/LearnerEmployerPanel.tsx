@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Select } from "@/components/ui";
 import { formatTutorDate } from "../domain/apprentice-tutor";
@@ -17,6 +18,9 @@ import {
   placementDetailPostcode,
   placementEmployerLabel,
   placementEndReasonLabel,
+  placementOptionsAfterEmployer,
+  selectionAfterEmployerSave,
+  showPlacementEmployerLinks,
   validatePlacementChange,
   validatePlacementEnd,
   validatePlacementStart,
@@ -29,17 +33,21 @@ import {
   endApprenticePlacementAction,
   startApprenticePlacementAction,
 } from "./apprentice-placement-actions";
+import { EmployerManagersEditor, EmployerSitesEditor } from "./EmployerRecordEditors";
 import { EmployerSearchField } from "./EmployerSearchField";
+import type { EmployerListItem } from "../domain/employer-record";
 import styles from "./admin-pages.module.css";
 
 type EditorMode = "start" | "change" | "end";
 
 export function LearnerEmployerPanel({
   canManage,
+  canEditEmployers,
   gtaId,
   placements,
 }: {
   canManage: boolean;
+  canEditEmployers: boolean;
   gtaId: string;
   placements: ApprenticePlacementPage;
 }) {
@@ -97,6 +105,7 @@ export function LearnerEmployerPanel({
                     gtaId={gtaId}
                     row={row}
                     employers={placements.employers}
+                    canEditEmployers={canEditEmployers}
                     onCancel={() => setEditor(null)}
                   />
                 ) : null}
@@ -111,6 +120,7 @@ export function LearnerEmployerPanel({
               gtaId={gtaId}
               row={null}
               employers={placements.employers}
+              canEditEmployers={canEditEmployers}
               onCancel={() => setEditor(null)}
             />
           ) : (
@@ -205,24 +215,54 @@ function PlacementEditor({
   gtaId,
   row,
   employers,
+  canEditEmployers,
   onCancel,
 }: {
   mode: EditorMode;
   gtaId: string;
   row: PlacementDetail | null;
   employers: PlacementEmployerOption[];
+  canEditEmployers: boolean;
   onCancel: () => void;
 }) {
   const router = useRouter();
+  const [catalogue, setCatalogue] = useState(employers);
+  const [seenEmployers, setSeenEmployers] = useState(employers);
   const [employerId, setEmployerId] = useState(row?.employerId ?? "");
   const [siteId, setSiteId] = useState(row?.siteId ?? "");
   const [managerId, setManagerId] = useState(row?.managerId ?? "");
+  const [directory, setDirectory] = useState<null | "sites" | "managers">(null);
+  if (seenEmployers !== employers) {
+    setSeenEmployers(employers);
+    setCatalogue((current) =>
+      employers.map((employer) => {
+        const local = current.find((item) => item.employerId === employer.employerId);
+        if (!local) return employer;
+        const serverSites = new Set(employer.sites.map((site) => site.id));
+        const serverManagers = new Set(employer.managers.map((manager) => manager.id));
+        const waiting =
+          local.sites.some((site) => !serverSites.has(site.id)) ||
+          local.managers.some((manager) => !serverManagers.has(manager.id));
+        return waiting ? local : employer;
+      }),
+    );
+  }
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [endReason, setEndReason] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const employer = employers.find((item) => item.employerId === employerId) ?? null;
+  const employer = catalogue.find((item) => item.employerId === employerId) ?? null;
+
+  function rememberEmployer(next: EmployerListItem, commit?: { kind: "site"; id: string } | { kind: "manager"; id: string }) {
+    const options = placementOptionsAfterEmployer(catalogue, next.employerId, next);
+    setCatalogue(options);
+    if (!commit) return;
+    const selected = selectionAfterEmployerSave({ siteId, managerId, saved: commit });
+    setSiteId(selected.siteId);
+    setManagerId(selected.managerId);
+    setDirectory(null);
+  }
   const needsPlacement = mode !== "end";
   const needsEnd = mode !== "start";
 
@@ -344,15 +384,18 @@ function PlacementEditor({
       ) : null}
       {needsPlacement ? (
         <EmployerFields
-          employers={employers}
+          employers={catalogue}
           employer={employer}
           employerId={employerId}
           siteId={siteId}
           managerId={managerId}
           pending={pending}
+          canEditEmployers={canEditEmployers}
           onEmployer={chooseEmployer}
           onSite={setSiteId}
           onManager={setManagerId}
+          onEditSites={() => setDirectory("sites")}
+          onEditManagers={() => setDirectory("managers")}
         />
       ) : null}
       {needsPlacement ? (
@@ -384,6 +427,17 @@ function PlacementEditor({
           Cancel
         </button>
       </div>
+      {directory && employer ? (
+        <EmployerDirectoryDrawer
+          employer={employer}
+          focus={directory}
+          onClose={() => setDirectory(null)}
+          onEmployer={(next) => rememberEmployer(next)}
+          onCommitted={(commit, next) =>
+            rememberEmployer(next, commit.kind === "site" ? { kind: "site", id: commit.site.id } : { kind: "manager", id: commit.manager.id })
+          }
+        />
+      ) : null}
     </form>
   );
 }
@@ -395,9 +449,12 @@ function EmployerFields({
   siteId,
   managerId,
   pending,
+  canEditEmployers,
   onEmployer,
   onSite,
   onManager,
+  onEditSites,
+  onEditManagers,
 }: {
   employers: PlacementEmployerOption[];
   employer: PlacementEmployerOption | null;
@@ -405,10 +462,14 @@ function EmployerFields({
   siteId: string;
   managerId: string;
   pending: boolean;
+  canEditEmployers: boolean;
   onEmployer: (value: string) => void;
   onSite: (value: string) => void;
   onManager: (value: string) => void;
+  onEditSites: () => void;
+  onEditManagers: () => void;
 }) {
+  const showFixes = showPlacementEmployerLinks(canEditEmployers, employerId);
   return (
     <>
       <div className={styles.learnerField}>
@@ -437,6 +498,11 @@ function EmployerFields({
           }))}
           onChange={onSite}
         />
+        {showFixes ? (
+          <button type="button" className={styles.fixLink} onClick={onEditSites}>
+            Site missing or wrong? Edit sites
+          </button>
+        ) : null}
       </div>
       <div className={styles.learnerField}>
         <span>
@@ -453,7 +519,96 @@ function EmployerFields({
           }))}
           onChange={onManager}
         />
+        {showFixes ? (
+          <button type="button" className={styles.fixLink} onClick={onEditManagers}>
+            Manager missing or wrong? Edit managers
+          </button>
+        ) : null}
       </div>
     </>
+  );
+}
+
+function asEmployerRecord(option: PlacementEmployerOption): EmployerListItem {
+  return {
+    employerId: option.employerId,
+    companyName: option.companyName,
+    createdAt: "",
+    updatedAt: "",
+    sites: option.sites,
+    managers: option.managers,
+    placements: [],
+    pastPlacements: [],
+  };
+}
+
+function EmployerDirectoryDrawer({
+  employer,
+  focus,
+  onClose,
+  onEmployer,
+  onCommitted,
+}: {
+  employer: PlacementEmployerOption;
+  focus: "sites" | "managers";
+  onClose: () => void;
+  onEmployer: (employer: EmployerListItem) => void;
+  onCommitted: (commit: { kind: "site"; site: { id: string } } | { kind: "manager"; manager: { id: string } }, employer: EmployerListItem) => void;
+}) {
+  const [record, setRecord] = useState(() => asEmployerRecord(employer));
+  const title = focus === "sites" ? "Edit sites" : "Edit managers";
+  const titleId = `placement-${focus}-${employer.employerId}`;
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const editor =
+    focus === "sites" ? (
+      <EmployerSitesEditor
+        employer={record}
+        canWrite
+        onEmployer={(next) => {
+          setRecord(next);
+          onEmployer(next);
+        }}
+        onCommitted={(commit, next) => onCommitted(commit, next)}
+      />
+    ) : (
+      <EmployerManagersEditor
+        employer={record}
+        canWrite
+        onEmployer={(next) => {
+          setRecord(next);
+          onEmployer(next);
+        }}
+        onCommitted={(commit, next) => onCommitted(commit, next)}
+      />
+    );
+
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <>
+      <button type="button" className={styles.drawerBackdrop} aria-label="Close" onClick={onClose} />
+      <aside className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby={titleId} data-employer-drawer={focus}>
+        <header className={styles.drawerHead}>
+          <div>
+            <h2 id={titleId} className={styles.drawerTitle}>
+              {title}
+            </h2>
+            <p className={styles.drawerMeta}>{employer.companyName}</p>
+          </div>
+          <button type="button" className={styles.drawerClose} aria-label="Close" onClick={onClose}>
+            <span aria-hidden>×</span>
+          </button>
+        </header>
+        <div className={styles.drawerBody}>{editor}</div>
+      </aside>
+    </>,
+    document.body,
   );
 }

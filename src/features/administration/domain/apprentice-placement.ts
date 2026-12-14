@@ -50,6 +50,40 @@ export type PlacementEmployerOption = {
   managers: EmployerManager[];
 };
 
+/** Same people who can edit an employer record. The placement form uses this for the fix links. */
+export function showPlacementEmployerLinks(canEditEmployers: boolean, employerId: string): boolean {
+  return canEditEmployers && employerId.trim().length > 0;
+}
+
+export function placementOptionsAfterEmployer(
+  employers: readonly PlacementEmployerOption[],
+  employerId: string,
+  next: { sites: readonly EmployerSite[]; managers: readonly EmployerManager[] },
+): PlacementEmployerOption[] {
+  return employers.map((employer) =>
+    employer.employerId === employerId
+      ? { ...employer, sites: [...next.sites], managers: [...next.managers] }
+      : employer,
+  );
+}
+
+/**
+ * A saved site or manager becomes the selected option. Removing a manager
+ * clears it only when that manager was selected. Other fields stay.
+ */
+export function selectionAfterEmployerSave(input: {
+  siteId: string;
+  managerId: string;
+  saved: { kind: "site"; id: string } | { kind: "manager"; id: string } | { kind: "removed-manager"; id: string };
+}): { siteId: string; managerId: string } {
+  if (input.saved.kind === "site") return { siteId: input.saved.id, managerId: input.managerId };
+  if (input.saved.kind === "manager") return { siteId: input.siteId, managerId: input.saved.id };
+  return {
+    siteId: input.siteId,
+    managerId: input.managerId === input.saved.id ? "" : input.managerId,
+  };
+}
+
 export type ApprenticePlacementPage = {
   current: PlacementDetail[];
   history: PlacementDetail[];

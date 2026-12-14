@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readFileSync } from "node:fs";
 import {
   placementDetailEmail,
+  placementOptionsAfterEmployer,
+  selectionAfterEmployerSave,
+  showPlacementEmployerLinks,
   placementDetailLocation,
   placementDetailManager,
   placementDetailManagerSite,
@@ -334,3 +338,73 @@ function writeClient(responses: { data: unknown; error: { message: string; code?
   } as unknown as SupabaseClient;
   return { supabase, calls };
 }
+
+describe("placement employer fixes", () => {
+  const site = { id: siteId, postcode: "DN8 4JY", areaName: "Thorne", isActive: true };
+  const manager = {
+    id: managerId,
+    siteId,
+    firstName: "Pat",
+    middleNames: null,
+    lastName: "Manager",
+    phone: null,
+    email: null,
+  };
+  const employers = [
+    { employerId, companyName: "Example Motors", sites: [site], managers: [manager] },
+  ];
+
+  it("shows the fix links only when an employer is selected and the person can edit employers", () => {
+    expect(showPlacementEmployerLinks(true, employerId)).toBe(true);
+    expect(showPlacementEmployerLinks(true, "")).toBe(false);
+    expect(showPlacementEmployerLinks(true, "  ")).toBe(false);
+    expect(showPlacementEmployerLinks(false, employerId)).toBe(false);
+  });
+
+  it("refreshes the options and preselects the site or manager that was just saved", () => {
+    const addedSite = { id: "22222222-2222-4222-8222-222222222222", postcode: "S1 1AA", areaName: "Sheffield", isActive: true };
+    const addedManager = { ...manager, id: "33333333-3333-4333-8333-333333333333", siteId: addedSite.id, firstName: "Sam" };
+    const withSite = placementOptionsAfterEmployer(employers, employerId, {
+      sites: [site, addedSite],
+      managers: [manager],
+    });
+    expect(withSite[0]?.sites.map((item) => item.id)).toEqual([site.id, addedSite.id]);
+    expect(selectionAfterEmployerSave({ siteId, managerId, saved: { kind: "site", id: addedSite.id } })).toEqual({
+      siteId: addedSite.id,
+      managerId,
+    });
+    const withManager = placementOptionsAfterEmployer(withSite, employerId, {
+      sites: [site, addedSite],
+      managers: [manager, addedManager],
+    });
+    expect(withManager[0]?.managers.map((item) => item.siteId)).toEqual([siteId, addedSite.id]);
+    expect(
+      selectionAfterEmployerSave({
+        siteId: addedSite.id,
+        managerId,
+        saved: { kind: "manager", id: addedManager.id },
+      }),
+    ).toEqual({ siteId: addedSite.id, managerId: addedManager.id });
+    expect(
+      selectionAfterEmployerSave({
+        siteId: addedSite.id,
+        managerId: addedManager.id,
+        saved: { kind: "removed-manager", id: addedManager.id },
+      }),
+    ).toEqual({ siteId: addedSite.id, managerId: "" });
+    expect(placementOptionsAfterEmployer(employers, "GTA-EMP-000099", { sites: [], managers: [] })).toEqual(employers);
+  });
+
+  it("reuses the employer record editors and the employer permission", () => {
+    const panel = readFileSync(new URL("../screens/LearnerEmployerPanel.tsx", import.meta.url), "utf8");
+    const screen = readFileSync(new URL("../screens/ApprenticeLearnerScreen.tsx", import.meta.url), "utf8");
+    expect(panel).toContain("EmployerSitesEditor");
+    expect(panel).toContain("EmployerManagersEditor");
+    expect(panel).toContain("Site missing or wrong? Edit sites");
+    expect(panel).toContain("Manager missing or wrong? Edit managers");
+    expect(panel).toContain("showPlacementEmployerLinks");
+    expect(screen).toContain("canEditEmployers={canManageEmployers(session)}");
+    expect(panel).not.toContain("addEmployerSiteAction");
+    expect(panel).not.toContain("saveEmployerManagerAction");
+  });
+});

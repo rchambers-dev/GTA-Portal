@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getSupabaseEffectiveSession } from "@/adapters/supabase/auth";
 import { canManageApprenticeProgramme } from "../domain/apprentice-programme";
+import { canManageEmployers } from "../domain/employer-record";
 import { loadApprenticeProgramme } from "../domain/apprentice-programme-repository";
 import { loadApprenticePlacements } from "../domain/apprentice-placement-repository";
 import { loadLearnerExits } from "../domain/learner-exit-repository";
@@ -36,6 +37,7 @@ export async function ApprenticeLearnerScreen({
         workspace={workspace}
         canAssign={canAssignApprenticeTutor(session)}
         canManageProgramme={canManageProgramme}
+        canEditEmployers={canManageEmployers(session)}
         page={page}
         programme={programme}
         exits={exits}

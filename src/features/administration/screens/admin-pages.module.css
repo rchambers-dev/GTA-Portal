@@ -3000,3 +3000,112 @@ a.tabActive {
     grid-template-columns: 1fr;
   }
 }
+
+.fixLink {
+  justify-self: start;
+  margin-top: 0.35rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--color-navy-700);
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.fixLink:hover {
+  color: var(--color-navy-800);
+}
+
+.fixLink:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-navy-700) 22%, transparent);
+  border-radius: 4px;
+}
+
+.drawerBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  border: 0;
+  background: color-mix(in srgb, var(--color-navy-900, #0f172a) 46%, transparent);
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: calc(var(--z-overlay) + 1);
+  display: flex;
+  flex-direction: column;
+  width: min(32rem, 100%);
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-page, #f5f6f8);
+  color: var(--text-primary);
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+  box-shadow: var(--shadow-lg);
+}
+
+.drawerHead {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 1rem 1.1rem;
+  background: #fff;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.drawerTitle {
+  margin: 0;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--color-navy-800);
+}
+
+.drawerMeta {
+  margin: 0.2rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.drawerClose {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-navy-800);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.drawerClose:hover {
+  background: var(--color-navy-50, #eef0f7);
+}
+
+.drawerBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.85rem;
+}
+
+.drawerBody > section {
+  padding: 0.9rem 1rem;
+  background: #fff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg, 0.75rem);
+}
