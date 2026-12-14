@@ -4,7 +4,22 @@ import { memo, useEffect, useMemo, useRef, useState, type RefObject } from "reac
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { fitStops, routeSettings } from "../domain/plan-drive";
+import { fitStops, routeSettings, stopTimeIsHeld } from "../domain/plan-drive";
+import {
+  acceptServerRoute,
+  alreadyOnDayMessage,
+  completeEmptyDayAllowed,
+  fitResultApplies,
+  hideKey,
+  planDayPrimaryAction,
+  routeSaveDecision,
+  routeSaveOutcome,
+  stopsForNextFit,
+  visiblePlannedStops,
+  withHideKey,
+  withoutHideKey,
+  withoutStaleHides,
+} from "../domain/plan-drag-state";
 import { londonClock } from "../domain/plan-call-end";
 import { formatChipDate, minutesToTime, planDateParts, timeToMinutes, weekdayName } from "../domain/plan-due";
 import { calendarTimeOffMark, workWindowForDay } from "../domain/reviewer-time-off";
@@ -82,6 +97,11 @@ export function PlanView({
   const [officePoint, setOfficePoint] = useState<{ lat: number; lon: number; postcode: string } | null>(null);
   const routeDragIdRef = useRef("");
   const fitGeneration = useRef(0);
+  const routeVersion = useRef(0);
+  const acknowledgedVersion = useRef(0);
+  const inflightStops = useRef<PlanStop[] | null>(null);
+  const inflightDate = useRef<string | null>(null);
+  const routeBusy = useRef(false);
   const routeQueue = useRef(createRouteSaveQueue((date, stops) => applyRouteAction({ date, stops })));
   const [routeOverlay, setRouteOverlay] = useState<{ date: string; stops: PlanStop[] } | null>(null);
   const baselineRoute = useRef<{
@@ -166,6 +186,7 @@ export function PlanView({
           extras: [],
           settings: { ...routeSettings(page.settings), startMinutes: reviewerWindow.startMinutes, returnBy: reviewerWindow.returnMinutes },
           people: [],
+          date: selectedDate,
         }).then((fitted) => {
           if (cancel) return;
           setPacked(fitted.packed);
@@ -183,8 +204,17 @@ export function PlanView({
   }, [selectedDate, stopKey, serverDay.stops, page.settings, reviewerWindow.startMinutes, reviewerWindow.returnMinutes]);
 
   useEffect(() => {
-    if (!baselineRoute.current) setRouteOverlay(null);
-  }, [serverDay.stops]);
+    if (!acceptServerRoute(routeVersion.current, acknowledgedVersion.current)) return;
+    setHiddenStops((current) => withoutStaleHides(current, selectedDate, serverDay.stops.map((stop) => stop.gtaId)));
+    if (inflightDate.current === selectedDate && inflightStops.current && routeOverlay?.date === selectedDate) {
+      const shown = inflightStops.current.map((stop) => `${stop.gtaId}:${stop.arriveMinutes}:${stop.leaveMinutes}`).join("|");
+      const server = serverDay.stops.map((stop) => `${stop.gtaId}:${stop.arriveMinutes}:${stop.leaveMinutes}`).join("|");
+      if (shown !== server) return;
+    }
+    inflightStops.current = null;
+    inflightDate.current = null;
+    setRouteOverlay(null);
+  }, [serverDay.stops, selectedDate, routeOverlay]);
 
   function go(nextDate: string, nextMonth = month) {
     if (nextMonth === month) {
@@ -222,14 +252,34 @@ export function PlanView({
     }
   }
 
+  function holdStops(date: string, stops: PlanStop[]) {
+    inflightDate.current = date;
+    inflightStops.current = stops;
+  }
+
+  function stopsNow(): PlanStop[] {
+    if (inflightStops.current && inflightDate.current === selectedDate) return inflightStops.current;
+    if (routeOverlay?.date === selectedDate) return routeOverlay.stops;
+    return serverDay.stops;
+  }
+
   function rememberRoute() {
-    if (baselineRoute.current) return;
-    baselineRoute.current = { overlay: routeOverlay, packed, home, packedFor, office: officePoint };
+    if (baselineRoute.current && routeVersion.current !== acknowledgedVersion.current) return;
+    baselineRoute.current = {
+      overlay: routeOverlay,
+      packed,
+      home,
+      packedFor,
+      office: officePoint,
+    };
   }
 
   function restoreRoute() {
     const back = baselineRoute.current;
     baselineRoute.current = null;
+    const stops = back?.overlay?.date === selectedDate ? back.overlay.stops : null;
+    inflightDate.current = stops ? selectedDate : null;
+    inflightStops.current = stops;
     setRouteOverlay(back?.overlay ?? null);
     setPacked(back?.packed ?? null);
     setHome(back?.home ?? null);
@@ -238,9 +288,12 @@ export function PlanView({
     setDriveEstimate(false);
   }
 
-  async function saveRoute(date: string, nextStops: PlanStop[], fitted: { packed: PackedDay; home: { travel: number; arrive: number } | null; office: { lat: number; lon: number; postcode: string } | null; estimated: boolean }): Promise<boolean> {
+  async function saveRoute(date: string, nextStops: PlanStop[], fitted: { packed: PackedDay; home: { travel: number; arrive: number } | null; office: { lat: number; lon: number; postcode: string } | null; estimated: boolean }, generation: number): Promise<{ saved: boolean; superseded: boolean }> {
+    const version = ++routeVersion.current;
     setMessageError(false);
-    setRouteOverlay({ date, stops: nextStops });
+    const shown = nextStops.map((stop) => ({ ...stop, saving: false }));
+    holdStops(date, shown);
+    setRouteOverlay({ date, stops: shown });
     setPacked(fitted.packed);
     setHome(fitted.home);
     setPackedFor(date);
@@ -248,27 +301,40 @@ export function PlanView({
     setDriveEstimate(fitted.estimated);
     const result = await routeQueue.current.push(
       date,
-      routeStopsOnly(nextStops).map((stop) => ({
+      routeStopsOnly(shown).map((stop) => ({
         gtaId: stop.gtaId,
         arrive: Math.round(stop.arriveMinutes ?? timeToMinutes(stop.arrive) ?? 0),
         leave: Math.round(stop.leaveMinutes ?? timeToMinutes(stop.leave) ?? 0),
       })),
     );
-    if (result.replaced) return false;
-    if (!result.ok) {
+    const decision = routeSaveDecision({
+      outcome: routeSaveOutcome(result),
+      startedGeneration: generation,
+      latestGeneration: fitGeneration.current,
+      startedVersion: version,
+      latestVersion: routeVersion.current,
+    });
+    if (decision === "superseded") return { saved: false, superseded: true };
+    if (decision === "restore") {
       restoreRoute();
+      acknowledgedVersion.current = version;
       setMessageError(true);
       setMessage(result.formError || "The route could not be saved. The change was taken back.");
-      return false;
+      return { saved: false, superseded: false };
     }
+    acknowledgedVersion.current = version;
     baselineRoute.current = null;
-    setRouteOverlay({ date, stops: nextStops.map((stop) => ({ ...stop, saving: false })) });
     if (fitted.estimated) setMessage("Estimated drive times. The road times could not be loaded in time.");
-    return true;
+    return { saved: true, superseded: false };
   }
 
   async function placePeople(extras: PlanPerson[]) {
     if (!page.canWrite) return;
+    if (busyRef.current) {
+      setMessageError(true);
+      setMessage("Please wait for the last change to finish.");
+      return;
+    }
     if (activeDay.accepted) {
       setMessageError(true);
       setMessage("This route is already accepted. Unlock it before changing the drive times.");
@@ -302,66 +368,74 @@ export function PlanView({
       return;
     }
     const generation = ++fitGeneration.current;
-    const existing = routeStopsOnly(activeDay.stops);
+    const existing = visiblePlannedStops(stopsNow(), hiddenStops, selectedDate);
     const already = new Set(existing.map((stop) => stop.gtaId));
     const additions = allowed.filter((person) => !already.has(person.gtaId));
+    setHiddenStops((current) => additions.reduce((hidden, person) => withoutHideKey(hidden, hideKey(selectedDate, person.gtaId)), current));
     rememberRoute();
+    holdStops(selectedDate, stopsForNextFit(existing, additions.map((person, index) => personAsStop(person, existing.length + index))));
     setMessageError(false);
     setMessage(null);
-    setRouteOverlay({
-      date: selectedDate,
-      stops: [
-        ...existing,
-        ...additions.map((person, index) => ({ ...personAsStop(person, existing.length + index), saving: true })),
-      ],
-    });
-    let fitted: Awaited<ReturnType<typeof fitStops>>;
+    routeBusy.current = true;
     try {
-      fitted = await fitStops({
-        officePostcode: page.settings.officePostcode,
-        existing,
-        extras: allowed,
-        settings: { ...routeSettings(page.settings), startMinutes: reviewerWindow.startMinutes, returnBy: reviewerWindow.returnMinutes },
-        people: page.people,
-      });
-    } catch {
-      if (generation !== fitGeneration.current) return;
-      restoreRoute();
-      setMessageError(true);
-      setMessage("The drive times could not be worked out. The learner was taken off the day.");
-      return;
-    }
-    if (generation !== fitGeneration.current) return;
-    if (!fitted.office) {
-      restoreRoute();
-      setMessageError(true);
-      setMessage(`Could not find the office postcode ${page.settings.officePostcode}.`);
-      return;
-    }
-    const reachable = allowed.filter((person) => !fitted.missing.includes(person.postcode));
-    const { placed, leftOut } = visitsThatFit(reachable, fitted.packed.stops.map((stop) => stop.id));
-    if (!placed.length && (fillDayRejected(placed.length, reachable.length, fitted.missing.length) || fitted.missing.length)) {
-      restoreRoute();
-      setMessageError(true);
-      const notes: string[] = [];
-      if (fitted.missing.length) notes.push(`Could not find: ${fitted.missing.join(", ")}.`);
-      if (leftOut.length) notes.push(`No space before ${backByLabel}.`);
-      setMessage(notes.join(" ") || `No space before ${backByLabel}.`);
-      return;
-    }
-    if (!fitted.packed.stops.length) {
-      restoreRoute();
-      return;
-    }
-    const nextStops = stopsFromPacked(fitted.packed.stops, existing, page.people);
-    const saved = await saveRoute(selectedDate, nextStops, fitted);
-    if (saved && (leftOut.length || fitted.missing.length)) {
-      const notes: string[] = [];
-      if (fitted.estimated) notes.push("Estimated drive times. The road times could not be loaded in time.");
-      if (fitted.missing.length) notes.push(`Could not find: ${fitted.missing.join(", ")}.`);
-      if (leftOut.length) notes.push(`No space before ${backByLabel} for ${leftOut.map((person) => person.name).join(", ")}.`);
-      setMessageError(false);
-      setMessage(notes.join(" "));
+      let fitted: Awaited<ReturnType<typeof fitStops>>;
+      try {
+        fitted = await fitStops({
+          officePostcode: page.settings.officePostcode,
+          existing,
+          extras: additions,
+          settings: { ...routeSettings(page.settings), startMinutes: reviewerWindow.startMinutes, returnBy: reviewerWindow.returnMinutes },
+          people: page.people,
+          date: selectedDate,
+        });
+      } catch {
+        if (!fitResultApplies(generation, fitGeneration.current)) return;
+        restoreRoute();
+        setMessageError(true);
+        setMessage("The drive times could not be worked out. The learner was taken off the day.");
+        return;
+      }
+      if (!fitResultApplies(generation, fitGeneration.current)) return;
+      if (!fitted.office) {
+        restoreRoute();
+        setMessageError(true);
+        setMessage(`Could not find the office postcode ${page.settings.officePostcode}.`);
+        return;
+      }
+      const reachable = additions.filter((person) => !fitted.missing.includes(person.postcode));
+      const { placed, leftOut } = visitsThatFit(reachable, fitted.packed.stops.map((stop) => stop.id));
+      if (!placed.length && (fillDayRejected(placed.length, reachable.length, fitted.missing.length) || fitted.missing.length)) {
+        restoreRoute();
+        setMessageError(true);
+        const notes: string[] = [];
+        if (fitted.missing.length) notes.push(`Could not find: ${fitted.missing.join(", ")}.`);
+        if (leftOut.length) notes.push(`No space before ${backByLabel}.`);
+        setMessage(notes.join(" ") || `No space before ${backByLabel}.`);
+        return;
+      }
+      if (!fitted.packed.stops.length) {
+        restoreRoute();
+        return;
+      }
+      const nextStops = stopsFromPacked(fitted.packed.stops, inflightStops.current ?? existing, page.people);
+      if (nextStops.some((stop) => stop.arriveMinutes == null || stop.leaveMinutes == null)) {
+        restoreRoute();
+        setMessageError(true);
+        setMessage("The drive times could not be worked out. The learner was taken off the day.");
+        return;
+      }
+      const saved = await saveRoute(selectedDate, nextStops, fitted, generation);
+      if (saved.superseded) return;
+      if (saved.saved && (leftOut.length || fitted.missing.length)) {
+        const notes: string[] = [];
+        if (fitted.estimated) notes.push("Estimated drive times. The road times could not be loaded in time.");
+        if (fitted.missing.length) notes.push(`Could not find: ${fitted.missing.join(", ")}.`);
+        if (leftOut.length) notes.push(`No space before ${backByLabel} for ${leftOut.map((person) => person.name).join(", ")}.`);
+        setMessageError(false);
+        setMessage(notes.join(" "));
+      }
+    } finally {
+      if (fitResultApplies(generation, fitGeneration.current)) routeBusy.current = false;
     }
   }
 
@@ -387,50 +461,82 @@ export function PlanView({
   async function dropPerson(gtaId: string) {
     const person = page.people.find((item) => item.gtaId === gtaId);
     if (!person) return;
-    if (activeDay.stops.some((stop) => stop.gtaId === gtaId)) {
-      setMessage(`${person.name} is already on this day.`);
+    if (busyRef.current) {
+      setMessageError(true);
+      setMessage("Please wait for the last change to finish.");
       return;
     }
+    const visible = visiblePlannedStops(stopsNow(), hiddenStops, selectedDate);
+    const blocked = alreadyOnDayMessage(person.name, visible, gtaId);
+    if (blocked) {
+      setMessage(blocked);
+      return;
+    }
+    setHiddenStops((current) => withoutHideKey(current, hideKey(selectedDate, gtaId)));
     await placePeople([person]);
   }
 
   async function takeOff(gtaId: string) {
-    if (busyRef.current) return;
+    if (busyRef.current || routeBusy.current) {
+      setMessage("Please wait for the last change to finish.");
+      return;
+    }
     busyRef.current = true;
-    const hide = `${selectedDate}:${gtaId}`;
+    const version = ++routeVersion.current;
+    const key = hideKey(selectedDate, gtaId);
+    const previous = stopsNow();
+    const remaining = previous.filter((stop) => stop.gtaId !== gtaId);
     setBusyKey(`${gtaId}:off`);
-    setHiddenStops((current) => (current.includes(hide) ? current : [...current, hide]));
-    const remaining = activeDay.stops.filter((stop) => stop.gtaId !== gtaId);
+    setHiddenStops((current) => withHideKey(current, key));
+    holdStops(selectedDate, remaining);
+    setRouteOverlay({ date: selectedDate, stops: remaining });
     let retimed: { gtaId: string; arrive: number; leave: number }[] = [];
     let handed = false;
+    const restoreRemoved = () => {
+      setHiddenStops((current) => withoutHideKey(current, key));
+      holdStops(selectedDate, previous);
+      setRouteOverlay({ date: selectedDate, stops: previous });
+    };
     try {
-    if (remaining.length) {
-      const fitted = await fitStops({
-        officePostcode: page.settings.officePostcode,
-        existing: remaining,
-        extras: [],
-        settings: { ...routeSettings(page.settings), startMinutes: reviewerWindow.startMinutes, returnBy: reviewerWindow.returnMinutes },
-        people: page.people,
-      });
-      const kept = new Map(remaining.map((stop) => [stop.gtaId, stop]));
-      const held = remaining.filter((stop) => stop.verified || stop.locked || stop.appointmentOn);
-      retimed = fitted.packed.stops.flatMap((stop) => {
-        const original = kept.get(stop.id);
-        if (!original || original.verified || original.locked || original.appointmentOn) return [];
-        const overlapsFixed = held.some((fixed) => {
-          const start = fixed.arriveMinutes ?? 0;
-          const end = fixed.leaveMinutes ?? 0;
-          return stop.arrive < end && stop.leave > start;
+      if (remaining.length) {
+        const fitted = await fitStops({
+          officePostcode: page.settings.officePostcode,
+          existing: remaining,
+          extras: [],
+          settings: { ...routeSettings(page.settings), startMinutes: reviewerWindow.startMinutes, returnBy: reviewerWindow.returnMinutes },
+          people: page.people,
+          date: selectedDate,
         });
-        if (overlapsFixed) return [];
-        return [{ gtaId: stop.id, arrive: stop.arrive, leave: stop.leave }];
-      });
-    }
+        if (!fitted.office) {
+          throw new Error("office");
+        }
+        const next = stopsFromPacked(fitted.packed.stops, remaining, page.people);
+        holdStops(selectedDate, next);
+        setRouteOverlay({ date: selectedDate, stops: next });
+        setPacked(fitted.packed);
+        setHome(fitted.home);
+        setPackedFor(selectedDate);
+        setOfficePoint(fitted.office);
+        const kept = new Map(remaining.map((stop) => [stop.gtaId, stop]));
+        retimed = next.flatMap((stop) => {
+          const original = kept.get(stop.gtaId);
+          if (!original || stopTimeIsHeld(original, selectedDate)) return [];
+          if (stop.arriveMinutes == null || stop.leaveMinutes == null) return [];
+          return [{ gtaId: stop.gtaId, arrive: stop.arriveMinutes, leave: stop.leaveMinutes }];
+        });
+      }
       handed = true;
       const result = await run(() => excludeStopAction({ date: selectedDate, gtaId, retimed }), `${gtaId}:off`, true);
-      if (!result.ok) setHiddenStops((current) => current.filter((id) => id !== hide));
+      if (result.ok) {
+        setHiddenStops((current) => withoutHideKey(current, key));
+        acknowledgedVersion.current = version;
+      } else {
+        restoreRemoved();
+        acknowledgedVersion.current = version;
+      }
     } catch {
-      setHiddenStops((current) => current.filter((id) => id !== hide));
+      restoreRemoved();
+      acknowledgedVersion.current = version;
       setMessage("The plan could not be saved.");
       if (!handed) {
         busyRef.current = false;
@@ -451,6 +557,7 @@ export function PlanView({
     const currentIds = ordered.map((stop) => stop.gtaId);
     const nextIds = moveRouteIds(currentIds, fromId, targetId);
     if (nextIds.join(",") === currentIds.join(",")) return;
+    const generation = ++fitGeneration.current;
     const byId = new Map(ordered.map((stop) => [stop.gtaId, stop]));
     const nextStops = nextIds
       .map((id) => byId.get(id))
@@ -462,6 +569,7 @@ export function PlanView({
       extras: [],
       settings: { ...routeSettings(page.settings), startMinutes: reviewerWindow.startMinutes, returnBy: reviewerWindow.returnMinutes },
       people: page.people,
+      date: selectedDate,
     });
     const timed = new Map(fitted.packed.stops.map((stop) => [stop.id, stop]));
     const stops = nextIds.flatMap((id) => {
@@ -501,8 +609,8 @@ export function PlanView({
         saving: true,
       }];
     });
-    const saved = await saveRoute(selectedDate, nextPlanStops, fitted);
-    if (!saved) return;
+    const saved = await saveRoute(selectedDate, nextPlanStops, fitted, generation);
+    if (!saved.saved) return;
     setMessageError(false);
     setMessage(
       dragged.verified
@@ -520,6 +628,7 @@ export function PlanView({
       extras: [],
       settings: { ...routeSettings(page.settings), startMinutes: reviewerWindow.startMinutes, returnBy: reviewerWindow.returnMinutes },
       people: page.people,
+      date: selectedDate,
     });
     setPacked(fitted.packed);
     setHome(fitted.home);
@@ -732,8 +841,35 @@ export function PlanView({
                   Unlock day
                 </button>
               ) : null}
-              {page.canWrite && activeDay.stops.length > 0 ? (
-                <DayActions workspace={workspace} page={page} day={activeDay} date={selectedDate} packed={route} onRun={run} onStatus={setMessage} />
+              {page.canWrite && planDayPrimaryAction({
+                dayCompleted: false,
+                accepted: activeDay.accepted,
+                plannedCount: visiblePlannedStops(activeDay.stops, hiddenStops, selectedDate).length,
+                completedReviewCount: activeDay.completedReviews?.length ?? 0,
+              }) === "complete-empty" ? (
+                <button
+                  type="button"
+                  className={styles.accept}
+                  disabled={!completeEmptyDayAllowed(selectedDate, page.today)}
+                  onClick={() =>
+                    void run(() => completeDayAction({ date: selectedDate, gtaIds: [] })).then((result) => {
+                      if (result.ok) setMessage("This day is completed.");
+                    })
+                  }
+                >
+                  Mark route completed
+                </button>
+              ) : null}
+              {page.canWrite && visiblePlannedStops(activeDay.stops, hiddenStops, selectedDate).length > 0 ? (
+                <DayActions
+                  workspace={workspace}
+                  page={page}
+                  day={{ ...activeDay, stops: visiblePlannedStops(activeDay.stops, hiddenStops, selectedDate) }}
+                  date={selectedDate}
+                  packed={route}
+                  onRun={run}
+                  onStatus={setMessage}
+                />
               ) : null}
             </div>
           )}
@@ -757,7 +893,12 @@ export function PlanView({
             hiddenStops={hiddenStops}
             closedDays={closedDays}
             dayNote={reviewerWindow.message}
-            onBooked={(gtaId) => setHiddenStops((current) => (current.includes(`${selectedDate}:${gtaId}`) ? current : [...current, `${selectedDate}:${gtaId}`]))}
+            onBooked={(gtaId) => {
+              const next = stopsNow().filter((stop) => stop.gtaId !== gtaId);
+              holdStops(selectedDate, next);
+              setRouteOverlay({ date: selectedDate, stops: next });
+              setHiddenStops((current) => withoutHideKey(current, hideKey(selectedDate, gtaId)));
+            }}
             onNote={(gtaId) => {
               const person = page.people.find((item) => item.gtaId === gtaId);
               if (person) setNotePerson(person);

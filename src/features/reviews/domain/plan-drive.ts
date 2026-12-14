@@ -41,14 +41,22 @@ type DriveStop = DrivePerson & {
   appointmentOn?: string | null;
 };
 
-/** Locked, verified and booked stops keep the time they already have. */
-export function stopTimeIsHeld(stop: {
-  verified: boolean;
-  locked: boolean;
-  booked?: boolean;
-  appointmentOn?: string | null;
-}): boolean {
-  return stop.verified || stop.locked || Boolean(stop.booked) || Boolean(stop.appointmentOn);
+/**
+ * Locked, verified, accepted and booked stops keep their time.
+ * An appointment pins the slot only on the day it is booked for.
+ */
+export function stopTimeIsHeld(
+  stop: {
+    verified: boolean;
+    locked: boolean;
+    booked?: boolean;
+    accepted?: boolean;
+    appointmentOn?: string | null;
+  },
+  date: string,
+): boolean {
+  if (stop.verified || stop.locked || stop.accepted || stop.booked) return true;
+  return stop.appointmentOn === date;
 }
 
 export function routeSettings(settings: DriveSettings): RouteSettings {
@@ -76,6 +84,8 @@ export async function fitStops(input: {
   extras: DrivePerson[];
   settings: RouteSettings;
   people: DrivePerson[];
+  /** The plan day. An appointment on a different day does not freeze this day's times. */
+  date: string;
 }): Promise<{ packed: PackedDay; missing: string[]; office: (GeoPoint & { postcode: string }) | null; home: { travel: number; arrive: number } | null; estimated: boolean }> {
   const postcodes = [input.officePostcode, ...input.existing.map((stop) => stop.postcode), ...input.extras.map((person) => person.postcode)];
   const geo = await geocodePostcodes(postcodes);
@@ -120,7 +130,7 @@ export async function fitStops(input: {
     const stop = input.existing.find((item) => item.gtaId === learner.id);
     const arrive = stop?.arriveMinutes ?? timeToMinutes(stop?.arrive || "") ?? settings.startMinutes;
     const leave = stop?.leaveMinutes ?? timeToMinutes(stop?.leave || "") ?? arrive + settings.stayMinutes;
-    if (stop && stopTimeIsHeld(stop) && stop.arrive && stop.leave) {
+    if (stop && stopTimeIsHeld(stop, input.date) && stop.arrive && stop.leave) {
       frozen[learner.id] = { arrive, leave };
     }
     return {
