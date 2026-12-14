@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { FeatureStubScreen } from "@/features/apprentice-lifecycle";
 import {
   ApprenticeAttendanceScreen,
@@ -42,7 +42,7 @@ import {
 } from "@/features/administration";
 import { AddApprenticeScreen } from "@/features/administration/screens/AddApprenticeScreen";
 import { ApprenticeLearnerScreen } from "@/features/administration/screens/ApprenticeLearnerScreen";
-import { apprenticeLearnerGtaId } from "@/features/administration/domain/apprentice-tutor";
+import { apprenticeLearnerGtaId, legacyApprenticeLocation } from "@/features/administration/domain/apprentice-tutor";
 import { EmployersScreen } from "@/features/administration/screens/EmployersScreen";
 import { SearchScreen } from "@/features/search/screens/SearchScreen";
 import { AnalyticsScreen } from "@/features/reviews/screens/AnalyticsScreen";
@@ -137,10 +137,8 @@ function renderOnboarding(
       />
     );
   }
-  if (segment === "onboarding/apprentices") {
-    redirect(`/${workspace}/onboarding/apprentice`);
-  }
-  if (segment === "onboarding/apprentice") return <AddApprenticeScreen />;
+  const movedApprentice = legacyApprenticeLocation(workspace, segment, search);
+  if (movedApprentice) permanentRedirect(movedApprentice);
   if (segment === "onboarding/employer") return <EmployersScreen openId={searchValue(search?.open)} />;
   if (segment === "onboarding/directory" || segment === "onboarding/directory/apprentices") {
     return <OnboardingDirectory initialView="apprentices" />;
@@ -334,6 +332,9 @@ export async function renderWorkspacePage(
   const pathname = `/${workspace}/${segment}`;
   assertRouteAccess(session, pathname);
 
+  const movedApprentice = legacyApprenticeLocation(workspace, segment, search);
+  if (movedApprentice) permanentRedirect(movedApprentice);
+
   if (segment === "account") {
     return <AccountScreen tab={searchValue(search?.tab)} />;
   }
@@ -472,6 +473,7 @@ export async function renderWorkspacePage(
   }
 
   if (workspace === "administration" || workspace === "management") {
+    if (segment === "apprentices/new") return <AddApprenticeScreen />;
     const learnerGtaId = apprenticeLearnerGtaId(segment);
     if (learnerGtaId) {
       return (

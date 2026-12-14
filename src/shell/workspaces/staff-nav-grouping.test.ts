@@ -68,13 +68,7 @@ describe("sidebar grouping", () => {
         `/${workspace}/onboarding/reports`,
       ]);
       const top = sections.find((section) => !section.title);
-      expect(top?.items.map((item) => item.label)).toContain("Add apprentice");
-      expect(top?.items.find((item) => item.label === "Add apprentice")?.href).toBe(
-        `/${workspace}/onboarding/apprentice`,
-      );
-      expect(top?.items.find((item) => item.label === "Add apprentice")?.permission).toBe(
-        PERMISSIONS.ADMIN_RECORDS_MANAGE,
-      );
+      expect(top?.items.map((item) => item.label)).not.toContain("Add apprentice");
       expect(marketing?.items.map((item) => item.label)).toEqual([
         "Overview",
         "Open days",
@@ -115,22 +109,27 @@ describe("sidebar grouping", () => {
       const apprenticeship = sections.find((section) => section.title === "Apprenticeship Management");
       const expected =
         workspace === "administration"
-          ? ["Apprenticeships", "Cohorts", "Teaching Groups", "Apprentice Enrolments"]
+          ? ["Apprenticeships", "Cohorts", "Teaching Groups", "Apprentice Enrolments", "Add apprentice"]
           : [
               "Apprenticeships",
               "Cohorts",
               "Teaching Groups",
               "Apprentice Enrolments",
+              "Add apprentice",
               "Programme Builder",
               "Course Builder",
               "Apprentice funding (RPL / KSB)",
               "Apprentice TNP1",
             ];
       expect(apprenticeship?.items.map((item) => item.label)).toEqual(expected);
+      expect(apprenticeship?.items.find((item) => item.label === "Add apprentice")?.href).toBe(
+        `/${workspace}/apprentices/new`,
+      );
       expect(apprenticeship?.items.map((item) => item.permission)).toEqual(
         workspace === "administration"
-          ? Array(4).fill(PERMISSIONS.ADMIN_RECORDS_MANAGE)
+          ? Array(5).fill(PERMISSIONS.ADMIN_RECORDS_MANAGE)
           : [
+              PERMISSIONS.ADMIN_RECORDS_MANAGE,
               PERMISSIONS.ADMIN_RECORDS_MANAGE,
               PERMISSIONS.ADMIN_RECORDS_MANAGE,
               PERMISSIONS.ADMIN_RECORDS_MANAGE,
@@ -184,7 +183,7 @@ describe("sidebar grouping", () => {
     );
     expect(
       recordsOnly.find((section) => section.title === "Apprenticeship Management")?.items.map((item) => item.label),
-    ).toEqual(["Apprenticeships", "Cohorts", "Teaching Groups", "Apprentice Enrolments"]);
+    ).toEqual(["Apprenticeships", "Cohorts", "Teaching Groups", "Apprentice Enrolments", "Add apprentice"]);
     const setupOnly = resolveNavigation(
       session("management", [PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW, PERMISSIONS.MANAGEMENT_PROGRAMME_SETUP]),
     );

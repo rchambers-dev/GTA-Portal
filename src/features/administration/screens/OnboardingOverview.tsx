@@ -29,7 +29,7 @@ export function OnboardingOverview({
       description="Example preview of the recruitment overview. Saving is disabled."
       actions={
         <div className={styles.toolbarActions}>
-          <Link className={styles.primaryBtn} href={`${base}/apprentice`}>
+          <Link className={styles.primaryBtn} href={`/${workspace}/apprentices/new`}>
             Add apprentice
           </Link>
           <Link className={styles.secondaryBtn} href={`${base}/employer`}>

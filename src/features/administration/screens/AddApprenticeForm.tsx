@@ -115,7 +115,7 @@ export function AddApprenticeForm({
 
   return (
     <ApprenticePageShell
-      eyebrow="Onboarding"
+      eyebrow="Apprenticeship Management"
       title="Add apprentice"
       description="First name and last name are required. The database assigns the GTA ID when the apprentice is saved."
     >

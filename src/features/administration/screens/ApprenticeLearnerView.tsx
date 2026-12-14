@@ -20,6 +20,7 @@ import type { LearnerReviews } from "@/features/reviews/domain/cycle-view";
 import { employmentSiteLabel, type CurrentApprenticeEmployment } from "../domain/employer-record";
 import {
   LEARNER_SECTIONS,
+  addApprenticePath,
   apprenticeLearnerPath,
   displayRequestedId,
   formatTutorDate,
@@ -54,12 +55,12 @@ export function ApprenticeLearnerView({
   const searchParams = useSearchParams();
   const section = learnerSectionFromQuery(searchParams.get("tab"));
   const basePath = pathname.split("?")[0] || apprenticeLearnerPath(workspace, page.requestedId);
-  const listHref = workspace === "staff" ? "/staff/search" : `/${workspace}/onboarding/apprentice`;
+  const listHref = workspace === "staff" ? "/staff/search" : addApprenticePath(workspace);
   const apprentice = page.apprentice;
 
   return (
     <ApprenticePageShell
-      eyebrow="Onboarding"
+      eyebrow="Apprentice"
       title={apprentice?.name ?? "Apprentice"}
       description={
         apprentice

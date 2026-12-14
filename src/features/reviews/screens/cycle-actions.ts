@@ -39,9 +39,9 @@ export async function signSafeguardingAction(input: { gtaIds: string[] }) {
 
 function refreshLearnerReviews(gtaId: string) {
   const id = encodeURIComponent(gtaId);
-  revalidatePath(`/administration/onboarding/apprentice/${id}`);
-  revalidatePath(`/management/onboarding/apprentice/${id}`);
-  revalidatePath(`/staff/onboarding/apprentice/${id}`);
+  revalidatePath(`/administration/apprentices/${id}`);
+  revalidatePath(`/management/apprentices/${id}`);
+  revalidatePath(`/staff/apprentices/${id}`);
   revalidatePath("/administration/reviews/cycle");
   revalidatePath("/management/reviews/cycle");
   revalidatePath("/administration/reviews/plan");

@@ -94,6 +94,7 @@ const expected: Record<string, NavGlyph> = {
   "/administration/enrolments": "clipboard",
   "/administration/marketing": "megaphone",
   "/administration/onboarding": "door",
+  "/administration/apprentices/new": "person-plus",
   "/administration/onboarding/apprentice": "person-plus",
   "/administration/onboarding/candidates": "people",
   "/administration/reviews/plan": "calendar",
@@ -149,7 +150,7 @@ describe("navigation icon meanings", () => {
       "/reviews?from=tutor",
     ].map(markup);
     expect(new Set(reviewIcons).size).toBe(reviewIcons.length);
-    expect(markup("/category/onboarding")).toBe(markup("/administration/onboarding/apprentice"));
+    expect(markup("/category/onboarding")).toBe(markup("/administration/apprentices/new"));
     expect(markup("/category/onboarding")).not.toBe(markup("/administration/onboarding/employer"));
 
     const categories = [

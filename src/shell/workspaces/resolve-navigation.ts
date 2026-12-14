@@ -58,12 +58,14 @@ function apprenticeshipManagementSection(workspace: "administration" | "manageme
           { href: "/administration/cohorts", label: "Cohorts", permission: records },
           { href: "/administration/teaching-groups", label: "Teaching Groups", permission: records },
           { href: "/administration/enrolments", label: "Apprentice Enrolments", permission: records },
+          { href: "/administration/apprentices/new", label: "Add apprentice", permission: records },
         ]
       : [
           { href: "/management/programmes-records", label: "Apprenticeships", permission: records },
           { href: "/management/cohorts", label: "Cohorts", permission: records },
           { href: "/management/teaching-groups", label: "Teaching Groups", permission: records },
           { href: "/management/enrolments", label: "Apprentice Enrolments", permission: records },
+          { href: "/management/apprentices/new", label: "Add apprentice", permission: records },
           { href: "/management/programme-builder", label: "Programme Builder", permission: setup },
           { href: "/management/course-builder", label: "Course Builder", permission: setup },
           { href: "/management/apprentice-funding", label: "Apprentice funding (RPL / KSB)", permission: setup },
@@ -213,7 +215,6 @@ export function resolveNavigation(session: EffectiveSession): NavSection[] {
         items: [
           { href: "/management/dashboard", label: "Management Dashboard", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
           { href: "/management/search", label: "Search", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
-          { href: "/management/onboarding/apprentice", label: "Add apprentice", permission: PERMISSIONS.ADMIN_RECORDS_MANAGE },
           { href: "/management/apprentice-brag", label: "Apprentice progression BRAG", permission: PERMISSIONS.MANAGEMENT_PROGRAMME_SETUP },
           { href: "/management/shared-drive", label: "Shared Drive", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
           { href: "/management/messages", label: "Messages", permission: PERMISSIONS.MESSAGES_VIEW },
@@ -236,7 +237,6 @@ export function resolveNavigation(session: EffectiveSession): NavSection[] {
         items: [
           { href: "/administration/dashboard", label: "Administration Dashboard", permission: PERMISSIONS.ADMIN_WORKSPACE_VIEW },
           { href: "/administration/search", label: "Search", permission: PERMISSIONS.ADMIN_WORKSPACE_VIEW },
-          { href: "/administration/onboarding/apprentice", label: "Add apprentice", permission: PERMISSIONS.ADMIN_RECORDS_MANAGE },
           { href: "/administration/accounts", label: "Apprentice Account Setup", permission: PERMISSIONS.ADMIN_USERS_MANAGE },
           { href: "/administration/shared-drive", label: "Shared Drive", permission: PERMISSIONS.ADMIN_RECORDS_MANAGE },
           { href: "/administration/messages", label: "Messages", permission: PERMISSIONS.MESSAGES_VIEW },

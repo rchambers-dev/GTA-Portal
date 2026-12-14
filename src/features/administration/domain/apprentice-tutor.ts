@@ -112,8 +112,13 @@ export type AssignTutorResult =
   | { ok: false; formError: string };
 
 export function apprenticeLearnerGtaId(segment: string): string | null {
-  const match = /^onboarding\/apprentice\/([^/]+)$/.exec(segment);
-  return match?.[1] ?? null;
+  const match = /^apprentices\/([^/]+)$/.exec(segment);
+  if (!match || match[1] === "new") return null;
+  return match[1];
+}
+
+export function addApprenticePath(workspace: "administration" | "management" | "staff"): string {
+  return `/${workspace}/apprentices/new`;
 }
 
 export function apprenticeListWorkspace(
@@ -128,7 +133,45 @@ export function apprenticeLearnerPath(
   workspace: "administration" | "management" | "staff",
   gtaId: string,
 ): string {
-  return `/${workspace}/onboarding/apprentice/${encodeURIComponent(gtaId)}`;
+  return `/${workspace}/apprentices/${encodeURIComponent(gtaId)}`;
+}
+
+function appendRouteSearch(
+  path: string,
+  search?: Record<string, string | string[] | undefined>,
+): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(search ?? {})) {
+    if (typeof value === "string") params.append(key, value);
+    else if (Array.isArray(value)) {
+      for (const item of value) params.append(key, item);
+    }
+  }
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
+}
+
+/**
+ * Old Onboarding URLs for an enrolled apprentice or Add apprentice.
+ * The query string, including the record tab, is kept.
+ */
+export function legacyApprenticeLocation(
+  workspace: string,
+  segment: string,
+  search?: Record<string, string | string[] | undefined>,
+): string | null {
+  if (segment === "onboarding/apprentice" || segment === "onboarding/apprentices") {
+    return appendRouteSearch(`/${workspace}/apprentices/new`, search);
+  }
+  const match = /^onboarding\/apprentice\/([^/]+)$/.exec(segment);
+  if (!match) return null;
+  let id = match[1];
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    id = match[1];
+  }
+  return appendRouteSearch(`/${workspace}/apprentices/${encodeURIComponent(id)}`, search);
 }
 
 export function learnerSectionFromQuery(

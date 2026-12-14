@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { apprenticeLearnerPath } from "@/features/administration/domain/apprentice-tutor";
 import type { EmailAttemptRow } from "../domain/repository";
 import type { EmailMode, EmailPlan, EmailRunSummary } from "../domain/email";
 import { CollapsibleSection } from "./CollapsibleSection";
@@ -288,7 +289,7 @@ export function EmailAttempts({
                 <td>
                   {attempt.status === "failed" || attempt.status === "bounced" ? (
                     <div className={styles.actions}>
-                      <a className={styles.secondary} href={`/${workspace}/onboarding/apprentice/${encodeURIComponent(attempt.apprenticeId)}`}>Fix email</a>
+                      <a className={styles.secondary} href={apprenticeLearnerPath(workspace, attempt.apprenticeId)}>Fix email</a>
                       <button
                         type="button"
                         className={styles.secondary}

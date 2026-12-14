@@ -43,15 +43,25 @@ export function activeHref(pathname: string, items: { href: string }[]): string 
   return best;
 }
 
+/** A record at /{workspace}/apprentices/{id} belongs with Add apprentice, without making that link current. */
+function apprenticeRecordOwnedBy(itemPathname: string, pathname: string): boolean {
+  if (!itemPathname.endsWith("/apprentices/new")) return false;
+  const root = itemPathname.slice(0, -"/new".length);
+  return pathname === root || pathname.startsWith(`${root}/`);
+}
+
 export function groupForPath(sections: NavSection[], pathname: string): string | null {
   let best: { title: string; length: number } | null = null;
   for (const section of sections) {
     if (!isFocusGroup(section) || !section.title) continue;
     for (const item of section.items) {
       const path = itemPath(item.href);
-      if (!pathWithin(pathname, path)) continue;
-      if (!best || path.length > best.length) {
-        best = { title: section.title, length: path.length };
+      const direct = pathWithin(pathname, path);
+      const record = !direct && apprenticeRecordOwnedBy(path, pathname);
+      if (!direct && !record) continue;
+      const length = direct ? path.length : path.length - "/new".length;
+      if (!best || length > best.length) {
+        best = { title: section.title, length };
       }
     }
   }

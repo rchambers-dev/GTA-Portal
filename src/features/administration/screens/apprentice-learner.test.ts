@@ -23,7 +23,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => undefined }),
-  usePathname: () => "/administration/onboarding/apprentice/GTA-000002",
+  usePathname: () => "/administration/apprentices/GTA-000002",
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
 
@@ -266,9 +266,10 @@ describe("learner page", () => {
     expect(html).toContain('data-learner-section="overview"');
     expect(html).not.toContain("<dt>Programme</dt>");
     expect(html).not.toContain("data-learner-programme-name");
-    expect(html).toContain('href="/administration/onboarding/apprentice/GTA-000002?tab=programme"');
-    expect(html).toContain('href="/administration/onboarding/apprentice/GTA-000002?tab=tutor"');
-    expect(html).toContain('href="/administration/onboarding/apprentice"');
+    expect(html).toContain('href="/administration/apprentices/GTA-000002?tab=programme"');
+    expect(html).toContain('href="/administration/apprentices/GTA-000002?tab=tutor"');
+    expect(html).toContain('href="/administration/apprentices/new"');
+    expect(html).toContain(">Apprentice</p>");
     expect(html).toContain("No current employer");
     expect(html).toContain('data-learner-phone="+447700900123"');
     expect(html).toContain('data-learner-phone-form="GTA-000002"');
@@ -496,7 +497,7 @@ describe("learner page", () => {
         },
       }),
     );
-    expect(html).toContain('href="/administration/onboarding/apprentice/GTA-000002?tab=employer"');
+    expect(html).toContain('href="/administration/apprentices/GTA-000002?tab=employer"');
     expect(html).toContain("BCA · DN2 4SF, Barnby Dun with Kirk Sandall · Jane Ann Smith");
   });
 

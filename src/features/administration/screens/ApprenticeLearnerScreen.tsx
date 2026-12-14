@@ -10,7 +10,7 @@ import { loadLearnerReviews } from "@/features/reviews/domain/cycle-repository";
 import { ApprenticeLearnerView } from "./ApprenticeLearnerView";
 
 /**
- * Onboarding → one apprentice.
+ * Apprenticeship Management → one apprentice.
  * Loads and saves through the signed-in Supabase session so RLS applies.
  */
 export async function ApprenticeLearnerScreen({

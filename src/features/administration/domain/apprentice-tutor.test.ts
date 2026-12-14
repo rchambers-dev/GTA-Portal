@@ -7,6 +7,7 @@ import {
   APPRENTICESHIP_TUTOR_RESPONSIBILITY,
   apprenticeLearnerGtaId,
   apprenticeLearnerPath,
+  legacyApprenticeLocation,
   apprenticeListWorkspace,
   canAssignApprenticeTutor,
   eligibleTutorOptions,
@@ -104,34 +105,43 @@ describe("apprentice tutor rule", () => {
   });
 
   it("routes a learner id without taking over the add apprentice page", () => {
-    expect(apprenticeLearnerGtaId("onboarding/apprentice")).toBeNull();
-    expect(apprenticeLearnerGtaId("onboarding/apprentice/GTA-000002")).toBe("GTA-000002");
-    expect(apprenticeLearnerGtaId("onboarding/apprentice/GTA-000002/tutor")).toBeNull();
-    expect(apprenticeListWorkspace("/management/onboarding/apprentice")).toBe(
-      "management",
-    );
+    expect(apprenticeLearnerGtaId("apprentices/new")).toBeNull();
+    expect(apprenticeLearnerGtaId("apprentices/GTA-000002")).toBe("GTA-000002");
+    expect(apprenticeLearnerGtaId("apprentices/GTA-000002/tutor")).toBeNull();
+    expect(apprenticeLearnerGtaId("onboarding/apprentice/GTA-000002")).toBeNull();
+    expect(apprenticeListWorkspace("/management/apprentices/new")).toBe("management");
     expect(apprenticeLearnerPath("management", "GTA-000002")).toBe(
-      "/management/onboarding/apprentice/GTA-000002",
+      "/management/apprentices/GTA-000002",
     );
+    expect(legacyApprenticeLocation("administration", "onboarding/apprentice", { example: "1" })).toBe(
+      "/administration/apprentices/new?example=1",
+    );
+    expect(legacyApprenticeLocation("management", "onboarding/apprentices")).toBe(
+      "/management/apprentices/new",
+    );
+    expect(
+      legacyApprenticeLocation("staff", "onboarding/apprentice/GTA-000002", { tab: "reviews" }),
+    ).toBe("/staff/apprentices/GTA-000002?tab=reviews");
+    expect(legacyApprenticeLocation("administration", "onboarding/candidates")).toBeNull();
     expect(learnerSectionFromQuery(null)).toBe("overview");
     expect(learnerSectionFromQuery("tutor")).toBe("tutor");
     expect(learnerSectionFromQuery("programme")).toBe("programme");
     expect(learnerSectionFromQuery("employer")).toBe("employer");
     expect(learnerSectionFromQuery("attendance")).toBe("overview");
-    expect(learnerSectionHref("/administration/onboarding/apprentice/GTA-000002", "overview")).toBe(
-      "/administration/onboarding/apprentice/GTA-000002",
+    expect(learnerSectionHref("/administration/apprentices/GTA-000002", "overview")).toBe(
+      "/administration/apprentices/GTA-000002",
     );
-    expect(learnerSectionHref("/administration/onboarding/apprentice/GTA-000002", "employer")).toBe(
-      "/administration/onboarding/apprentice/GTA-000002?tab=employer",
+    expect(learnerSectionHref("/administration/apprentices/GTA-000002", "employer")).toBe(
+      "/administration/apprentices/GTA-000002?tab=employer",
     );
-    expect(learnerSectionHref("/administration/onboarding/apprentice/GTA-000002", "programme")).toBe(
-      "/administration/onboarding/apprentice/GTA-000002?tab=programme",
+    expect(learnerSectionHref("/administration/apprentices/GTA-000002", "programme")).toBe(
+      "/administration/apprentices/GTA-000002?tab=programme",
     );
-    expect(learnerSectionHref("/administration/onboarding/apprentice/GTA-000002", "tutor")).toBe(
-      "/administration/onboarding/apprentice/GTA-000002?tab=tutor",
+    expect(learnerSectionHref("/administration/apprentices/GTA-000002", "tutor")).toBe(
+      "/administration/apprentices/GTA-000002?tab=tutor",
     );
-    expect(learnerSectionHref("/administration/onboarding/apprentice/GTA-000002", "reviews")).toBe(
-      "/administration/onboarding/apprentice/GTA-000002?tab=reviews",
+    expect(learnerSectionHref("/administration/apprentices/GTA-000002", "reviews")).toBe(
+      "/administration/apprentices/GTA-000002?tab=reviews",
     );
     expect(learnerSectionFromQuery("reviews")).toBe("reviews");
   });
@@ -490,7 +500,7 @@ describe("apprentice tutor rule", () => {
       "utf8",
     );
     expect(route).toContain(
-      'if (segment === "onboarding/apprentice") return <AddApprenticeScreen />;',
+      'if (segment === "apprentices/new") return <AddApprenticeScreen />;',
     );
     expect(route).toContain("apprenticeLearnerGtaId");
     expect(route).toContain("<ApprenticeLearnerScreen");

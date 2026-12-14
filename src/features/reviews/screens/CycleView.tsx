@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { apprenticeLearnerPath } from "@/features/administration/domain/apprentice-tutor";
 import { CYCLE_STEPS } from "../domain/cycle";
 import { peersFor, type CycleLearner, type CyclePage } from "../domain/cycle-view";
 import { releaseReviewToTutorAction, signSafeguardingAction } from "./cycle-actions";
@@ -147,7 +148,7 @@ export function CycleView({
                   <button
                     type="button"
                     className={styles.reviewBtn}
-                    onClick={() => router.push(`/${workspace}/onboarding/apprentice/${learner.gtaId}?tab=reviews`)}
+                    onClick={() => router.push(`${apprenticeLearnerPath(workspace, learner.gtaId)}?tab=reviews`)}
                   >
                     {learner.reviewCountLabel}
                   </button>
