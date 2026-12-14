@@ -25,6 +25,9 @@ function plainPlanError(message: string): string {
   if (message.includes("review_bookings_no_appointment_for_phone")) {
     return "The phone review was not saved. A phone booking is still not allowed to keep a date and time.";
   }
+  if (message.includes("Pick at least one learner")) {
+    return "Pick at least one learner.";
+  }
   if (message.includes("release day")) return message.replace(/^.*exception\s*/i, "");
   return message;
 }
