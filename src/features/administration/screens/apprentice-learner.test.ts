@@ -235,6 +235,7 @@ function render(
       workspace: "administration",
       canAssign,
       canManageProgramme: canManage,
+      canEditEmployers: canManage,
       page: value,
       programme: options.programme === undefined ? programmePage() : options.programme,
       exits: options.exits ?? {

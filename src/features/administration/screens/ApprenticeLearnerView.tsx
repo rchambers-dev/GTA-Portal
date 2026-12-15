@@ -36,6 +36,7 @@ export function ApprenticeLearnerView({
   workspace,
   canAssign,
   canManageProgramme,
+  canEditEmployers,
   page,
   programme,
   exits,
@@ -45,6 +46,7 @@ export function ApprenticeLearnerView({
   workspace: "administration" | "management" | "staff";
   canAssign: boolean;
   canManageProgramme: boolean;
+  canEditEmployers: boolean;
   page: ApprenticeLearnerPage;
   programme: ApprenticeProgrammePage | null;
   exits: LearnerExitPage;
@@ -110,6 +112,7 @@ export function ApprenticeLearnerView({
             ) : section === "employer" ? (
               <LearnerEmployerPanel
                 canManage={canManageProgramme}
+                canEditEmployers={canEditEmployers}
                 gtaId={apprentice.gtaId}
                 placements={placements}
               />
