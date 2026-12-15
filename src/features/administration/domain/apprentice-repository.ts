@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from "@/adapters/supabase/client";
 import { excludeTestApprentices, isMissingTestColumn } from "./test-apprentice";
 import {
   APPRENTICE_COLUMNS,
+  apprenticeNamesMatch,
   explainApprenticeWriteError,
   isApprenticeStatus,
   isAssignedGtaId,
@@ -11,6 +12,7 @@ import {
   toApprenticeInsert,
   type AddApprenticeResult,
   type ApprenticeListItem,
+  type ApprenticeNameMatch,
   type ApprenticeProgrammeOption,
   type ApprenticeRow,
   type ValidatedApprentice,
@@ -83,6 +85,78 @@ export async function loadAddApprenticePage(): Promise<AddApprenticePageData> {
     programmes,
     apprentices,
     loadError: problems.length > 0 ? problems.join(" ") : null,
+  };
+}
+
+const NAME_CHECK_ERROR =
+  "Apprentices could not be checked for the same name. Nothing was saved.";
+
+/**
+ * Finds apprentices with the same first and last name.
+ * Comparison ignores case and extra spaces. Names are not unique, so this
+ * only reports matches. It does not insert or update anything.
+ * Test apprentices stay out of the warning, matching the lists.
+ */
+export async function findApprenticesWithSameName(
+  supabase: SupabaseClient,
+  firstName: string,
+  lastName: string,
+): Promise<{ ok: true; matches: ApprenticeNameMatch[] } | { ok: false; formError: string }> {
+  const [apprenticesResult, programmesResult] = await Promise.all([
+    loadApprenticeRows(supabase),
+    supabase.from("programmes").select("id, name, standard_code").order("name", { ascending: true }),
+  ]);
+
+  if (apprenticesResult.error) {
+    return { ok: false, formError: clientError(NAME_CHECK_ERROR, apprenticesResult.error) };
+  }
+
+  const programmes: ApprenticeProgrammeOption[] = [];
+  if (!programmesResult.error) {
+    for (const row of (programmesResult.data ?? []) as ProgrammeRow[]) {
+      if (!row.id || !row.name?.trim()) continue;
+      programmes.push({
+        id: row.id,
+        name: row.name.trim(),
+        standardCode: row.standard_code?.trim() ?? "",
+      });
+    }
+  }
+
+  const matches = excludeTestApprentices(
+    (apprenticesResult.data ?? []) as (ApprenticeRow & { is_test?: boolean | null })[],
+  )
+    .filter((row) =>
+      apprenticeNamesMatch(
+        { firstName, lastName },
+        { firstName: row.first_name, lastName: row.last_name },
+      ),
+    )
+    .map((row) => toNameMatch(row, programmes))
+    .sort(
+      (a, b) => a.createdAt.localeCompare(b.createdAt) || a.gtaId.localeCompare(b.gtaId),
+    );
+
+  return { ok: true, matches };
+}
+
+function toNameMatch(
+  row: ApprenticeRow,
+  programmes: readonly ApprenticeProgrammeOption[],
+): ApprenticeNameMatch {
+  const programme = row.programme_id
+    ? programmes.find((item) => item.id === row.programme_id)
+    : undefined;
+  return {
+    gtaId: row.gta_id,
+    firstName: row.first_name,
+    middleNames: row.middle_names,
+    lastName: row.last_name,
+    programmeName: row.programme_id
+      ? programme?.name || "Programme unavailable"
+      : null,
+    status: row.status,
+    createdAt: row.created_at,
   };
 }
 

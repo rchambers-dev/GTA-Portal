@@ -97,4 +97,70 @@ describe("Add apprentice page", () => {
     expect(html).not.toContain('type="submit"');
     expect(html).toContain("No apprentices yet.");
   });
+
+  it("shows each existing apprentice with the same name and does not offer a plain save", () => {
+    const html = renderToStaticMarkup(
+      createElement(AddApprenticeForm, {
+        canAdd: true,
+        programmes: [
+          {
+            id: "11111111-1111-4111-8111-111111111111",
+            name: "Heavy Vehicle Technician Level 3",
+            standardCode: "ST0001",
+          },
+        ],
+        apprentices: [],
+        loadError: null,
+        initialEntry: {
+          firstName: "Dawid",
+          lastName: "Kalinowski",
+          programmeId: "11111111-1111-4111-8111-111111111111",
+        },
+        initialNameClash: [
+          {
+            gtaId: "GTA-000183",
+            firstName: "Dawid",
+            middleNames: null,
+            lastName: "Kalinowski",
+            programmeName: "Heavy Vehicle Technician Level 3",
+            status: "in_learning",
+            createdAt: "2026-12-14T12:00:00.000Z",
+          },
+          {
+            gtaId: "GTA-000187",
+            firstName: "Dawid",
+            middleNames: "James",
+            lastName: "Kalinowski",
+            programmeName: null,
+            status: "break_in_learning",
+            createdAt: "2026-12-15T10:27:00.000Z",
+          },
+        ],
+      }),
+    );
+
+    expect(html).toContain('data-name-clash="warning"');
+    expect(html).toContain("This name is already on the Portal");
+    expect(html).toContain(
+      "An apprentice called Dawid Kalinowski already exists. Check this is not the same person before adding another record.",
+    );
+    expect(html).toContain("Dawid Kalinowski · GTA-000183");
+    expect(html).toContain("Heavy Vehicle Technician Level 3 · added 14 Dec 2026");
+    expect(html).toContain("In learning");
+    expect(html).toContain('href="/administration/apprentices/GTA-000183"');
+    expect(html).toContain(">Open record<");
+    expect(html).toContain("Dawid James Kalinowski · GTA-000187");
+    expect(html).toContain("No programme · added 15 Dec 2026");
+    expect(html).toContain("Break in learning");
+    expect(html).toContain('href="/administration/apprentices/GTA-000187"');
+    expect(html).toContain('data-name-clash-cancel=""');
+    expect(html).toContain(">Cancel<");
+    expect(html).toContain('data-name-clash-confirm=""');
+    expect(html).toContain("Add as a different person");
+    expect(html).toContain('value="Dawid"');
+    expect(html).toContain('value="Kalinowski"');
+    expect(html).not.toContain(">Add apprentice</button>");
+    expect(html).not.toContain("Learner");
+    expect(html).toContain("Apprenticeship Management");
+  });
 });

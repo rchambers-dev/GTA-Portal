@@ -10,14 +10,17 @@ import {
   APPRENTICE_STATUSES,
   APPRENTICE_STATUS_LABELS,
   DEFAULT_APPRENTICE_STATUS,
+  apprenticeEnteredName,
   apprenticeMatchesQuery,
   apprenticeStatusLabel,
+  formatApprenticeAddedOn,
   formatApprenticeName,
   formatProgrammeChoice,
   savedApprenticeToListItem,
   validateNewApprentice,
   type ApprenticeFieldErrors,
   type ApprenticeListItem,
+  type ApprenticeNameMatch,
   type ApprenticeProgrammeOption,
 } from "../domain/apprentice-record";
 import {
@@ -41,22 +44,31 @@ export function AddApprenticeForm({
   programmes,
   apprentices,
   loadError,
+  initialEntry,
+  initialNameClash,
 }: {
   canAdd: boolean;
   programmes: ApprenticeProgrammeOption[];
   apprentices: ApprenticeListItem[];
   loadError: string | null;
+  /** Filled fields for a local warning render. Omitted on the live page. */
+  initialEntry?: Partial<typeof EMPTY_FORM>;
+  /** Shows the same-name warning without submitting. Omitted on the live page. */
+  initialNameClash?: ApprenticeNameMatch[];
 }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
   const workspace = apprenticeListWorkspace(pathname);
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [form, setForm] = useState({ ...EMPTY_FORM, ...initialEntry });
   const [fieldErrors, setFieldErrors] = useState<ApprenticeFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [assignedGtaId, setAssignedGtaId] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [added, setAdded] = useState<ApprenticeListItem[]>([]);
   const [query, setQuery] = useState("");
+  const [nameClash, setNameClash] = useState<ApprenticeNameMatch[] | null>(
+    initialNameClash && initialNameClash.length > 0 ? initialNameClash : null,
+  );
 
   const knownIds = new Set(apprentices.map((row) => row.gtaId));
   const rows = [
@@ -67,6 +79,7 @@ export function AddApprenticeForm({
 
   function setField(field: keyof typeof EMPTY_FORM, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
+    if (field === "firstName" || field === "lastName") setNameClash(null);
     setFieldErrors((current) => {
       if (!current[field]) return current;
       const next = { ...current };
@@ -75,25 +88,39 @@ export function AddApprenticeForm({
     });
   }
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function dismissNameClash() {
+    if (pending) return;
+    setNameClash(null);
+  }
+
+  async function save(confirmDifferentPerson: boolean) {
     setFormError(null);
     const parsed = validateNewApprentice(form);
     if (!parsed.ok) {
       setFieldErrors(parsed.fieldErrors);
       setAssignedGtaId(null);
+      setNameClash(null);
       return;
     }
     setFieldErrors({});
     setPending(true);
     try {
-      const result = await addApprenticeAction(form);
+      const result = await addApprenticeAction({ ...form, confirmDifferentPerson });
       if (!result.ok) {
+        if (result.matches && result.matches.length > 0) {
+          setNameClash(result.matches);
+          setFieldErrors({});
+          setFormError(null);
+          setAssignedGtaId(null);
+          return;
+        }
+        setNameClash(null);
         setFieldErrors(result.fieldErrors);
         setFormError(result.formError);
         setAssignedGtaId(null);
         return;
       }
+      setNameClash(null);
       setAssignedGtaId(result.apprentice.gtaId);
       setAdded((current) => [
         savedApprenticeToListItem(result.apprentice, programmes),
@@ -111,6 +138,11 @@ export function AddApprenticeForm({
     } finally {
       setPending(false);
     }
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void save(false);
   }
 
   return (
@@ -237,15 +269,45 @@ export function AddApprenticeForm({
                     onChange={setField}
                   />
                 </div>
+                {nameClash ? (
+                  <NameClashWarning
+                    name={apprenticeEnteredName(form.firstName, form.lastName)}
+                    matches={nameClash}
+                    recordHref={(gtaId) => apprenticeLearnerPath(workspace, gtaId)}
+                  />
+                ) : null}
                 {formError ? (
                   <p className={styles.error} role="alert">
                     {formError}
                   </p>
                 ) : null}
                 <div className={styles.learnerActions}>
-                  <button type="submit" className={styles.primaryBtn} disabled={pending}>
-                    {pending ? "Saving…" : "Add apprentice"}
-                  </button>
+                  {nameClash ? (
+                    <>
+                      <button
+                        type="button"
+                        className={styles.secondaryBtn}
+                        disabled={pending}
+                        data-name-clash-cancel=""
+                        onClick={dismissNameClash}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.primaryBtn}
+                        disabled={pending}
+                        data-name-clash-confirm=""
+                        onClick={() => void save(true)}
+                      >
+                        {pending ? "Saving…" : "Add as a different person"}
+                      </button>
+                    </>
+                  ) : (
+                    <button type="submit" className={styles.primaryBtn} disabled={pending}>
+                      {pending ? "Saving…" : "Add apprentice"}
+                    </button>
+                  )}
                 </div>
               </form>
             </article>
@@ -297,6 +359,56 @@ export function AddApprenticeForm({
         </section>
       </div>
     </ApprenticePageShell>
+  );
+}
+
+function NameClashWarning({
+  name,
+  matches,
+  recordHref,
+}: {
+  name: string;
+  matches: ApprenticeNameMatch[];
+  recordHref: (gtaId: string) => string;
+}) {
+  return (
+    <div
+      className={styles.nameClash}
+      role="status"
+      aria-labelledby="name-clash-title"
+      data-name-clash="warning"
+    >
+      <h3 id="name-clash-title" className={styles.nameClashTitle}>
+        This name is already on the Portal
+      </h3>
+      <p className={styles.nameClashText}>
+        An apprentice called {name} already exists. Check this is not the same person before adding another record.
+      </p>
+      <ul className={styles.nameClashList}>
+        {matches.map((match) => (
+          <li key={match.gtaId} className={styles.nameClashRow} data-name-clash-match={match.gtaId}>
+            <div>
+              <p className={styles.nameClashIdentity}>
+                {formatApprenticeName(match)} · {match.gtaId}
+              </p>
+              <p className={styles.nameClashMeta}>
+                {match.programmeName ?? "No programme"} · added {formatApprenticeAddedOn(match.createdAt)}
+              </p>
+            </div>
+            <div className={styles.nameClashActions}>
+              <span className={styles.nameClashStatus}>{apprenticeStatusLabel(match.status)}</span>
+              <Link
+                href={recordHref(match.gtaId)}
+                className={styles.nameClashOpen}
+                data-name-clash-open={match.gtaId}
+              >
+                Open record
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

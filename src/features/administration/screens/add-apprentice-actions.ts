@@ -2,7 +2,10 @@
 
 import { createSupabaseServerClient } from "@/adapters/supabase/client";
 import { getSupabaseEffectiveSession } from "@/adapters/supabase/auth";
-import { insertApprenticeRecord } from "../domain/apprentice-repository";
+import {
+  findApprenticesWithSameName,
+  insertApprenticeRecord,
+} from "../domain/apprentice-repository";
 import {
   canAddApprentice,
   validateNewApprentice,
@@ -35,6 +38,22 @@ export async function addApprenticeAction(
   }
 
   const supabase = await createSupabaseServerClient();
+  // Names are not unique. Insert only when nobody matches, or the person
+  // has explicitly confirmed this is a different apprentice.
+  if (input.confirmDifferentPerson !== true) {
+    const existing = await findApprenticesWithSameName(
+      supabase,
+      parsed.value.firstName,
+      parsed.value.lastName,
+    );
+    if (!existing.ok) {
+      return { ok: false, fieldErrors: {}, formError: existing.formError };
+    }
+    if (existing.matches.length > 0) {
+      return { ok: false, fieldErrors: {}, formError: null, matches: existing.matches };
+    }
+  }
+
   const saved = await insertApprenticeRecord(supabase, parsed.value);
   if (saved.ok) await revalidateAnalytics();
   return saved;
