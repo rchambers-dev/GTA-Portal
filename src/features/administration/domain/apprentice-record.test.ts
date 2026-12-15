@@ -6,7 +6,10 @@ import { insertApprenticeRecord } from "./apprentice-repository";
 import {
   canAddApprentice,
   explainApprenticeWriteError,
+  apprenticeEnteredName,
   apprenticeMatchesQuery,
+  apprenticeNamesMatch,
+  formatApprenticeAddedOn,
   formatProgrammeChoice,
   toApprenticeInsert,
   validateNewApprentice,
@@ -31,6 +34,43 @@ const savedRow = {
 function actor(baseRole: string, permissions: string[]) {
   return { account: { baseRole }, permissions };
 }
+
+describe("same apprentice name", () => {
+  it("ignores case and extra spaces, and still treats a different spelling as different", () => {
+    expect(
+      apprenticeNamesMatch(
+        { firstName: "  DAWID ", lastName: "Kalinowski" },
+        { firstName: "dawid", lastName: "  kalinowski  " },
+      ),
+    ).toBe(true);
+    expect(
+      apprenticeNamesMatch(
+        { firstName: "Mary  Ann", lastName: "Smith" },
+        { firstName: "mary ann", lastName: "Smith" },
+      ),
+    ).toBe(true);
+    expect(
+      apprenticeNamesMatch(
+        { firstName: "Dawid", lastName: "Kalinowski" },
+        { firstName: "David", lastName: "Kalinowski" },
+      ),
+    ).toBe(false);
+    expect(
+      apprenticeNamesMatch(
+        { firstName: "Dawid", lastName: "Ka  linowski" },
+        { firstName: "Dawid", lastName: "Kalinowski" },
+      ),
+    ).toBe(false);
+    expect(apprenticeEnteredName("  Dawid  ", " Kalinowski ")).toBe("Dawid Kalinowski");
+  });
+
+  it("formats the date added in Europe/London", () => {
+    expect(formatApprenticeAddedOn("2026-12-14T12:00:00.000Z")).toBe("14 Dec 2026");
+    expect(formatApprenticeAddedOn("2026-12-15T10:27:00.000Z")).toBe("15 Dec 2026");
+    expect(formatApprenticeAddedOn("2026-06-14T23:30:00.000Z")).toBe("15 Jun 2026");
+    expect(formatApprenticeAddedOn("not-a-date")).toBe("not-a-date");
+  });
+});
 
 describe("add apprentice record", () => {
   it("matches an apprentice on GTA ID, name, programme, or status", () => {

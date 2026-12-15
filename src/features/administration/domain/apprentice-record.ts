@@ -50,6 +50,11 @@ export type NewApprenticeInput = {
   phone?: string;
   programmeId: string;
   status: string;
+  /**
+   * Set only after the person has seen the same-name warning and chosen
+   * "Add as a different person". Two apprentices may share a name.
+   */
+  confirmDifferentPerson?: boolean;
 };
 
 export type ValidatedApprentice = {
@@ -104,9 +109,25 @@ export type ApprenticeFieldErrors = Partial<
   Record<"firstName" | "middleNames" | "lastName" | "email" | "phone" | "programmeId" | "status", string>
 >;
 
+/** An existing apprentice whose first and last name match the one being added. */
+export type ApprenticeNameMatch = {
+  gtaId: string;
+  firstName: string;
+  middleNames: string | null;
+  lastName: string;
+  programmeName: string | null;
+  status: string;
+  createdAt: string;
+};
+
 export type AddApprenticeResult =
   | { ok: true; apprentice: SavedApprentice }
-  | { ok: false; fieldErrors: ApprenticeFieldErrors; formError: string | null };
+  | {
+      ok: false;
+      fieldErrors: ApprenticeFieldErrors;
+      formError: string | null;
+      matches?: ApprenticeNameMatch[];
+    };
 
 export type ApprenticeRow = {
   gta_id: string;
@@ -172,6 +193,57 @@ export function formatApprenticeName(person: {
     .map((part) => part?.trim() ?? "")
     .filter(Boolean)
     .join(" ");
+}
+
+/** Trim, collapse repeated whitespace, and keep the person's own casing. */
+export function apprenticeEnteredName(firstName: string, lastName: string): string {
+  return [firstName, lastName].map(collapseApprenticeName).filter(Boolean).join(" ");
+}
+
+/**
+ * Comparison key for first name or last name.
+ * Case and extra spaces do not make a different person. Middle names are ignored.
+ */
+export function normaliseApprenticeName(value: string): string {
+  return collapseApprenticeName(value).toLocaleLowerCase("en-GB");
+}
+
+export function apprenticeNamesMatch(
+  candidate: { firstName: string; lastName: string },
+  existing: { firstName: string; lastName: string },
+): boolean {
+  const first = normaliseApprenticeName(candidate.firstName);
+  const last = normaliseApprenticeName(candidate.lastName);
+  if (!first || !last) return false;
+  return (
+    first === normaliseApprenticeName(existing.firstName) &&
+    last === normaliseApprenticeName(existing.lastName)
+  );
+}
+
+const ADDED_ON = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** UK calendar date in Europe/London, for example "14 Dec 2026". */
+export function formatApprenticeAddedOn(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const parts = ADDED_ON.formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)?.value ?? "";
+  const day = part("day");
+  const month = part("month").replace(/\.$/, "");
+  const year = part("year");
+  if (!day || !month || !year) return iso;
+  return `${day} ${month} ${year}`;
+}
+
+function collapseApprenticeName(value: string): string {
+  return value.replace(/\u00a0/g, " ").trim().replace(/\s+/g, " ");
 }
 
 /** Search covers the GTA ID, name, programme label, and status. */

@@ -2754,6 +2754,105 @@ textarea.detailFieldInput {
   padding: 8px 14px;
 }
 
+.nameClash {
+  margin: 4px 0 14px;
+  padding: 16px 16px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-amber-500) 42%, var(--color-amber-100));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-amber-100) 78%, white);
+}
+
+.nameClashTitle {
+  margin: 0 0 4px;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-amber-500);
+}
+
+.nameClashText {
+  margin: 0 0 12px;
+  color: var(--text-primary);
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.nameClashList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nameClashRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: white;
+}
+
+.nameClashIdentity {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 0.98rem;
+  font-weight: 750;
+}
+
+.nameClashMeta {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+  font-size: 0.9rem;
+}
+
+.nameClashActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.nameClashStatus {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--color-navy-50);
+  color: var(--color-navy-800);
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.nameClashOpen {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: white;
+  color: var(--text-primary);
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nameClashOpen:hover {
+  border-color: var(--color-navy-700);
+}
+
 .dayPicker {
   display: flex;
   flex-wrap: wrap;
@@ -2793,6 +2892,11 @@ textarea.detailFieldInput {
 
   .learnerHeading {
     font-size: 28px;
+  }
+
+  .nameClashRow {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
