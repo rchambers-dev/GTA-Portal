@@ -331,21 +331,21 @@ export function isAssignedGtaId(value: string): boolean {
   return GTA_ID_PATTERN.test(value);
 }
 
-/** Column the database trigger reads. Omitted until the person confirms a shared name. */
-export const DUPLICATE_NAME_CONFIRMED_COLUMN = "duplicate_name_confirmed";
+/** Database function used only after Add apprentice confirms a different person. */
+export const DIFFERENT_PERSON_INSERT = "insert_apprentice_as_different_person";
 
 /** Stable token raised by apprentices_reject_unconfirmed_duplicate_name(). */
 export const UNCONFIRMED_DUPLICATE_NAME = "apprentice_duplicate_name_unconfirmed";
 
-/** True when the live table does not have the confirmation column yet. */
-export function isMissingDuplicateNameColumn(error: {
+/** True when the live database does not have the confirmed-insert function yet. */
+export function isMissingDifferentPersonFunction(error: {
   code?: string;
   message?: string;
 } | null | undefined): boolean {
   if (!error) return false;
   const message = error.message ?? "";
-  if (!message.includes(DUPLICATE_NAME_CONFIRMED_COLUMN)) return false;
-  return error.code === "PGRST204" || /schema cache|does not exist|could not find/i.test(message);
+  if (!message.includes(DIFFERENT_PERSON_INSERT)) return false;
+  return error.code === "PGRST202" || /schema cache|does not exist|could not find/i.test(message);
 }
 
 export function isUnconfirmedDuplicateNameError(error: {

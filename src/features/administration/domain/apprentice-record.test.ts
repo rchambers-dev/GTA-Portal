@@ -380,13 +380,15 @@ describe("duplicate name confirmation migration", () => {
   it("blocks an unconfirmed insert in the database and does not make names unique", () => {
     expect(sql).toContain("before insert on public.apprentices");
     expect(sql).toContain("apprentice_duplicate_name_unconfirmed");
-    expect(sql).toContain("duplicate_name_confirmed");
-    expect(sql).toContain("coalesce(new.duplicate_name_confirmed, false)");
+    expect(sql).toContain("insert_apprentice_as_different_person");
+    expect(sql).toContain("apprentice_duplicate_name_permits");
     expect(sql).toContain("a.is_test = false");
+    expect(sql).not.toContain("duplicate_name_confirmed");
     expect(sql).not.toMatch(/create\s+unique/i);
-    expect(sql).not.toMatch(/update\s+public\.apprentices/i);
-    expect(sql).not.toMatch(/delete\s+from\s+public\.apprentices/i);
+    expect(sql).not.toMatch(/update\s+public\.apprentices(?:\s|;|$)/i);
+    expect(sql).not.toMatch(/delete\s+from\s+public\.apprentices(?:\s|;|$)/i);
     expect(sql).not.toContain("confirm_induction_attendance");
     expect(sql).toContain("Not applied to the live Portal database");
+    expect(sql).toContain("20261215120000_apprentice_duplicate_name_confirmation.sql");
   });
 });

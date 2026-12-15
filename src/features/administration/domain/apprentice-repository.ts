@@ -8,7 +8,8 @@ import {
   explainApprenticeWriteError,
   isApprenticeStatus,
   isAssignedGtaId,
-  isMissingDuplicateNameColumn,
+  DIFFERENT_PERSON_INSERT,
+  isMissingDifferentPersonFunction,
   isUnconfirmedDuplicateNameError,
   mapApprenticeRow,
   toApprenticeInsert,
@@ -163,9 +164,7 @@ function toNameMatch(
   };
 }
 
-type ApprenticeWrite = ApprenticeInsert & { duplicate_name_confirmed?: boolean };
-
-async function writeApprentice(supabase: SupabaseClient, body: ApprenticeWrite) {
+async function writeApprentice(supabase: SupabaseClient, body: ApprenticeInsert) {
   const { data, error } = await supabase
     .from("apprentices")
     .insert(body)
@@ -177,12 +176,32 @@ async function writeApprentice(supabase: SupabaseClient, body: ApprenticeWrite) 
   };
 }
 
+async function duplicateNameResult(
+  supabase: SupabaseClient,
+  value: ValidatedApprentice,
+): Promise<AddApprenticeResult> {
+  const existing = await findApprenticesWithSameName(
+    supabase,
+    value.firstName,
+    value.lastName,
+  );
+  if (existing.ok && existing.matches.length > 0) {
+    return { ok: false, fieldErrors: {}, formError: null, matches: existing.matches };
+  }
+  return {
+    ok: false,
+    fieldErrors: {},
+    formError:
+      "An apprentice with this first and last name already exists. Confirm this is a different person before adding another record.",
+  };
+}
+
 /**
  * Inserts one apprentice and returns the GTA ID the database assigned.
  * The insert object has no gta_id, so next_apprentice_gta_id() supplies it.
- * duplicate_name_confirmed is sent only after an explicit "different person"
- * confirmation, so a direct insert still has to pass the database trigger.
- * Until that column exists, a confirmed save is retried without it.
+ * A shared name is saved only by insert_apprentice_as_different_person, which
+ * a direct table insert cannot forge by setting a column. Until that function
+ * exists, a confirmed save uses the plain insert.
  */
 export async function insertApprenticeRecord(
   supabase: SupabaseClient,
@@ -190,29 +209,30 @@ export async function insertApprenticeRecord(
   options?: { confirmDifferentPerson?: boolean },
 ): Promise<AddApprenticeResult> {
   const base = toApprenticeInsert(value);
-  const confirm = options?.confirmDifferentPerson === true;
-  let attempt = await writeApprentice(
-    supabase,
-    confirm ? { ...base, duplicate_name_confirmed: true } : base,
-  );
-  if (confirm && isMissingDuplicateNameColumn(attempt.error)) {
+  let attempt: { data: unknown; error: { code?: string; message?: string } | null };
+  if (options?.confirmDifferentPerson === true) {
+    const confirmed = await supabase.rpc(DIFFERENT_PERSON_INSERT, {
+      p_first_name: base.first_name,
+      p_middle_names: base.middle_names,
+      p_last_name: base.last_name,
+      p_email: base.email,
+      p_phone: base.phone,
+      p_programme_id: base.programme_id,
+      p_status: base.status,
+    });
+    const confirmedError = confirmed.error as { code?: string; message?: string } | null;
+    if (isMissingDifferentPersonFunction(confirmedError)) {
+      attempt = await writeApprentice(supabase, base);
+    } else if (isUnconfirmedDuplicateNameError(confirmedError)) {
+      return duplicateNameResult(supabase, value);
+    } else {
+      attempt = { data: confirmed.data, error: confirmedError };
+    }
+  } else {
     attempt = await writeApprentice(supabase, base);
   }
   if (isUnconfirmedDuplicateNameError(attempt.error)) {
-    const existing = await findApprenticesWithSameName(
-      supabase,
-      value.firstName,
-      value.lastName,
-    );
-    if (existing.ok && existing.matches.length > 0) {
-      return { ok: false, fieldErrors: {}, formError: null, matches: existing.matches };
-    }
-    return {
-      ok: false,
-      fieldErrors: {},
-      formError:
-        "An apprentice with this first and last name already exists. Confirm this is a different person before adding another record.",
-    };
+    return duplicateNameResult(supabase, value);
   }
 
   const { data, error } = attempt;
