@@ -266,6 +266,13 @@ describe("add apprentice record", () => {
         message: "duplicate key value violates unique constraint",
       }).formError,
     ).toMatch(/duplicate key/);
+    expect(
+      explainApprenticeWriteError({
+        code: "P0001",
+        message:
+          "An apprentice with this first and last name already exists (apprentice_duplicate_name_unconfirmed).",
+      }).formError,
+    ).toMatch(/different person/);
   });
 
   it("saves without a GTA ID and returns the ID the database assigned", async () => {
@@ -358,5 +365,28 @@ describe("add apprentice record", () => {
     expect(route).not.toContain('ApprenticesVisualPreview mode="form"');
     expect(route).toContain('if (segment === "onboarding/employer") return <EmployersScreen');
     expect(route).not.toContain('EmployersVisualPreview mode="form"');
+  });
+});
+
+describe("duplicate name confirmation migration", () => {
+  const sql = readFileSync(
+    path.join(
+      process.cwd(),
+      "supabase/migrations/20261215120000_apprentice_duplicate_name_confirmation.sql",
+    ),
+    "utf8",
+  );
+
+  it("blocks an unconfirmed insert in the database and does not make names unique", () => {
+    expect(sql).toContain("before insert on public.apprentices");
+    expect(sql).toContain("apprentice_duplicate_name_unconfirmed");
+    expect(sql).toContain("duplicate_name_confirmed");
+    expect(sql).toContain("coalesce(new.duplicate_name_confirmed, false)");
+    expect(sql).toContain("a.is_test = false");
+    expect(sql).not.toMatch(/create\s+unique/i);
+    expect(sql).not.toMatch(/update\s+public\.apprentices/i);
+    expect(sql).not.toMatch(/delete\s+from\s+public\.apprentices/i);
+    expect(sql).not.toContain("confirm_induction_attendance");
+    expect(sql).toContain("Not applied to the live Portal database");
   });
 });

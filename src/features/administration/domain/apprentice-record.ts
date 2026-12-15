@@ -331,11 +331,41 @@ export function isAssignedGtaId(value: string): boolean {
   return GTA_ID_PATTERN.test(value);
 }
 
+/** Column the database trigger reads. Omitted until the person confirms a shared name. */
+export const DUPLICATE_NAME_CONFIRMED_COLUMN = "duplicate_name_confirmed";
+
+/** Stable token raised by apprentices_reject_unconfirmed_duplicate_name(). */
+export const UNCONFIRMED_DUPLICATE_NAME = "apprentice_duplicate_name_unconfirmed";
+
+/** True when the live table does not have the confirmation column yet. */
+export function isMissingDuplicateNameColumn(error: {
+  code?: string;
+  message?: string;
+} | null | undefined): boolean {
+  if (!error) return false;
+  const message = error.message ?? "";
+  if (!message.includes(DUPLICATE_NAME_CONFIRMED_COLUMN)) return false;
+  return error.code === "PGRST204" || /schema cache|does not exist|could not find/i.test(message);
+}
+
+export function isUnconfirmedDuplicateNameError(error: {
+  message?: string;
+} | null | undefined): boolean {
+  return (error?.message ?? "").includes(UNCONFIRMED_DUPLICATE_NAME);
+}
+
 export function explainApprenticeWriteError(error: {
   code?: string;
   message?: string;
 }): { fieldErrors: ApprenticeFieldErrors; formError: string | null } {
   const message = error.message?.trim() || "The apprentice could not be saved.";
+  if (message.includes(UNCONFIRMED_DUPLICATE_NAME)) {
+    return {
+      fieldErrors: {},
+      formError:
+        "An apprentice with this first and last name already exists. Confirm this is a different person before adding another record.",
+    };
+  }
   if (message.includes("apprentices_first_name_not_blank")) {
     return { fieldErrors: { firstName: "Enter a first name." }, formError: null };
   }

@@ -58,7 +58,12 @@ function apprenticeRow(overrides: Record<string, unknown> = {}) {
 
 function fakeClient(
   rows: unknown[],
-  options?: { apprenticeError?: { message: string } },
+  options?: {
+    apprenticeError?: { message: string };
+    missingConfirmedColumn?: boolean;
+    rejectUnconfirmedInsert?: boolean;
+    hideRowsUntilInsert?: boolean;
+  },
 ) {
   const inserted: unknown[] = [];
   let apprenticeReads = 0;
@@ -91,6 +96,9 @@ function fakeClient(
                 if (options?.apprenticeError) {
                   return { data: null, error: options.apprenticeError };
                 }
+                if (options?.hideRowsUntilInsert && apprenticeReads === 1) {
+                  return { data: [], error: null };
+                }
                 return { data: rows, error: null };
               },
             };
@@ -98,11 +106,16 @@ function fakeClient(
           insert(values: unknown) {
             inserted.push(values);
             const row = values as Record<string, unknown>;
+            const missingColumn =
+              options?.missingConfirmedColumn === true &&
+              Object.prototype.hasOwnProperty.call(row, "duplicate_name_confirmed");
+            const rejected =
+              options?.rejectUnconfirmedInsert === true && row.duplicate_name_confirmed !== true;
             return {
               select() {
                 return {
                   single: async () => ({
-                    data: {
+                    data: missingColumn || rejected ? null : {
                       gta_id: "GTA-000999",
                       first_name: row.first_name,
                       middle_names: row.middle_names,
@@ -114,7 +127,19 @@ function fakeClient(
                       created_at: "2026-12-15T10:40:00.000Z",
                       updated_at: "2026-12-15T10:40:00.000Z",
                     },
-                    error: null,
+                    error: missingColumn
+                      ? {
+                          code: "PGRST204",
+                          message:
+                            "Could not find the 'duplicate_name_confirmed' column of 'apprentices' in the schema cache",
+                        }
+                      : rejected
+                        ? {
+                            code: "P0001",
+                            message:
+                              "An apprentice with this first and last name already exists (apprentice_duplicate_name_unconfirmed). Confirm this is a different person before adding another record.",
+                          }
+                        : null,
                   }),
                 };
               },
@@ -222,6 +247,7 @@ describe("addApprenticeAction same-name check", () => {
         phone: null,
         programme_id: null,
         status: "in_learning",
+        duplicate_name_confirmed: true,
       },
     ]);
     expect(client.inserted[0]).not.toHaveProperty("gta_id");
@@ -244,8 +270,48 @@ describe("addApprenticeAction same-name check", () => {
     const result = await addApprenticeAction(entry());
 
     expect(result.ok).toBe(true);
-    expect(client.inserted).toHaveLength(1);
+    expect(client.inserted).toEqual([
+      {
+        first_name: "Dawid",
+        middle_names: null,
+        last_name: "Kalinowski",
+        email: null,
+        phone: null,
+        programme_id: null,
+        status: "in_learning",
+      },
+    ]);
+    expect(client.inserted[0]).not.toHaveProperty("duplicate_name_confirmed");
     expect(revalidate).toHaveBeenCalledOnce();
+  });
+
+  it("saves a confirmed shared name when the confirmation column is not on the table yet", async () => {
+    const client = fakeClient([apprenticeRow()], { missingConfirmedColumn: true });
+    createClient.mockResolvedValue(client.supabase);
+
+    const result = await addApprenticeAction(entry({ confirmDifferentPerson: true }));
+
+    expect(result.ok).toBe(true);
+    expect(client.inserted).toHaveLength(2);
+    expect(client.inserted[0]).toMatchObject({ duplicate_name_confirmed: true });
+    expect(client.inserted[1]).not.toHaveProperty("duplicate_name_confirmed");
+    expect(revalidate).toHaveBeenCalledOnce();
+  });
+
+  it("returns the new match when the database blocks an unconfirmed insert", async () => {
+    const client = fakeClient([apprenticeRow()], {
+      hideRowsUntilInsert: true,
+      rejectUnconfirmedInsert: true,
+    });
+    createClient.mockResolvedValue(client.supabase);
+
+    const result = await addApprenticeAction(entry());
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.matches?.map((match) => match.gtaId)).toEqual(["GTA-000183"]);
+    expect(client.inserted).toHaveLength(1);
+    expect(client.inserted[0]).not.toHaveProperty("duplicate_name_confirmed");
+    expect(revalidate).not.toHaveBeenCalled();
   });
 
   it("does not insert when the name check cannot be read", async () => {

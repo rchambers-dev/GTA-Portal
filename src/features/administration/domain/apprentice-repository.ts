@@ -8,11 +8,14 @@ import {
   explainApprenticeWriteError,
   isApprenticeStatus,
   isAssignedGtaId,
+  isMissingDuplicateNameColumn,
+  isUnconfirmedDuplicateNameError,
   mapApprenticeRow,
   toApprenticeInsert,
   type AddApprenticeResult,
   type ApprenticeListItem,
   type ApprenticeNameMatch,
+  type ApprenticeInsert,
   type ApprenticeProgrammeOption,
   type ApprenticeRow,
   type ValidatedApprentice,
@@ -160,20 +163,59 @@ function toNameMatch(
   };
 }
 
+type ApprenticeWrite = ApprenticeInsert & { duplicate_name_confirmed?: boolean };
+
+async function writeApprentice(supabase: SupabaseClient, body: ApprenticeWrite) {
+  const { data, error } = await supabase
+    .from("apprentices")
+    .insert(body)
+    .select(APPRENTICE_COLUMNS)
+    .single();
+  return {
+    data,
+    error: error as { code?: string; message?: string } | null,
+  };
+}
+
 /**
  * Inserts one apprentice and returns the GTA ID the database assigned.
  * The insert object has no gta_id, so next_apprentice_gta_id() supplies it.
+ * duplicate_name_confirmed is sent only after an explicit "different person"
+ * confirmation, so a direct insert still has to pass the database trigger.
+ * Until that column exists, a confirmed save is retried without it.
  */
 export async function insertApprenticeRecord(
   supabase: SupabaseClient,
   value: ValidatedApprentice,
+  options?: { confirmDifferentPerson?: boolean },
 ): Promise<AddApprenticeResult> {
-  const { data, error } = await supabase
-    .from("apprentices")
-    .insert(toApprenticeInsert(value))
-    .select(APPRENTICE_COLUMNS)
-    .single();
+  const base = toApprenticeInsert(value);
+  const confirm = options?.confirmDifferentPerson === true;
+  let attempt = await writeApprentice(
+    supabase,
+    confirm ? { ...base, duplicate_name_confirmed: true } : base,
+  );
+  if (confirm && isMissingDuplicateNameColumn(attempt.error)) {
+    attempt = await writeApprentice(supabase, base);
+  }
+  if (isUnconfirmedDuplicateNameError(attempt.error)) {
+    const existing = await findApprenticesWithSameName(
+      supabase,
+      value.firstName,
+      value.lastName,
+    );
+    if (existing.ok && existing.matches.length > 0) {
+      return { ok: false, fieldErrors: {}, formError: null, matches: existing.matches };
+    }
+    return {
+      ok: false,
+      fieldErrors: {},
+      formError:
+        "An apprentice with this first and last name already exists. Confirm this is a different person before adding another record.",
+    };
+  }
 
+  const { data, error } = attempt;
   if (error) {
     if (error.code === "PGRST116") {
       return {
