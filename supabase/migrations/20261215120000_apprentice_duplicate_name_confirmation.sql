@@ -2,9 +2,10 @@
 -- Reiss Chambers must approve this file before anyone runs it.
 -- Filename to use when it is applied: 20261215120000_apprentice_duplicate_name_confirmation.sql
 -- Existing apprentice rows are left as they are. Names are not unique.
--- A column on the new row is not confirmation. Only
--- insert_apprentice_as_different_person() may allow a shared name, and only
--- for the name it just permitted in this transaction.
+-- A column on the row is not confirmation. Only
+-- insert_apprentice_as_different_person() and
+-- update_apprentice_as_different_person() may allow a shared name, and only
+-- for the name they just permitted in this transaction.
 
 -- Same comparison as normaliseApprenticeName in
 -- src/features/administration/domain/apprentice-record.ts:
@@ -40,7 +41,7 @@ create table if not exists public.apprentice_duplicate_name_permits (
 );
 
 comment on table public.apprentice_duplicate_name_permits is
-  'Short-lived proof that insert_apprentice_as_different_person confirmed this exact name. Not written by a table insert.';
+  'Short-lived proof that a confirmation function allowed this exact name. Not written by a table insert or update.';
 
 alter table public.apprentice_duplicate_name_permits enable row level security;
 
@@ -70,7 +71,20 @@ begin
     return new;
   end if;
 
-  -- Serialise inserts of this name so two unconfirmed inserts cannot both pass.
+  -- A rename that keeps the same name, and any change that leaves the row a
+  -- test apprentice, does not create a new visible duplicate.
+  if tg_op = 'UPDATE' then
+    if public.normalise_apprentice_name(old.first_name) = v_first
+       and public.normalise_apprentice_name(old.last_name) = v_last
+       and not (old.is_test is true and new.is_test is not true) then
+      return new;
+    end if;
+    if new.is_test is true then
+      return new;
+    end if;
+  end if;
+
+  -- Serialise writes of this name so two unconfirmed writes cannot both pass.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(v_first || '|' || v_last));
 
   if not exists (
@@ -79,12 +93,12 @@ begin
     where public.normalise_apprentice_name(a.first_name) = v_first
       and public.normalise_apprentice_name(a.last_name) = v_last
       and a.is_test = false
+      and a.gta_id is distinct from new.gta_id
   ) then
     return new;
   end if;
 
-  -- A value on the new row is ignored. The permit row is the only confirmation,
-  -- and only insert_apprentice_as_different_person can create one.
+  -- A value on the row is ignored. The permit row is the only confirmation.
   v_token := nullif(pg_catalog.current_setting('gta.apprentice_duplicate_confirmed', true), '');
   if v_token is not null then
     begin
@@ -112,11 +126,11 @@ end;
 $guard$;
 
 comment on function public.apprentices_reject_unconfirmed_duplicate_name() is
-  'Blocks a new apprentice when a non-test apprentice already has the same first and last name, unless this transaction holds a permit from insert_apprentice_as_different_person for that exact name. Ignores any column on the new row. Does not change existing rows and does not make the name unique.';
+  'Blocks an insert or a rename when another non-test apprentice already has the same first and last name, unless this transaction holds a permit for that exact name. Also blocks turning a test apprentice into a real record when that would show the same name. Ignores any column on the row. Does not change existing rows by itself and does not make the name unique.';
 
 drop trigger if exists apprentices_reject_unconfirmed_duplicate_name on public.apprentices;
 create trigger apprentices_reject_unconfirmed_duplicate_name
-before insert on public.apprentices
+before insert or update of first_name, last_name, is_test on public.apprentices
 for each row
 execute function public.apprentices_reject_unconfirmed_duplicate_name();
 
@@ -179,9 +193,64 @@ $insert$;
 comment on function public.insert_apprentice_as_different_person(text, text, text, text, text, uuid, text) is
   'Saves an apprentice after Add apprentice confirmed this is a different person. A direct insert cannot call this check by setting a column.';
 
+create or replace function public.update_apprentice_as_different_person(
+  p_gta_id text,
+  p_first_name text,
+  p_last_name text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $rename$
+declare
+  v_uid uuid := (select auth.uid());
+  v_first text := public.normalise_apprentice_name(p_first_name);
+  v_last text := public.normalise_apprentice_name(p_last_name);
+  v_permit uuid;
+  v_row public.apprentices;
+begin
+  if v_uid is null or not public.has_portal_role('Administrator', 'Management') then
+    raise exception 'Administrator or Management role required' using errcode = '42501';
+  end if;
+  if p_gta_id is null or btrim(p_gta_id) = '' then
+    raise exception 'That apprentice could not be found.' using errcode = 'P0002';
+  end if;
+
+  insert into public.apprentice_duplicate_name_permits (user_id, name_key)
+  values (v_uid, v_first || '|' || v_last)
+  returning id into v_permit;
+
+  perform set_config('gta.apprentice_duplicate_confirmed', v_permit::text, true);
+
+  update public.apprentices
+     set first_name = p_first_name,
+         last_name = p_last_name
+   where gta_id = p_gta_id
+  returning * into v_row;
+
+  if not found then
+    raise exception 'That apprentice could not be found.' using errcode = 'P0002';
+  end if;
+
+  delete from public.apprentice_duplicate_name_permits where id = v_permit;
+
+  return pg_catalog.jsonb_build_object(
+    'gta_id', v_row.gta_id,
+    'first_name', v_row.first_name,
+    'last_name', v_row.last_name
+  );
+end;
+$rename$;
+
+comment on function public.update_apprentice_as_different_person(text, text, text) is
+  'Renames an apprentice after an explicit confirmation that the shared name is a different person. A direct update cannot forge that confirmation.';
+
 revoke all on function public.normalise_apprentice_name(text) from public, anon;
 grant execute on function public.normalise_apprentice_name(text) to authenticated, service_role;
 revoke all on function public.apprentices_reject_unconfirmed_duplicate_name() from public, anon, authenticated;
 revoke all on function public.insert_apprentice_as_different_person(text, text, text, text, text, uuid, text) from public, anon;
+revoke all on function public.update_apprentice_as_different_person(text, text, text) from public, anon;
 grant execute on function public.apprentices_reject_unconfirmed_duplicate_name() to authenticated, service_role;
 grant execute on function public.insert_apprentice_as_different_person(text, text, text, text, text, uuid, text) to authenticated, service_role;
+grant execute on function public.update_apprentice_as_different_person(text, text, text) to authenticated, service_role;
