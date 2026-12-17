@@ -1,19 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Select } from "@/components/ui";
 import { ApprenticePageShell } from "@/features/apprentice-portal/components/ApprenticePageShell";
+import { apprenticeLearnerPath, apprenticeListWorkspace } from "../domain/apprentice-tutor";
+import { addEmployerAction } from "./employer-actions";
+import { EmployerDetailEditor } from "./EmployerDetailEditor";
 import {
-  apprenticeLearnerPath,
-  apprenticeListWorkspace,
-  formatTutorDate,
-} from "../domain/apprentice-tutor";
-import { addEmployerAction, renameEmployerAction } from "./employer-actions";
-import {
-  EmployerManagersEditor,
-  EmployerSitesEditor,
   PostcodeFields,
   clearEmployerField,
   type SiteDraft,
@@ -21,11 +14,6 @@ import {
 import {
   employerMatchesQuery,
   employerSummary,
-  placementLocation,
-  placementManagerLabel,
-  placementPostcode,
-  placementsForSite,
-  siteChoiceLabel,
   sortEmployers,
   validateCompanyName,
   validateSiteInput,
@@ -66,11 +54,6 @@ export function EmployersForm({
   const [assignedId, setAssignedId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(initialOpenId);
   const [pending, setPending] = useState(false);
-  const [nameDraft, setNameDraft] = useState(
-    () => employers.find((employer) => employer.employerId === initialOpenId)?.companyName ?? "",
-  );
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [panelError, setPanelError] = useState<string | null>(null);
 
   if (loaded !== employers) {
     setLoaded(employers);
@@ -81,14 +64,7 @@ export function EmployersForm({
   const openEmployer = rows.find((employer) => employer.employerId === openId) ?? null;
 
   function toggle(employer: EmployerListItem) {
-    if (openId === employer.employerId) {
-      setOpenId(null);
-      return;
-    }
-    setOpenId(employer.employerId);
-    setNameDraft(employer.companyName);
-    setNameError(null);
-    setPanelError(null);
+    setOpenId(openId === employer.employerId ? null : employer.employerId);
   }
 
   function replace(employerId: string, next: EmployerListItem) {
@@ -149,39 +125,6 @@ export function EmployersForm({
     setQuery("");
     setRows((current) => sortEmployers([...current, result.value]));
     setOpenId(result.value.employerId);
-    setNameDraft(result.value.companyName);
-    setNameError(null);
-    setPanelError(null);
-  }
-
-  async function onRename(event: FormEvent<HTMLFormElement>, employer: EmployerListItem) {
-    event.preventDefault();
-    setPanelError(null);
-    const parsed = validateCompanyName(nameDraft);
-    if (!parsed.ok) {
-      setNameError(parsed.fieldErrors.companyName ?? "Enter a company name.");
-      return;
-    }
-    if (parsed.companyName === employer.companyName) {
-      setNameError(null);
-      return;
-    }
-    setNameError(null);
-    const result = await run(() =>
-      renameEmployerAction({
-        employerId: employer.employerId,
-        companyName: parsed.companyName,
-      }),
-    );
-    if (!result || result.ok === false) {
-      if (result && !result.ok) {
-        setNameError(result.fieldErrors.companyName ?? null);
-        setPanelError(result.formError);
-      }
-      return;
-    }
-    replace(employer.employerId, { ...employer, companyName: result.value.companyName });
-    setNameDraft(result.value.companyName);
   }
 
   return (
@@ -319,17 +262,11 @@ export function EmployersForm({
                       </span>
                     </button>
                     {open && openEmployer ? (
-                      <EmployerEditor
+                      <EmployerDetailEditor
+                        key={openEmployer.employerId}
                         employer={openEmployer}
-                        workspace={workspace}
                         canWrite={canWrite}
-                        pending={pending}
-                        nameDraft={nameDraft}
-                        nameError={nameError}
-                        panelError={panelError}
-                        onNameDraft={setNameDraft}
-                        onClearNameError={() => setNameError(null)}
-                        onRename={(event) => onRename(event, openEmployer)}
+                        placementHref={(gtaId) => apprenticeLearnerPath(workspace, gtaId)}
                         onEmployer={(next) => replace(openEmployer.employerId, next)}
                       />
                     ) : null}
@@ -343,207 +280,3 @@ export function EmployersForm({
     </ApprenticePageShell>
   );
 }
-
-function EmployerEditor({
-  employer,
-  workspace,
-  canWrite,
-  pending,
-  nameDraft,
-  nameError,
-  panelError,
-  onNameDraft,
-  onClearNameError,
-  onRename,
-  onEmployer,
-}: {
-  employer: EmployerListItem;
-  workspace: "administration" | "management";
-  canWrite: boolean;
-  pending: boolean;
-  nameDraft: string;
-  nameError: string | null;
-  panelError: string | null;
-  onNameDraft: (value: string) => void;
-  onClearNameError: () => void;
-  onRename: (event: FormEvent<HTMLFormElement>) => void;
-  onEmployer: (employer: EmployerListItem) => void;
-}) {
-  return (
-    <div className={styles.panel} data-employer-detail={employer.employerId}>
-      {canWrite ? (
-        <form onSubmit={onRename} noValidate>
-          <label className={styles.learnerField} data-entry-field="editCompanyName">
-            <span>
-              Company name <em className={styles.fieldRequired}>required</em>
-            </span>
-            <input
-              type="text"
-              value={nameDraft}
-              required
-              disabled={pending}
-              aria-invalid={nameError ? true : undefined}
-              aria-describedby={nameError ? "edit-company-error" : undefined}
-              onChange={(event) => {
-                onNameDraft(event.target.value);
-                onClearNameError();
-              }}
-            />
-            {nameError ? (
-              <p id="edit-company-error" className={styles.error} role="alert">
-                {nameError}
-              </p>
-            ) : null}
-          </label>
-          <div className={styles.learnerActions}>
-            <button type="submit" className={styles.secondaryBtn} disabled={pending}>
-              Save name
-            </button>
-          </div>
-        </form>
-      ) : null}
-
-      {panelError ? (
-        <p className={styles.error} role="alert">
-          {panelError}
-        </p>
-      ) : null}
-
-      <EmployerSitesEditor employer={employer} canWrite={canWrite} onEmployer={onEmployer} />
-      <EmployerManagersEditor employer={employer} canWrite={canWrite} onEmployer={onEmployer} />
-
-      <ApprenticesSection employer={employer} workspace={workspace} />
-    </div>
-  );
-}
-
-function ApprenticesSection({
-  employer,
-  workspace,
-}: {
-  employer: EmployerListItem;
-  workspace: "administration" | "management";
-}) {
-  const [siteId, setSiteId] = useState("");
-  const current = placementsForSite(employer.placements, siteId);
-  const past = placementsForSite(employer.pastPlacements, siteId);
-  const atSite = Boolean(siteId);
-
-  return (
-    <section className={styles.stack} aria-labelledby={`apprentices-${employer.employerId}`}>
-      <h3 id={`apprentices-${employer.employerId}`} className={styles.formGroupTitle}>
-        Apprentices
-      </h3>
-      <div className={styles.learnerField} data-apprentice-filter="site">
-        <span>Site</span>
-        <Select
-          aria-label="Site"
-          value={siteId}
-          placeholder="All sites"
-          options={[
-            { value: "", label: "All sites" },
-            ...employer.sites.map((site) => ({ value: site.id, label: siteChoiceLabel(site) })),
-          ]}
-          onChange={setSiteId}
-        />
-      </div>
-      <h4 className={styles.formGroupTitle}>Current apprentices</h4>
-      {current.length === 0 ? (
-        <p className={styles.empty} role="status">
-          {atSite ? "No current apprentices at this site." : "No current apprentices."}
-        </p>
-      ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table} data-current-apprentices={employer.employerId}>
-            <thead>
-              <tr>
-                <th>Learner</th>
-                <th>GTA ID</th>
-                <th>Postcode</th>
-                <th>Location</th>
-                <th>Manager</th>
-                <th>Start</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {current.map((placement) => (
-                <tr
-                  key={placement.id}
-                  data-current-apprentice={placement.gtaId}
-                  data-placement-site={placement.siteId}
-                >
-                  <td>
-                    <Link
-                      className={styles.placementLink}
-                      href={apprenticeLearnerPath(workspace, placement.gtaId)}
-                    >
-                      {placement.name}
-                    </Link>
-                  </td>
-                  <td>{placement.gtaId}</td>
-                  <td>{placementPostcode(placement, employer.sites)}</td>
-                  <td>{placementLocation(placement, employer.sites)}</td>
-                  <td>{placementManagerLabel(placement, employer.managers)}</td>
-                  <td>{formatTutorDate(placement.startDate)}</td>
-                  <td>{placement.statusLabel || "Status unavailable"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <h4 className={styles.formGroupTitle}>Past apprentices</h4>
-      {past.length === 0 ? (
-        <p className={styles.empty} role="status">
-          {atSite ? "No past apprentices at this site." : "No past apprentices."}
-        </p>
-      ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table} data-past-apprentices={employer.employerId}>
-            <thead>
-              <tr>
-                <th>Learner</th>
-                <th>GTA ID</th>
-                <th>Postcode</th>
-                <th>Location</th>
-                <th>Manager</th>
-                <th>Start</th>
-                <th>End</th>
-                <th>End reason</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {past.map((placement) => (
-                <tr
-                  key={placement.id}
-                  data-past-apprentice={placement.gtaId}
-                  data-placement-site={placement.siteId}
-                >
-                  <td>
-                    <Link
-                      className={styles.placementLink}
-                      href={apprenticeLearnerPath(workspace, placement.gtaId)}
-                    >
-                      {placement.name}
-                    </Link>
-                  </td>
-                  <td>{placement.gtaId}</td>
-                  <td>{placementPostcode(placement, employer.sites)}</td>
-                  <td>{placementLocation(placement, employer.sites)}</td>
-                  <td>{placementManagerLabel(placement, employer.managers)}</td>
-                  <td>{formatTutorDate(placement.startDate)}</td>
-                  <td>{placement.endDate ? formatTutorDate(placement.endDate) : "No end date"}</td>
-                  <td>{placement.endReason?.trim() || "No end reason"}</td>
-                  <td>{placement.statusLabel || "Status unavailable"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-}
-

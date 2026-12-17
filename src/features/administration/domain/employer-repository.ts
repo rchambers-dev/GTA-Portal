@@ -41,12 +41,38 @@ export type EmployersPageData = {
  * user's session. RLS decides what comes back. The service role is not used.
  */
 export async function loadEmployersPage(): Promise<EmployersPageData> {
+  return readEmployersPage();
+}
+
+/** One employer, with the same assembly as the employers page. Read only. */
+export async function loadEmployerRecord(employerId: string): Promise<{
+  employer: EmployerListItem | null;
+  loadError: string | null;
+}> {
+  if (!isAssignedEmployerId(employerId)) {
+    return { employer: null, loadError: "Employer IDs look like GTA-EMP-000001." };
+  }
+  const page = await readEmployersPage(employerId);
+  return {
+    employer: page.employers.find((employer) => employer.employerId === employerId) ?? null,
+    loadError: page.loadError,
+  };
+}
+
+async function readEmployersPage(employerId?: string): Promise<EmployersPageData> {
   const supabase = await createSupabaseServerClient();
+  const employersQuery = supabase
+    .from("employers")
+    .select(EMPLOYER_COLUMNS)
+    .order("company_name", { ascending: true });
+  const sitesQuery = supabase.from("employer_sites").select(EMPLOYER_SITE_COLUMNS);
+  const managersQuery = supabase.from("employer_managers").select(EMPLOYER_MANAGER_COLUMNS);
+  const placementsQuery = supabase.from("apprentice_employments").select(APPRENTICE_PLACEMENT_COLUMNS);
   const [employersResult, sitesResult, managersResult, placementsResult] = await Promise.all([
-    supabase.from("employers").select(EMPLOYER_COLUMNS).order("company_name", { ascending: true }),
-    supabase.from("employer_sites").select(EMPLOYER_SITE_COLUMNS),
-    supabase.from("employer_managers").select(EMPLOYER_MANAGER_COLUMNS),
-    supabase.from("apprentice_employments").select(APPRENTICE_PLACEMENT_COLUMNS),
+    employerId ? employersQuery.eq("employer_id", employerId) : employersQuery,
+    employerId ? sitesQuery.eq("employer_id", employerId) : sitesQuery,
+    employerId ? managersQuery.eq("employer_id", employerId) : managersQuery,
+    employerId ? placementsQuery.eq("employer_id", employerId) : placementsQuery,
   ]);
 
   const problems: string[] = [];
