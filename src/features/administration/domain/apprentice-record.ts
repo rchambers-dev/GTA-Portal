@@ -331,11 +331,41 @@ export function isAssignedGtaId(value: string): boolean {
   return GTA_ID_PATTERN.test(value);
 }
 
+/** Database function used only after Add apprentice confirms a different person. */
+export const DIFFERENT_PERSON_INSERT = "insert_apprentice_as_different_person";
+
+/** Stable token raised by apprentices_reject_unconfirmed_duplicate_name(). */
+export const UNCONFIRMED_DUPLICATE_NAME = "apprentice_duplicate_name_unconfirmed";
+
+/** True when the live database does not have the confirmed-insert function yet. */
+export function isMissingDifferentPersonFunction(error: {
+  code?: string;
+  message?: string;
+} | null | undefined): boolean {
+  if (!error) return false;
+  const message = error.message ?? "";
+  if (!message.includes(DIFFERENT_PERSON_INSERT)) return false;
+  return error.code === "PGRST202" || /schema cache|does not exist|could not find/i.test(message);
+}
+
+export function isUnconfirmedDuplicateNameError(error: {
+  message?: string;
+} | null | undefined): boolean {
+  return (error?.message ?? "").includes(UNCONFIRMED_DUPLICATE_NAME);
+}
+
 export function explainApprenticeWriteError(error: {
   code?: string;
   message?: string;
 }): { fieldErrors: ApprenticeFieldErrors; formError: string | null } {
   const message = error.message?.trim() || "The apprentice could not be saved.";
+  if (message.includes(UNCONFIRMED_DUPLICATE_NAME)) {
+    return {
+      fieldErrors: {},
+      formError:
+        "An apprentice with this first and last name already exists. Confirm this is a different person before adding another record.",
+    };
+  }
   if (message.includes("apprentices_first_name_not_blank")) {
     return { fieldErrors: { firstName: "Enter a first name." }, formError: null };
   }

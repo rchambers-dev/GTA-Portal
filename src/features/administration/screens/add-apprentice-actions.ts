@@ -54,7 +54,9 @@ export async function addApprenticeAction(
     }
   }
 
-  const saved = await insertApprenticeRecord(supabase, parsed.value);
+  const saved = await insertApprenticeRecord(supabase, parsed.value, {
+    confirmDifferentPerson: input.confirmDifferentPerson === true,
+  });
   if (saved.ok) await revalidateAnalytics();
   return saved;
 }

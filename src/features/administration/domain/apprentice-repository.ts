@@ -8,11 +8,15 @@ import {
   explainApprenticeWriteError,
   isApprenticeStatus,
   isAssignedGtaId,
+  DIFFERENT_PERSON_INSERT,
+  isMissingDifferentPersonFunction,
+  isUnconfirmedDuplicateNameError,
   mapApprenticeRow,
   toApprenticeInsert,
   type AddApprenticeResult,
   type ApprenticeListItem,
   type ApprenticeNameMatch,
+  type ApprenticeInsert,
   type ApprenticeProgrammeOption,
   type ApprenticeRow,
   type ValidatedApprentice,
@@ -160,20 +164,78 @@ function toNameMatch(
   };
 }
 
+async function writeApprentice(supabase: SupabaseClient, body: ApprenticeInsert) {
+  const { data, error } = await supabase
+    .from("apprentices")
+    .insert(body)
+    .select(APPRENTICE_COLUMNS)
+    .single();
+  return {
+    data,
+    error: error as { code?: string; message?: string } | null,
+  };
+}
+
+async function duplicateNameResult(
+  supabase: SupabaseClient,
+  value: ValidatedApprentice,
+): Promise<AddApprenticeResult> {
+  const existing = await findApprenticesWithSameName(
+    supabase,
+    value.firstName,
+    value.lastName,
+  );
+  if (existing.ok && existing.matches.length > 0) {
+    return { ok: false, fieldErrors: {}, formError: null, matches: existing.matches };
+  }
+  return {
+    ok: false,
+    fieldErrors: {},
+    formError:
+      "An apprentice with this first and last name already exists. Confirm this is a different person before adding another record.",
+  };
+}
+
 /**
  * Inserts one apprentice and returns the GTA ID the database assigned.
  * The insert object has no gta_id, so next_apprentice_gta_id() supplies it.
+ * A shared name is saved only by insert_apprentice_as_different_person, which
+ * a direct table insert cannot forge by setting a column. Until that function
+ * exists, a confirmed save uses the plain insert.
  */
 export async function insertApprenticeRecord(
   supabase: SupabaseClient,
   value: ValidatedApprentice,
+  options?: { confirmDifferentPerson?: boolean },
 ): Promise<AddApprenticeResult> {
-  const { data, error } = await supabase
-    .from("apprentices")
-    .insert(toApprenticeInsert(value))
-    .select(APPRENTICE_COLUMNS)
-    .single();
+  const base = toApprenticeInsert(value);
+  let attempt: { data: unknown; error: { code?: string; message?: string } | null };
+  if (options?.confirmDifferentPerson === true) {
+    const confirmed = await supabase.rpc(DIFFERENT_PERSON_INSERT, {
+      p_first_name: base.first_name,
+      p_middle_names: base.middle_names,
+      p_last_name: base.last_name,
+      p_email: base.email,
+      p_phone: base.phone,
+      p_programme_id: base.programme_id,
+      p_status: base.status,
+    });
+    const confirmedError = confirmed.error as { code?: string; message?: string } | null;
+    if (isMissingDifferentPersonFunction(confirmedError)) {
+      attempt = await writeApprentice(supabase, base);
+    } else if (isUnconfirmedDuplicateNameError(confirmedError)) {
+      return duplicateNameResult(supabase, value);
+    } else {
+      attempt = { data: confirmed.data, error: confirmedError };
+    }
+  } else {
+    attempt = await writeApprentice(supabase, base);
+  }
+  if (isUnconfirmedDuplicateNameError(attempt.error)) {
+    return duplicateNameResult(supabase, value);
+  }
 
+  const { data, error } = attempt;
   if (error) {
     if (error.code === "PGRST116") {
       return {

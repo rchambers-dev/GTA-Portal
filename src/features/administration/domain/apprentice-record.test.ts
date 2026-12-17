@@ -266,6 +266,13 @@ describe("add apprentice record", () => {
         message: "duplicate key value violates unique constraint",
       }).formError,
     ).toMatch(/duplicate key/);
+    expect(
+      explainApprenticeWriteError({
+        code: "P0001",
+        message:
+          "An apprentice with this first and last name already exists (apprentice_duplicate_name_unconfirmed).",
+      }).formError,
+    ).toMatch(/different person/);
   });
 
   it("saves without a GTA ID and returns the ID the database assigned", async () => {
@@ -358,5 +365,33 @@ describe("add apprentice record", () => {
     expect(route).not.toContain('ApprenticesVisualPreview mode="form"');
     expect(route).toContain('if (segment === "onboarding/employer") return <EmployersScreen');
     expect(route).not.toContain('EmployersVisualPreview mode="form"');
+  });
+});
+
+describe("duplicate name confirmation migration", () => {
+  const sql = readFileSync(
+    path.join(
+      process.cwd(),
+      "supabase/migrations/20261215120000_apprentice_duplicate_name_confirmation.sql",
+    ),
+    "utf8",
+  );
+
+  it("blocks an unconfirmed insert in the database and does not make names unique", () => {
+    expect(sql).toContain("before insert or update of first_name, last_name, is_test on public.apprentices");
+    expect(sql).toContain("apprentice_duplicate_name_unconfirmed");
+    expect(sql).toContain("insert_apprentice_as_different_person");
+    expect(sql).toContain("update_apprentice_as_different_person");
+    expect(sql).toContain("old.is_test is true and new.is_test is not true");
+    expect(sql).toContain("apprentice_duplicate_name_permits");
+    expect(sql).toContain("a.is_test = false");
+    expect(sql).toContain("where gta_id = p_gta_id");
+    expect(sql).not.toContain("duplicate_name_confirmed");
+    expect(sql).not.toMatch(/create\s+unique/i);
+    expect(sql.match(/update\s+public\.apprentices/gi)).toHaveLength(1);
+    expect(sql).not.toMatch(/delete\s+from\s+public\.apprentices(?:\s|;|$)/i);
+    expect(sql).not.toContain("confirm_induction_attendance");
+    expect(sql).toContain("Not applied to the live Portal database");
+    expect(sql).toContain("20261215120000_apprentice_duplicate_name_confirmation.sql");
   });
 });
