@@ -1,9 +1,8 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { ApprenticeProgrammePage } from "@/features/administration/domain/apprentice-programme";
 import type { EmployerListItem } from "@/features/administration/domain/employer-record";
-import type { ApprenticeLearnerPage } from "@/features/administration/domain/apprentice-tutor-repository";
 import type { SearchDirectory } from "../domain/search-directory";
 import type { SearchPanelAccess } from "../domain/search-selection";
 import { SearchView } from "./SearchView";
@@ -36,35 +35,8 @@ vi.mock("../../administration/screens/employer-actions", () => ({
   removeEmployerManagerAction: vi.fn(),
 }));
 
-vi.mock("../../administration/screens/apprentice-email-actions", () => ({
-  setApprenticeEmailAction: vi.fn(),
-}));
-
-vi.mock("../../administration/screens/apprentice-phone-actions", () => ({
-  setApprenticePhoneAction: vi.fn(),
-}));
-
-vi.mock("../../administration/screens/apprentice-tutor-actions", () => ({
-  assignApprenticeTutorAction: vi.fn(),
-}));
-
-vi.mock("../../administration/screens/apprentice-programme-actions", () => ({
-  saveApprenticeCourseDatesAction: vi.fn(),
-  saveApprenticeCentreAction: vi.fn(),
-  saveApprenticeCollegeDayAction: vi.fn(),
-  requestPlannedDateChangeAction: vi.fn(),
-  approvePlannedDateChangeAction: vi.fn(),
-  rejectPlannedDateChangeAction: vi.fn(),
-  setExtensionPaperworkAction: vi.fn(),
-  startBreakInLearningAction: vi.fn(),
-  recordReturnCheckResultAction: vi.fn(),
-  signOffReturnToLearningAction: vi.fn(),
-  returnFromBreakAction: vi.fn(),
-}));
-
 const siteId = "80f06b62-c953-4acd-aacf-630db3a861c4";
 const managerId = "11111111-1111-4111-8111-111111111111";
-const tutorId = "22222222-2222-4222-8222-222222222222";
 
 const employer: EmployerListItem = {
   employerId: "GTA-EMP-000011",
@@ -109,16 +81,21 @@ const directory: SearchDirectory = {
     {
       gtaId: "GTA-000002",
       name: "Jack Elliot",
-      detail: "BCA · DN2 4SF",
+      detail: "BCA · Barnby Dun with Kirk Sandall · DN2 4SF · Jane Smith · Vehicle Damage Panel Level 3 · Alex Tutor",
       searchText: "Jack Elliot BCA DN2 4SF",
       inLearning: true,
-      reviewDue: false,
-      concern: false,
+      reviewDue: true,
+      concern: true,
       statusLabel: "In learning",
     },
   ],
   employers: [
-    { id: "GTA-EMP-000011", name: "BCA", detail: "1 site · DN2 4SF", searchText: "BCA DN2 4SF" },
+    {
+      id: "GTA-EMP-000011",
+      name: "BCA",
+      detail: "Barnby Dun with Kirk Sandall DN2 4SF · 1 site · 1 manager · 1 apprentice",
+      searchText: "BCA DN2 4SF",
+    },
   ],
   candidates: [
     {
@@ -134,68 +111,6 @@ const directory: SearchDirectory = {
   totals: { learners: 1, employers: 1, applicants: 1 },
   loadError: null,
 };
-
-function learnerPage(): ApprenticeLearnerPage {
-  return {
-    requestedId: "GTA-000002",
-    apprentice: {
-      gtaId: "GTA-000002",
-      name: "Jack Elliot",
-      programmeLabel: "Vehicle Damage Panel L3 (ST0403)",
-      programmeName: "Vehicle Damage Panel Level 3",
-      standardCode: "ST0403",
-      status: "in_learning",
-      statusLabel: "In learning",
-      email: "jack@example.com",
-      phone: "07700900123",
-    },
-    currentTutor: {
-      id: "open",
-      tutorId,
-      displayName: "Alex Tutor",
-      email: "alex@example.com",
-      startDate: "2025-01-27",
-      endDate: null,
-    },
-    tutorHistory: [],
-    tutorOptions: [{ id: tutorId, displayName: "Alex Tutor", email: "alex@example.com" }],
-    currentEmployment: {
-      employerId: "GTA-EMP-000011",
-      companyName: "BCA",
-      postcode: "DN2 4SF",
-      areaName: "Barnby Dun with Kirk Sandall",
-      managerName: "Jane Smith",
-      startDate: "2024-09-02",
-    },
-    loadError: null,
-  };
-}
-
-function programme(): ApprenticeProgrammePage {
-  return {
-    today: "2026-12-17",
-    dates: {
-      courseStart: "2025-09-01",
-      plannedCourseEnd: null,
-      actualCourseEnd: null,
-      plannedGateway1: null,
-      actualGateway1: null,
-      plannedGateway2: null,
-      actualGateway2: null,
-      plannedEpa: null,
-      actualEpa: null,
-    },
-    effective: null,
-    changes: [],
-    dateChangeReasons: [],
-    breaks: null,
-    releaseDay: null,
-    centreId: null,
-    centreName: null,
-    centres: [],
-    loadError: null,
-  };
-}
 
 const editor: SearchPanelAccess = {
   canEditEmployers: true,
@@ -223,12 +138,73 @@ function render(props: Partial<Parameters<typeof SearchView>[0]> = {}) {
   );
 }
 
-describe("search record panel", () => {
-  it("opens an employer in the panel and switches to a placed apprentice without leaving search", () => {
+describe("search page", () => {
+  it("starts empty when the search box is blank, with no rows and no record panel", () => {
+    const html = render({
+      page: {
+        ...directory,
+        query: "   ",
+        learners: directory.learners,
+        employers: directory.employers,
+        candidates: directory.candidates,
+      },
+    });
+    expect(html).toContain('data-search-empty="start"');
+    expect(html).toContain(
+      "Start typing to search apprentices, employers, sites, managers, postcodes, or tutors.",
+    );
+    expect(html).toContain(">All<");
+    expect(html).toContain("In learning");
+    expect(html).toContain("Review due");
+    expect(html).toContain("Concern");
+    expect(html).not.toContain("data-search-result");
+    expect(html).not.toContain("data-search-layout");
+    expect(html).not.toContain("Jack Elliot");
+    expect(html).not.toContain("Nothing open");
+    expect(html).not.toContain('data-search-panel="empty"');
+    expect(html).not.toContain("Learners ·");
+  });
+
+  it("lists full-width apprentices, employers, and applicants once there is a search", () => {
+    const html = render();
+    expect(html).toContain('data-search-layout="full"');
+    expect(html).toContain("Apprentices · 1");
+    expect(html).not.toContain("Learners ·");
+    expect(html).toContain("Jack Elliot · GTA-000002");
+    expect(html).toContain(
+      "BCA · Barnby Dun with Kirk Sandall · DN2 4SF · Jane Smith · Vehicle Damage Panel Level 3 · Alex Tutor",
+    );
+    expect(html).toContain("In learning");
+    expect(html).toContain("Review due");
+    expect(html).toContain("Concern");
+    expect(html).toContain('href="/administration/apprentices/GTA-000002"');
+    expect(html).not.toContain("open=apprentice");
+    expect(html).toContain("Employers · 1");
+    expect(html).toContain("Barnby Dun with Kirk Sandall DN2 4SF · 1 site · 1 manager · 1 apprentice");
+    expect(html).toContain("Open panel");
+    expect(html).toContain('href="/administration/search?q=bca&amp;open=employer%3AGTA-EMP-000011"');
+    expect(html).toContain("Applicants · 1");
+    expect(html).toContain('href="/administration/onboarding/candidates/GTA-C-000042"');
+    expect(html).toContain("Open applicant");
+    expect(html).not.toContain("Nothing open");
+    expect(html).not.toContain('data-search-panel="empty"');
+  });
+
+  it("filters the result list without leaving search", () => {
+    const html = render({ page: { ...directory, filter: "concern" } });
+    expect(html).toContain('value="concern"');
+    expect(html).toContain("Showing apprentices with an open concern.");
+    expect(html).toContain('name="q" value="bca"');
+    expect(html).toContain("Jack Elliot · GTA-000002");
+  });
+
+  it("opens an employer in the slide-over and links a placed apprentice to their page", () => {
     const html = render({
       selection: { kind: "employer", id: "GTA-EMP-000011" },
-      record: { kind: "employer", employer, loadError: null },
+      record: { employer, loadError: null },
     });
+    expect(html).toContain('data-search-layout="full"');
+    expect(html).toContain('data-employer-slideover="search"');
     expect(html).toContain('data-search-panel="employer"');
     expect(html).toContain('data-employer-detail="GTA-EMP-000011"');
     expect(html).toContain("Save name");
@@ -236,81 +212,49 @@ describe("search record panel", () => {
     expect(html).toContain("Add manager");
     expect(html).toContain("Current apprentices");
     expect(html).toContain('data-current-apprentice="GTA-000002"');
-    expect(html).toContain('href="/administration/search?q=bca&amp;open=apprentice%3AGTA-000002"');
-    expect(html).not.toContain('href="/administration/apprentices/GTA-000002"');
-    expect(html).toContain('href="/administration/onboarding/candidates/GTA-C-000042"');
-    expect(html).toContain("Open applicant");
-    expect(html).toContain('data-search-back="true"');
+    expect(html).toContain('href="/administration/apprentices/GTA-000002"');
+    expect(html).not.toContain("open=apprentice");
+    expect(html).toContain('data-employer-close="true"');
+    expect(html).toContain('data-employer-backdrop="true"');
     expect(html).toContain('href="/administration/search?q=bca"');
     expect(html).toContain('aria-current="page"');
-    expect(html).toContain("Learners · 1");
-    expect(html).toContain("Applicants · 1");
+    expect(html).not.toContain("Nothing open");
   });
 
-  it("opens an apprentice and links the employer name back to that employer", () => {
+  it("hides employer edit controls when the person can only view", () => {
     const html = render({
-      selection: { kind: "apprentice", id: "GTA-000002" },
-      record: { kind: "apprentice", page: learnerPage(), programme: programme() },
-    });
-    expect(html).toContain('data-search-panel="apprentice"');
-    expect(html).toContain("Jack Elliot");
-    expect(html).toContain('data-learner-email-form="GTA-000002"');
-    expect(html).toContain("Save email");
-    expect(html).toContain("Save phone");
-    expect(html).toContain('data-tutor-assign="live"');
-    expect(html).toContain('data-learner-programme-name="Vehicle Damage Panel Level 3"');
-    expect(html).toContain('data-save-course-dates="live"');
-    expect(html).toContain('data-search-employer-link="GTA-EMP-000011"');
-    expect(html).toContain('href="/administration/search?q=bca&amp;open=employer%3AGTA-EMP-000011"');
-    expect(html).toContain("DN2 4SF, Barnby Dun with Kirk Sandall");
-    expect(html).toContain("Jane Smith");
-    expect(html).toContain('href="/administration/onboarding/candidates/GTA-C-000042"');
-  });
-
-  it("hides edit controls when the person can only view", () => {
-    const employerHtml = render({
       selection: { kind: "employer", id: "GTA-EMP-000011" },
-      record: { kind: "employer", employer, loadError: null },
+      record: { employer, loadError: null },
       access: reader,
     });
-    expect(employerHtml).toContain("You can view this employer. Only Administrator and Management can change it.");
-    expect(employerHtml).not.toContain("Save name");
-    expect(employerHtml).not.toContain("Add site");
-    expect(employerHtml).not.toContain("Add manager");
-    expect(employerHtml).toContain('href="/administration/search?q=bca&amp;open=apprentice%3AGTA-000002"');
-
-    const apprenticeHtml = render({
-      selection: { kind: "apprentice", id: "GTA-000002" },
-      record: { kind: "apprentice", page: learnerPage(), programme: programme() },
-      access: reader,
-    });
-    expect(apprenticeHtml).toContain("You can view this apprentice. Only Administrator and Management can change the record.");
-    expect(apprenticeHtml).toContain("You can view the tutor. Only Administrator and Management can assign or change one.");
-    expect(apprenticeHtml).toContain("You can view these dates. Administrator and Management can change them.");
-    expect(apprenticeHtml).not.toContain("Save email");
-    expect(apprenticeHtml).not.toContain("Save phone");
-    expect(apprenticeHtml).not.toContain('data-tutor-assign="live"');
-    expect(apprenticeHtml).not.toContain('data-save-course-dates="live"');
-    expect(apprenticeHtml).toContain('data-learner-email="jack@example.com"');
-    expect(apprenticeHtml).toContain('data-search-employer-link="GTA-EMP-000011"');
+    expect(html).toContain("You can view this employer. Only Administrator and Management can change it.");
+    expect(html).not.toContain("Save name");
+    expect(html).not.toContain("Add site");
+    expect(html).not.toContain("Add manager");
+    expect(html).toContain('href="/administration/apprentices/GTA-000002"');
   });
 
-  it("keeps the open record when showing more, and leaves the panel empty until someone is chosen", () => {
-    const more = render({
+  it("keeps the open employer when showing more", () => {
+    const html = render({
       selection: { kind: "employer", id: "GTA-EMP-000011" },
-      record: { kind: "employer", employer, loadError: null },
+      record: { employer, loadError: null },
       page: {
         ...directory,
-        learners: directory.learners,
         totals: { learners: 30, employers: 1, applicants: 1 },
       },
     });
-    expect(more).toContain('name="open" value="employer:GTA-EMP-000011"');
-    expect(more).toContain(">Show more<");
+    expect(html).toContain('name="open" value="employer:GTA-EMP-000011"');
+    expect(html).toContain(">Show more<");
+    expect(html).toContain('data-employer-slideover="search"');
+  });
 
-    const empty = render();
-    expect(empty).toContain('data-search-panel="empty"');
-    expect(empty).toContain("Applicants open in Onboarding.");
-    expect(empty).not.toContain("Save email");
+  it("uses a third-width drawer on desktop and the full width on a narrow screen", () => {
+    const css = readFileSync(new URL("../../administration/screens/employer-slide-over.module.css", import.meta.url), "utf8");
+    expect(css).toContain("width: clamp(420px, 34vw, 520px)");
+    expect(css).toContain("border-left: 1px solid #d1d5de");
+    expect(css).toMatch(/@media \(max-width: 800px\) \{[\s\S]*width: 100%/);
+    const search = readFileSync(new URL("./search.module.css", import.meta.url), "utf8");
+    expect(search).not.toContain(".split");
+    expect(search).toContain("grid-template-columns: minmax(0, 1fr) auto");
   });
 });

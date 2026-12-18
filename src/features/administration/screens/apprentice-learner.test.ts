@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ApprenticeProgrammePage } from "../domain/apprentice-programme";
 import type { ApprenticePlacementPage } from "../domain/apprentice-placement";
+import type { EmployerListItem } from "../domain/employer-record";
 import type { LearnerExitPage } from "../domain/learner-exit";
 import { ApprenticeLearnerView } from "./ApprenticeLearnerView";
 import { RecordExitForm } from "./LearnerExitPanel";
@@ -42,6 +43,17 @@ vi.mock("./apprentice-phone-actions", () => ({
 vi.mock("./learner-exit-actions", () => ({
   recordLearnerExitAction: vi.fn(),
   reverseLearnerExitAction: vi.fn(),
+}));
+
+vi.mock("./employer-actions", () => ({
+  addEmployerAction: vi.fn(),
+  renameEmployerAction: vi.fn(),
+  addEmployerSiteAction: vi.fn(),
+  updateEmployerSiteAction: vi.fn(),
+  setEmployerSiteActiveAction: vi.fn(),
+  lookupEmployerPostcodeAction: vi.fn(),
+  saveEmployerManagerAction: vi.fn(),
+  removeEmployerManagerAction: vi.fn(),
 }));
 
 vi.mock("./apprentice-placement-actions", () => ({
@@ -225,6 +237,8 @@ function render(
         programme?: ApprenticeProgrammePage | null;
         exits?: LearnerExitPage;
         placements?: ApprenticePlacementPage;
+        employerRecord?: EmployerListItem | null;
+        initialEmployerPanel?: boolean;
       } = true,
 ) {
   const options = typeof canAssignOrOptions === "boolean" ? { canAssign: canAssignOrOptions } : canAssignOrOptions;
@@ -252,6 +266,8 @@ function render(
         loadError: null,
       },
       reviews: null,
+      employerRecord: options.employerRecord ?? null,
+      initialEmployerPanel: options.initialEmployerPanel ?? false,
     }),
   );
 }
@@ -555,8 +571,156 @@ describe("learner page", () => {
     expect(html).toContain("15 Jul 2024");
     expect(html).toContain("No end reason");
     expect(html).toContain("You can view placements.");
+    expect(html).toContain("View employer details");
+    expect(html).toContain('data-open-employer-details="true"');
     expect(html).not.toContain("data-change-placement");
     expect(html).not.toContain("data-end-placement");
+    expect(html).not.toContain("data-employer-slideover");
+  });
+
+  it("opens the employer drawer over the employer tab and keeps the five tabs", () => {
+    nav.search = "tab=employer";
+    const siteId = "80f06b62-c953-4acd-aacf-630db3a861c4";
+    const managerId = "11111111-1111-4111-8111-111111111111";
+    const employerRecord: EmployerListItem = {
+      employerId: "GTA-EMP-000011",
+      companyName: "BCA",
+      createdAt: "2026-11-09T12:00:00.000Z",
+      updatedAt: "2026-11-09T12:00:00.000Z",
+      sites: [{ id: siteId, postcode: "DN2 4SF", areaName: "Barnby Dun with Kirk Sandall", isActive: true }],
+      managers: [
+        {
+          id: managerId,
+          siteId,
+          firstName: "Jane",
+          middleNames: null,
+          lastName: "Smith",
+          phone: null,
+          email: null,
+        },
+      ],
+      placements: [
+        {
+          id: "placement-1",
+          gtaId: "GTA-000002",
+          name: "Jack Elliot",
+          status: "in_learning",
+          statusLabel: "In learning",
+          siteId,
+          managerId,
+          startDate: "2024-07-15",
+          endDate: null,
+          endReason: null,
+        },
+      ],
+      pastPlacements: [],
+    };
+    const html = render(
+      page({
+        currentEmployment: {
+          employerId: "GTA-EMP-000011",
+          companyName: "BCA",
+          postcode: "DN2 4SF",
+          areaName: "Barnby Dun with Kirk Sandall",
+          managerName: "Jane Smith",
+          startDate: "2024-09-02",
+        },
+      }),
+      {
+        placements: {
+          current: [
+            {
+              id: "placement-1",
+              employerId: "GTA-EMP-000011",
+              companyName: "BCA",
+              employerFound: true,
+              siteId,
+              siteFound: true,
+              postcode: "DN2 4SF",
+              areaName: "Barnby Dun with Kirk Sandall",
+              managerId,
+              managerName: "Jane Smith",
+              managerFound: true,
+              managerSiteId: siteId,
+              managerSiteFound: true,
+              managerSitePostcode: "DN2 4SF",
+              managerSiteAreaName: "Barnby Dun with Kirk Sandall",
+              email: null,
+              phone: null,
+              startDate: "2024-07-15",
+              endDate: null,
+              endReason: null,
+            },
+          ],
+          history: [],
+          employers: [],
+          loadError: null,
+        },
+        employerRecord,
+        initialEmployerPanel: true,
+      },
+    );
+    const overview = html.indexOf('data-learner-tab="overview"');
+    const employerTab = html.indexOf('data-learner-tab="employer"');
+    const programme = html.indexOf('data-learner-tab="programme"');
+    const tutor = html.indexOf('data-learner-tab="tutor"');
+    const reviews = html.indexOf('data-learner-tab="reviews"');
+    expect(overview).toBeGreaterThan(-1);
+    expect(overview).toBeLessThan(employerTab);
+    expect(employerTab).toBeLessThan(programme);
+    expect(programme).toBeLessThan(tutor);
+    expect(tutor).toBeLessThan(reviews);
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain('data-learner-section="employer"');
+    expect(html).toContain("Edit employer details");
+    expect(html).toContain('data-employer-slideover="learner"');
+    expect(html).toContain('data-employer-close="true"');
+    expect(html).toContain('data-employer-backdrop="true"');
+    expect(html).toContain('data-employer-detail="GTA-EMP-000011"');
+    expect(html).toContain("Save name");
+    expect(html).toContain('data-current-apprentice="GTA-000002"');
+    expect(html).toContain('href="/administration/apprentices/GTA-000002"');
+    expect(html).not.toContain('data-employer-close="true" href=');
+  });
+
+  it("keeps a tutor on a read-only employer drawer without leaving the tab", () => {
+    nav.search = "tab=employer";
+    const html = render(
+      page({
+        currentEmployment: {
+          employerId: "GTA-EMP-000011",
+          companyName: "BCA",
+          postcode: "DN2 4SF",
+          areaName: "Barnby Dun",
+          managerName: "Jane Smith",
+          startDate: "2024-09-02",
+        },
+      }),
+      {
+        canAssign: false,
+        canManage: false,
+        employerRecord: {
+          employerId: "GTA-EMP-000011",
+          companyName: "BCA",
+          createdAt: "2026-11-09T12:00:00.000Z",
+          updatedAt: "2026-11-09T12:00:00.000Z",
+          sites: [],
+          managers: [],
+          placements: [],
+          pastPlacements: [],
+        },
+        initialEmployerPanel: true,
+      },
+    );
+    expect(html).toContain("View employer details");
+    expect(html).not.toContain("Edit employer details");
+    expect(html).toContain("You can view this employer. Only Administrator and Management can change it.");
+    expect(html).not.toContain("Save name");
+    expect(html).not.toContain("Add site");
+    expect(html).toContain('data-learner-tab="employer"');
+    expect(html).toContain('data-employer-slideover="learner"');
+    expect(html).toContain("<button");
+    expect(html).toContain('data-employer-close="true"');
   });
 
   it("shows a recorded exit and lets an administrator reverse it", () => {

@@ -1,6 +1,6 @@
 import { canManageApprenticeProgramme } from "@/features/administration/domain/apprentice-programme";
 import { isAssignedGtaId } from "@/features/administration/domain/apprentice-record";
-import { canAssignApprenticeTutor } from "@/features/administration/domain/apprentice-tutor";
+import { apprenticeLearnerPath, canAssignApprenticeTutor } from "@/features/administration/domain/apprentice-tutor";
 import { canManageEmployers, isAssignedEmployerId } from "@/features/administration/domain/employer-record";
 import { SEARCH_PAGE, type SearchFilter } from "./search-directory";
 
@@ -35,6 +35,15 @@ export function searchPanelAccess(session: SearchActor): SearchPanelAccess {
     canEditApprentice: canManageApprenticeProgramme(session),
     canAssignTutor: canAssignApprenticeTutor(session),
   };
+}
+
+/** Old search links used `open=apprentice:GTA-000002`. Those open the learner page. */
+export function apprenticeSearchRedirect(
+  workspace: SearchWorkspace,
+  selection: SearchSelection | null,
+): string | null {
+  if (selection?.kind !== "apprentice") return null;
+  return apprenticeLearnerPath(workspace, selection.id);
 }
 
 export function selectionOpenValue(selection: SearchSelection): string {

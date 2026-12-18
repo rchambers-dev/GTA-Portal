@@ -67,6 +67,53 @@ function joined(parts: Array<string | null | undefined>): string {
   return parts.map((part) => part?.trim() || "").filter(Boolean).join(" · ");
 }
 
+function countPhrase(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/** employer · site · postcode · manager · programme · tutor */
+export function formatApprenticeSearchDetail(parts: {
+  employer?: string | null;
+  site?: string | null;
+  postcode?: string | null;
+  manager?: string | null;
+  programme?: string | null;
+  tutor?: string | null;
+}): string {
+  return joined([parts.employer, parts.site, parts.postcode, parts.manager, parts.programme, parts.tutor]);
+}
+
+/** Sites and postcodes, then site, manager, and apprentice counts. */
+export function formatEmployerSearchDetail(input: {
+  places: readonly string[];
+  siteCount: number;
+  managerCount: number;
+  apprenticeCount: number;
+}): string {
+  const labels = input.places.map((place) => place.trim()).filter(Boolean);
+  const shown = labels.slice(0, 3);
+  const extra = labels.length - shown.length;
+  const placeLabel = extra > 0 ? `${shown.join(", ")} and ${extra} more` : shown.join(", ");
+  const counts = [
+    countPhrase(input.siteCount, "site", "sites"),
+    countPhrase(input.managerCount, "manager", "managers"),
+    countPhrase(input.apprenticeCount, "apprentice", "apprentices"),
+  ].join(" · ");
+  return placeLabel ? `${placeLabel} · ${counts}` : counts;
+}
+
+export function emptySearchDirectory(query: string, filter: SearchFilter): SearchDirectory {
+  return {
+    query,
+    filter,
+    learners: [],
+    employers: [],
+    candidates: [],
+    totals: { learners: 0, employers: 0, applicants: 0 },
+    loadError: null,
+  };
+}
+
 function hit(text: string, needle: string): boolean {
   return text.toLowerCase().includes(needle);
 }
@@ -91,9 +138,10 @@ export function searchDirectoryRows(input: {
   limits?: { learners?: number; employers?: number; applicants?: number };
 }): Pick<SearchDirectory, "learners" | "employers" | "candidates" | "totals"> {
   const needle = input.needle.trim().toLowerCase();
-  let learners = needle ? input.learners.filter((row) => hit(row.searchText, needle)) : [...input.learners];
-  let employers = needle ? input.employers.filter((row) => hit(row.searchText, needle)) : [...input.employers];
-  let candidates = needle ? input.candidates.filter((row) => hit(row.searchText, needle)) : [...input.candidates];
+  if (!needle) return emptySearchDirectory("", input.filter);
+  let learners = input.learners.filter((row) => hit(row.searchText, needle));
+  let employers = input.employers.filter((row) => hit(row.searchText, needle));
+  let candidates = input.candidates.filter((row) => hit(row.searchText, needle));
   if (input.filter === "in_learning") {
     learners = learners.filter((row) => row.inLearning);
   } else if (input.filter === "review_due") {
@@ -164,6 +212,7 @@ export async function readSearchDirectory(
 ): Promise<SearchDirectory> {
   const today = londonToday();
   const needle = query.trim();
+  if (!needle) return emptySearchDirectory("", filter);
 
   const withTest = "gta_id, first_name, middle_names, last_name, status, programme_id, is_test";
   const withoutTest = "gta_id, first_name, middle_names, last_name, status, programme_id";
@@ -258,14 +307,14 @@ export async function readSearchDirectory(
     const programme = row.programme_id ? programmeName.get(row.programme_id) || "" : "";
     const tutor = tutorByApprentice.get(row.gta_id) || "";
     const name = personName([row.first_name, row.middle_names, row.last_name]);
-    const detail = joined([
+    const detail = formatApprenticeSearchDetail({
       employer,
-      site?.area_name,
-      site?.postcode,
-      manager ? `Manager ${manager}` : "",
+      site: site?.area_name,
+      postcode: site?.postcode,
+      manager,
       programme,
-      tutor ? `Tutor ${tutor}` : "",
-    ]);
+      tutor,
+    });
     return {
       gtaId: row.gta_id,
       name,
@@ -297,25 +346,22 @@ export async function readSearchDirectory(
     managersByEmployer.set(manager.employer_id, list);
   }
   const placed = new Map<string, number>();
-  for (const learner of learnerRows) {
-    if (!learner.inLearning) continue;
-    const job = jobByApprentice.get(learner.gtaId);
-    if (!job?.employer_id) continue;
+  for (const job of jobByApprentice.values()) {
+    if (!job.employer_id) continue;
     placed.set(job.employer_id, (placed.get(job.employer_id) || 0) + 1);
   }
 
   const employerRows = (employers.error ? [] : employers.data).map((row) => {
     const siteList = sitesByEmployer.get(row.employer_id) ?? [];
     const managerList = (managersByEmployer.get(row.employer_id) ?? []).filter(Boolean);
-    const firstSite = siteList[0];
-    const learningCount = placed.get(row.employer_id) || 0;
+    const apprenticeCount = placed.get(row.employer_id) || 0;
     const name = row.company_name || row.employer_id;
-    const detail = joined([
-      siteList.length ? `${siteList.length} ${siteList.length === 1 ? "site" : "sites"}` : "",
-      firstSite ? [firstSite.area, firstSite.postcode].filter(Boolean).join(" ") : "",
-      managerList[0] ? `Manager ${managerList[0]}` : "",
-      learningCount ? `${learningCount} ${learningCount === 1 ? "apprentice" : "apprentices"} in learning` : "",
-    ]);
+    const detail = formatEmployerSearchDetail({
+      places: siteList.map((site) => [site.area, site.postcode].filter(Boolean).join(" ")),
+      siteCount: siteList.length,
+      managerCount: managerList.length,
+      apprenticeCount,
+    });
     return {
       id: row.employer_id,
       name,

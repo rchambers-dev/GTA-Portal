@@ -45,11 +45,13 @@ export function LearnerEmployerPanel({
   canEditEmployers,
   gtaId,
   placements,
+  onEditEmployer,
 }: {
   canManage: boolean;
   canEditEmployers: boolean;
   gtaId: string;
   placements: ApprenticePlacementPage;
+  onEditEmployer?: () => void;
 }) {
   const [editor, setEditor] = useState<null | { id: string | null; mode: EditorMode }>(null);
   const open = placements.current;
@@ -67,9 +69,21 @@ export function LearnerEmployerPanel({
         </p>
       ) : null}
       <section className={styles.learnerCard} aria-labelledby="current-placement-heading">
-        <h2 id="current-placement-heading" className={styles.formGroupTitle}>
-          Current placement
-        </h2>
+        <div className={styles.placementHead}>
+          <h2 id="current-placement-heading" className={styles.formGroupTitle}>
+            Current placement
+          </h2>
+          {onEditEmployer ? (
+            <button
+              type="button"
+              className={styles.secondaryBtn}
+              data-edit-employer-details="live"
+              onClick={onEditEmployer}
+            >
+              {canEditEmployers ? "Edit employer details" : "View employer details"}
+            </button>
+          ) : null}
+        </div>
         {open.length === 0 ? (
           <p className={styles.empty} role="status">
             No current placement.
@@ -78,7 +92,7 @@ export function LearnerEmployerPanel({
           <div className={styles.stack}>
             {open.map((row) => (
               <article key={row.id}>
-                <PlacementFacts row={row} />
+                <PlacementFacts row={row} onEditEmployer={onEditEmployer} />
                 {canManage && editor?.id !== row.id ? (
                   <div className={styles.learnerActions}>
                     <button
@@ -185,11 +199,26 @@ export function LearnerEmployerPanel({
   );
 }
 
-function PlacementFacts({ row }: { row: PlacementDetail }) {
+function PlacementFacts({
+  row,
+  onEditEmployer,
+}: {
+  row: PlacementDetail;
+  onEditEmployer?: () => void;
+}) {
+  const employerLabel = placementEmployerLabel(row);
   return (
     <dl className={styles.learnerFacts} data-current-placement={row.id}>
       <dt>Employer</dt>
-      <dd data-placement-employer={placementEmployerLabel(row)}>{placementEmployerLabel(row)}</dd>
+      <dd data-placement-employer={employerLabel}>
+        {onEditEmployer ? (
+          <button type="button" className={styles.linkButton} data-open-employer-details="true" onClick={onEditEmployer}>
+            {employerLabel}
+          </button>
+        ) : (
+          employerLabel
+        )}
+      </dd>
       <dt>Postcode</dt>
       <dd data-placement-postcode={placementDetailPostcode(row)}>{placementDetailPostcode(row)}</dd>
       <dt>Location</dt>
