@@ -77,7 +77,26 @@ describe("sidebar grouping", () => {
       const top = sections.find((section) => !section.title);
       expect(top?.items.map((item) => item.label)).not.toContain("Add apprentice");
       expect(top?.items.map((item) => item.label)).not.toContain("Closed days");
+      expect(top?.items.map((item) => item.label)).not.toContain("Apprentice progression BRAG");
       expect(top?.items.find((item) => item.href === `/${workspace}/search`)?.label).toBe("Directory");
+      const apprentice = sections.find((section) => section.title === "Apprentice");
+      if (workspace === "management") {
+        expect(apprentice?.items).toEqual([
+          {
+            href: "/management/apprentice-brag",
+            label: "Apprentice progression BRAG",
+            permission: PERMISSIONS.MANAGEMENT_PROGRAMME_SETUP,
+          },
+        ]);
+        const apprenticeIndex = sections.findIndex((section) => section.title === "Apprentice");
+        const apprenticeshipIndex = sections.findIndex(
+          (section) => section.title === "Apprenticeship Management",
+        );
+        expect(apprenticeIndex).toBeGreaterThan(0);
+        expect(apprenticeIndex).toBeLessThan(apprenticeshipIndex);
+      } else {
+        expect(apprentice).toBeUndefined();
+      }
       expect(marketing?.items.map((item) => item.label)).toEqual([
         "Overview",
         "Open days",
@@ -271,6 +290,26 @@ describe("sidebar grouping", () => {
     expect(
       recordsWithoutWorkspace.find((section) => section.title === "Staff Management")?.items.map((item) => item.label),
     ).toEqual(["Staff Records"]);
+  });
+
+  it("shows the Apprentice category only when progression BRAG is allowed", () => {
+    const hidden = resolveNavigation(session("management", [PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW]));
+    expect(hidden.some((section) => section.title === "Apprentice")).toBe(false);
+    const shown = resolveNavigation(
+      session("management", [PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW, PERMISSIONS.MANAGEMENT_PROGRAMME_SETUP]),
+    );
+    expect(shown.find((section) => section.title === "Apprentice")?.items.map((item) => item.label)).toEqual([
+      "Apprentice progression BRAG",
+    ]);
+    const administration = resolveNavigation(
+      session("administration", [PERMISSIONS.ADMIN_WORKSPACE_VIEW, PERMISSIONS.MANAGEMENT_PROGRAMME_SETUP]),
+    );
+    expect(administration.some((section) => section.title === "Apprentice")).toBe(false);
+    const screen = readFileSync(
+      path.join(process.cwd(), "src/features/programme-delivery/screens/ManagementApprenticeBragScreen.tsx"),
+      "utf8",
+    );
+    expect(screen).toContain('eyebrow="Apprentice › Apprentice progression BRAG"');
   });
 
   it("names the search route Directory in every workspace that lists it", () => {

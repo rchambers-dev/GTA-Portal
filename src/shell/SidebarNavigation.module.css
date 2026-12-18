@@ -151,7 +151,7 @@
   height: auto;
   box-sizing: border-box;
   margin: 0;
-  padding: 0;
+  padding: 0.35rem 0;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -189,14 +189,17 @@
   opacity: 0;
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
   line-height: 1.25;
+  max-height: 1.25em;
   transition: opacity 0.16s ease;
 }
 
 .sidebarSlot:hover .categoryLabel,
 .sidebar:focus-within .categoryLabel {
   opacity: 1;
+  overflow: visible;
+  white-space: normal;
+  max-height: none;
 }
 
 .chevronTrail {
@@ -234,15 +237,15 @@
   align-items: center;
   justify-content: start;
   column-gap: 0;
-  height: 2.5rem;
+  height: auto;
   min-height: 2.5rem;
   box-sizing: border-box;
-  padding: 0;
+  padding: 0.35rem 0;
   border-radius: var(--radius-md);
   font-family: var(--font-display);
   font-size: 0.92rem;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.25;
   color: var(--text-muted-inverse);
   transition:
     background-color var(--duration-fast, 0.15s) var(--ease-out, ease),
@@ -276,14 +279,17 @@
   opacity: 0;
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
-  line-height: 1.2;
+  line-height: 1.25;
+  max-height: 1.25em;
   transition: opacity 0.16s ease;
 }
 
 .sidebarSlot:hover .label,
 .sidebar:focus-within .label {
   opacity: 1;
+  overflow: visible;
+  white-space: normal;
+  max-height: none;
 }
 
 .premiumBadge {

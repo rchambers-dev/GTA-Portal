@@ -18,11 +18,15 @@ describe("open category heading", () => {
       expect(Math.abs(layout.open.iconLeft - layout.collapsed.iconLeft)).toBeLessThan(1);
       expect(layout.open.chevronDisplay).not.toBe("none");
       expect(layout.open.chevronLeft).toBeGreaterThan(layout.open.textRight);
-      expect(layout.open.whiteSpace).toBe("nowrap");
+      expect(layout.open.whiteSpace).toBe("normal");
+      expect(layout.collapsed.whiteSpace).toBe("nowrap");
+      expect(layout.collapsed.buttonHeight).toBeLessThan(48);
 
       expect(layout.long.iconDisplay).toBe("grid");
-      expect(layout.long.buttonHeight).toBeLessThan(48);
-      expect(layout.long.chevronLeft).toBeGreaterThan(layout.long.textLeft);
+      expect(layout.long.whiteSpace).toBe("normal");
+      expect(layout.long.lineCount).toBeGreaterThan(1);
+      expect(layout.long.buttonHeight).toBeGreaterThan(layout.collapsed.buttonHeight);
+      expect(layout.long.chevronLeft).toBeGreaterThan(layout.long.textRight);
 
       expect(layout.focused.iconDisplay).toBe("grid");
       expect(Math.abs(layout.focused.iconLeft - layout.collapsed.iconLeft)).toBeLessThan(1);

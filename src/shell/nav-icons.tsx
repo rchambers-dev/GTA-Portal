@@ -74,6 +74,7 @@ export function navGlyphForHref(href: string): NavGlyph {
   if (key === "/category/onboarding") return "person-plus";
   if (key === "/category/marketing") return "megaphone";
   if (key === "/category/staff") return "staff";
+  if (key === "/category/apprentice") return "person";
   if (key === "/category/apprenticeship") return "cap";
 
   if (key.includes("/employer-concerns")) return "alert";

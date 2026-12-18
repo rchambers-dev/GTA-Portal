@@ -5,6 +5,7 @@ export const SIDEBAR_FOCUS_GROUPS = [
   "Onboarding",
   "Marketing & Recruitment",
   "Staff Management",
+  "Apprentice",
   "Apprenticeship Management",
   "Reviews",
 ] as const;

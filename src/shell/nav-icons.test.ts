@@ -9,6 +9,7 @@ const expected: Record<string, NavGlyph> = {
   "/category/onboarding": "person-plus",
   "/category/marketing": "megaphone",
   "/category/staff": "staff",
+  "/category/apprentice": "person",
   "/category/apprenticeship": "cap",
   "/apprentice/dashboard": "dashboard",
   "/apprentice/learning": "book",
@@ -163,9 +164,12 @@ describe("navigation icon meanings", () => {
       "/category/onboarding",
       "/category/marketing",
       "/category/staff",
+      "/category/apprentice",
       "/category/apprenticeship",
     ].map(markup);
-    expect(new Set(categories).size).toBe(4);
+    expect(new Set(categories).size).toBe(5);
+    expect(markup("/category/apprentice")).toBe(markup("/apprentices"));
+    expect(markup("/category/apprentice")).not.toBe(markup("/category/apprenticeship"));
 
     for (const html of categories) {
       expect(html).toContain('aria-hidden="true"');

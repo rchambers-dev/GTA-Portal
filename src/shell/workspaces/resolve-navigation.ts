@@ -48,6 +48,19 @@ function reviewsSection(workspace: "administration" | "management") {
   };
 }
 
+function apprenticeSection() {
+  return {
+    title: "Apprentice",
+    items: [
+      {
+        href: "/management/apprentice-brag",
+        label: "Apprentice progression BRAG",
+        permission: PERMISSIONS.MANAGEMENT_PROGRAMME_SETUP,
+      },
+    ],
+  };
+}
+
 function apprenticeshipManagementSection(workspace: "administration" | "management") {
   const records = PERMISSIONS.ADMIN_RECORDS_MANAGE;
   const setup = PERMISSIONS.MANAGEMENT_PROGRAMME_SETUP;
@@ -224,12 +237,12 @@ export function resolveNavigation(session: EffectiveSession): NavSection[] {
         items: [
           { href: "/management/dashboard", label: "Management Dashboard", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
           { href: "/management/search", label: "Directory", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
-          { href: "/management/apprentice-brag", label: "Apprentice progression BRAG", permission: PERMISSIONS.MANAGEMENT_PROGRAMME_SETUP },
           { href: "/management/shared-drive", label: "Shared Drive", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
           { href: "/management/messages", label: "Messages", permission: PERMISSIONS.MESSAGES_VIEW },
           { href: "/management/safeguarding", label: "Safeguarding", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
         ],
       },
+      apprenticeSection(),
       apprenticeshipManagementSection("management"),
       staffSection("management"),
       marketingSection("management"),
