@@ -80,6 +80,7 @@ export type EmployerListItem = {
 };
 
 export type CurrentApprenticeEmployment = {
+  employerId?: string;
   companyName: string;
   postcode: string;
   areaName: string;

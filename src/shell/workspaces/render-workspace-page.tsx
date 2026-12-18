@@ -380,6 +380,7 @@ export async function renderWorkspacePage(
         learners={searchValue(search?.learners)}
         employers={searchValue(search?.employers)}
         applicants={searchValue(search?.applicants)}
+        open={searchValue(search?.open)}
       />
     );
   }
@@ -503,6 +504,7 @@ export async function renderWorkspacePage(
             learners={searchValue(search?.learners)}
             employers={searchValue(search?.employers)}
             applicants={searchValue(search?.applicants)}
+            open={searchValue(search?.open)}
           />
         );
       case "users":
@@ -618,6 +620,7 @@ export async function renderWorkspacePage(
             learners={searchValue(search?.learners)}
             employers={searchValue(search?.employers)}
             applicants={searchValue(search?.applicants)}
+            open={searchValue(search?.open)}
           />
         );
       case "accounts":

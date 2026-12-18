@@ -82,9 +82,88 @@
 .red { background: #fdecea; color: #8d2f22; }
 .green { background: #e7f4ee; color: #1f6b45; }
 .open { color: #24324f; font-weight: 700; text-decoration: none; }
-@media (max-width: 700px) {
+.nameLink { color: inherit; text-decoration: none; }
+.nameLink:hover .name { text-decoration: underline; }
+.split {
+  display: grid;
+  grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 8px;
+}
+.results { min-width: 0; }
+.detail {
+  min-width: 0;
+  position: sticky;
+  top: 12px;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  scroll-margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cardOn {
+  border-color: #24324f;
+  box-shadow: inset 3px 0 0 #24324f;
+}
+.back {
+  align-self: flex-start;
+  border: 1px solid #24324f;
+  background: #fff;
+  color: #24324f;
+  border-radius: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 8px 14px;
+}
+.record { display: flex; flex-direction: column; gap: 12px; }
+.recordHead { margin: 0; }
+.kicker {
+  margin: 0 0 4px;
+  color: #24324f;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.recordTitle {
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.recordHeading {
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 1rem;
+  margin: 0 0 8px;
+}
+.recordCard {
+  background: #fff;
+  border: 1px solid #d1d5de;
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+}
+.facts dt { color: #5c6478; }
+.facts dd { margin: 0; }
+.switch { color: #24324f; font-weight: 700; }
+.warn { color: #8d2f22; margin: 0; }
+@media (max-width: 800px) {
   .search { flex-direction: column; align-items: stretch; padding: 8px; }
   .search button { width: 100%; }
   .card { grid-template-columns: 1fr; }
   .chips { justify-content: flex-start; }
+  .split { grid-template-columns: 1fr; }
+  .detail {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .back { width: fit-content; }
 }

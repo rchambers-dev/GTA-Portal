@@ -58,6 +58,7 @@ function mapCurrentEmployment(
   manager: { first_name: string; middle_names: string | null; last_name: string } | null,
 ): CurrentApprenticeEmployment {
   return {
+    employerId: row.employer_id,
     companyName: employer?.company_name?.trim() || "Employer unavailable",
     postcode: site?.postcode ?? "",
     areaName: site?.area_name ?? "",
