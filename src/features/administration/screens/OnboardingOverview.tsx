@@ -18,7 +18,6 @@ export function OnboardingOverview({
   workspace: "administration" | "management";
 }) {
   const [site, setSite] = useState<string>("all");
-  const base = `/${workspace}/onboarding`;
   const siteLabel =
     TRAINING_SITES.find((item) => item.value === site)?.label ?? "All sites";
 
@@ -31,7 +30,7 @@ export function OnboardingOverview({
           <Link className={styles.primaryBtn} href={`/${workspace}/apprentices/new`}>
             Add apprentice
           </Link>
-          <Link className={styles.secondaryBtn} href={`${base}/employer`}>
+          <Link className={styles.secondaryBtn} href={`/${workspace}/employers/new`}>
             Add employer
           </Link>
         </div>

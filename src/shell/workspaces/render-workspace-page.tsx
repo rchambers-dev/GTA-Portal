@@ -43,6 +43,7 @@ import {
 import { AddApprenticeScreen } from "@/features/administration/screens/AddApprenticeScreen";
 import { ApprenticeLearnerScreen } from "@/features/administration/screens/ApprenticeLearnerScreen";
 import { apprenticeLearnerGtaId, legacyApprenticeLocation } from "@/features/administration/domain/apprentice-tutor";
+import { legacyEmployerLocation } from "@/features/administration/domain/employer-record";
 import { EmployersScreen } from "@/features/administration/screens/EmployersScreen";
 import { SearchScreen } from "@/features/search/screens/SearchScreen";
 import { AnalyticsScreen } from "@/features/reviews/screens/AnalyticsScreen";
@@ -162,7 +163,8 @@ function renderOnboarding(
   }
   const movedApprentice = legacyApprenticeLocation(workspace, segment, search);
   if (movedApprentice) permanentRedirect(movedApprentice);
-  if (segment === "onboarding/employer") return <EmployersScreen openId={searchValue(search?.open)} />;
+  const movedEmployer = legacyEmployerLocation(workspace, segment, search);
+  if (movedEmployer) permanentRedirect(movedEmployer);
   if (segment === "onboarding/directory" || segment === "onboarding/directory/apprentices") {
     return <OnboardingDirectory initialView="apprentices" />;
   }
@@ -353,6 +355,8 @@ export async function renderWorkspacePage(
 
   const movedApprentice = legacyApprenticeLocation(workspace, segment, search);
   if (movedApprentice) permanentRedirect(movedApprentice);
+  const movedEmployer = legacyEmployerLocation(workspace, segment, search);
+  if (movedEmployer) permanentRedirect(movedEmployer);
 
   if (segment === "account") {
     return <AccountScreen tab={searchValue(search?.tab)} />;
@@ -401,7 +405,7 @@ export async function renderWorkspacePage(
     }
   }
 
-  if (workspace === "staff" && segment === "onboarding/employer") {
+  if (workspace === "staff" && segment === "employers/new") {
     return <EmployersScreen openId={searchValue(search?.open)} />;
   }
 
@@ -481,6 +485,7 @@ export async function renderWorkspacePage(
 
   if (workspace === "administration" || workspace === "management") {
     if (segment === "apprentices/new") return <AddApprenticeScreen />;
+    if (segment === "employers/new") return <EmployersScreen openId={searchValue(search?.open)} />;
     const learnerGtaId = apprenticeLearnerGtaId(segment);
     if (learnerGtaId) {
       return (

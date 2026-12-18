@@ -353,7 +353,7 @@ export function ManagementApprenticeBragScreen() {
   return (
     <ApprenticePageShell
       title="Apprentice progression BRAG"
-      eyebrow="Management"
+      eyebrow="Apprentice › Apprentice progression BRAG"
     >
       <div className={styles.root}>
         <div className={deliveryStyles.purpose}>

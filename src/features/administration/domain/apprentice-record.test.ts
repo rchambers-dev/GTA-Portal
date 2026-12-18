@@ -363,7 +363,8 @@ describe("add apprentice record", () => {
     );
     expect(route).toContain('if (segment === "apprentices/new") return <AddApprenticeScreen />;');
     expect(route).not.toContain('ApprenticesVisualPreview mode="form"');
-    expect(route).toContain('if (segment === "onboarding/employer") return <EmployersScreen');
+    expect(route).toContain('if (segment === "employers/new") return <EmployersScreen');
+    expect(route).toContain("legacyEmployerLocation");
     expect(route).not.toContain('EmployersVisualPreview mode="form"');
   });
 });

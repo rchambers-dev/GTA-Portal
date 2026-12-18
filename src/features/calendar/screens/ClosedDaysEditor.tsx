@@ -220,7 +220,7 @@ export function ClosedDaysEditor({
     <div className={styles.page}>
       <header className={styles.top}>
         <div>
-          <p className={styles.crumb}>Management › Settings › Closed days</p>
+          <p className={styles.crumb}>Staff Management › Closed days</p>
           <h1>Closed days</h1>
           <div className={styles.sync}>
             <span className={styles.dot} />

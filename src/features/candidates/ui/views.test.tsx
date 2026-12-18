@@ -191,6 +191,8 @@ describe("candidates pages", () => {
       createElement(EmployersPage, { ...props, example: false, employerRows: employers }),
     );
     expect(employersHtml).toContain("Employers &amp; vacancies");
+    expect(employersHtml).toContain('href="/administration/employers/new"');
+    expect(employersHtml).not.toContain('href="/administration/onboarding/employer"');
     expect(employersHtml).not.toContain("offered to candidates");
     expect(employersHtml).toContain("table-scroll");
     expect(employersHtml).toContain("employer-name");

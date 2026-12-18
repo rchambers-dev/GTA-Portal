@@ -21,6 +21,7 @@ import {
   toSiteInsert,
   validateCompanyName,
   validateManagerInput,
+  legacyEmployerLocation,
   validateSiteInput,
   type EmployerListItem,
   type ValidatedManager,
@@ -194,6 +195,20 @@ describe("employer record", () => {
     expect(canManageEmployers(actor("Tutor", ["staff.workspace.view"]))).toBe(false);
     expect(canManageEmployers(actor("Administrator", []))).toBe(false);
     expect(canManageEmployers(null)).toBe(false);
+  });
+
+  it("redirects the old Add employers URL onto Add garage and keeps the query", () => {
+    expect(legacyEmployerLocation("administration", "onboarding/employer")).toBe(
+      "/administration/employers/new",
+    );
+    expect(legacyEmployerLocation("management", "onboarding/employer", { open: "GTA-EMP-000011" })).toBe(
+      "/management/employers/new?open=GTA-EMP-000011",
+    );
+    expect(
+      legacyEmployerLocation("staff", "onboarding/employer", { open: ["GTA-EMP-000001", "GTA-EMP-000002"] }),
+    ).toBe("/staff/employers/new?open=GTA-EMP-000001&open=GTA-EMP-000002");
+    expect(legacyEmployerLocation("administration", "onboarding/employers")).toBeNull();
+    expect(legacyEmployerLocation("administration", "employers/new")).toBeNull();
   });
 
   it("turns database constraints into field errors", () => {
@@ -474,7 +489,10 @@ describe("employer record", () => {
       path.join(root, "src/shell/workspaces/render-workspace-page.tsx"),
       "utf8",
     );
-    expect(route).toContain('if (segment === "onboarding/employer") return <EmployersScreen');
+    expect(route).toContain('if (segment === "employers/new") return <EmployersScreen');
+    expect(route).toContain("legacyEmployerLocation");
+    expect(route).toContain("permanentRedirect(movedEmployer)");
+    expect(route).not.toContain('if (segment === "onboarding/employer") return <EmployersScreen');
     expect(route).toContain("legacyApprenticeLocation");
     expect(route).toContain("permanentRedirect(movedApprentice)");
     expect(route).not.toContain('title="Apprentices"');

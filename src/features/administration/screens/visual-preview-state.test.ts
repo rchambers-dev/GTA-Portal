@@ -682,11 +682,15 @@ describe("lookup route and menu", () => {
     expect(nav).toContain('label: "Activity calendar"');
     expect(nav).toContain('label: "Actions"');
     expect(nav).toContain('label: "Reports"');
+    expect(nav).toContain('label: "Add garage"');
+    expect(nav).toContain("/employers/new");
     expect(nav).not.toContain('label: "Add employers",');
     expect(nav).not.toContain('label: "Add employer"');
     expect(nav).not.toContain('label: "Apprentices",');
     expect(nav).not.toContain("`${base}/apprentices`");
-    expect(nav).not.toContain('label: "Directory"');
+    expect(nav).toContain('label: "Directory"');
+    expect(nav).not.toContain('label: "Search"');
+    expect(nav).not.toContain("/onboarding/directory");
     expect(nav).not.toContain("Employer Records");
     expect(nav).toContain('label: "Apprentice Enrolments"');
   });
