@@ -42,7 +42,7 @@ export function EmployersForm({
   initialOpenId?: string | null;
 }) {
   const router = useRouter();
-  const pathname = usePathname() ?? "/administration/onboarding/employer";
+  const pathname = usePathname() ?? "/administration/employers/new";
   const workspace = apprenticeListWorkspace(pathname);
   const [rows, setRows] = useState(employers);
   const [loaded, setLoaded] = useState(employers);
@@ -129,7 +129,7 @@ export function EmployersForm({
 
   return (
     <ApprenticePageShell
-      eyebrow="Onboarding"
+      eyebrow="Apprenticeship Management"
       title="Add employers"
       description="Company name is required, and so is a first site with a postcode. The database assigns the employer ID."
     >

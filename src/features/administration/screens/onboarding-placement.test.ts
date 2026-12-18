@@ -71,7 +71,7 @@ describe("onboarding placement", () => {
     expect(html).toContain("Example preview. Nothing is loaded.");
     expect(html).toContain("—");
     expect(html).toContain('href="/administration/apprentices/new"');
-    expect(html).toContain('href="/administration/onboarding/employer"');
+    expect(html).toContain('href="/administration/employers/new"');
     expect(html).not.toContain("supabase");
   });
 
@@ -107,7 +107,9 @@ describe("onboarding placement", () => {
     );
     expect(nav).toContain('title: "Marketing & Recruitment"');
     expect(nav).toContain('label: "Employers & vacancies"');
-    expect(nav).not.toContain('label: "Directory"');
+    expect(nav).toContain('label: "Directory"');
+    expect(nav).not.toContain("/onboarding/directory");
+    expect(nav).not.toContain('label: "Search"');
     const html = renderToStaticMarkup(
       createElement(MarketingOverview, { workspace: "administration" }),
     );

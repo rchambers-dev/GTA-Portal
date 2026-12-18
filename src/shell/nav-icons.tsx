@@ -74,6 +74,7 @@ export function navGlyphForHref(href: string): NavGlyph {
   if (key === "/category/onboarding") return "person-plus";
   if (key === "/category/marketing") return "megaphone";
   if (key === "/category/staff") return "staff";
+  if (key === "/category/apprentice") return "person";
   if (key === "/category/apprenticeship") return "cap";
 
   if (key.includes("/employer-concerns")) return "alert";
@@ -85,7 +86,7 @@ export function navGlyphForHref(href: string): NavGlyph {
   if (key.includes("/onboarding/calendar")) return "calendar";
   if (key.includes("/onboarding/actions")) return "tasks";
   if (key.includes("/onboarding/reports")) return "chart";
-  if (key.includes("/onboarding/employer")) return "workplace-plus";
+  if (key.endsWith("/employers/new") || key.includes("/onboarding/employer")) return "workplace-plus";
   if (key.includes("/onboarding/directory")) return "directory";
   if (key.includes("/onboarding")) return "door";
   if (key.includes("/marketing")) return "megaphone";

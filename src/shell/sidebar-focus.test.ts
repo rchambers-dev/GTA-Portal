@@ -4,8 +4,10 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { NavSection } from "@/lib/portal/types";
+import { NavIcon } from "./nav-icons";
 import { SidebarSections } from "./SidebarNavigation";
 import {
+  SIDEBAR_FOCUS_GROUPS,
   activeHref,
   focusAfterNavigation,
   groupForPath,
@@ -29,7 +31,7 @@ const sections: NavSection[] = [
     ],
   },
   {
-    title: "Staff",
+    title: "Staff Management",
     items: [{ href: "/staff-records?from=administration", label: "Staff Records", permission: "admin.users.manage" }],
   },
   {
@@ -70,7 +72,8 @@ describe("sidebar category toggle", () => {
     const normal = renderNav("/administration/dashboard", null);
     expect(normal).toContain(">Onboarding<");
     expect(normal).toContain(">Marketing &amp; Recruitment<");
-    expect(normal).toContain(">Staff<");
+    expect(normal).toContain(">Staff Management<");
+    expect(normal).not.toContain("Staff Records");
     expect(normal).toContain(">Apprenticeship Management<");
     expect(normal).toContain("Administration Dashboard");
     expect(normal).not.toContain("Add apprentice");
@@ -124,6 +127,13 @@ describe("sidebar category toggle", () => {
     expect(css).toMatch(/\.link,\s*\.linkActive\s*\{[^}]*min-height:\s*2\.5rem/s);
     expect(css).toMatch(/\.categoryButton[\s\S]*text-transform:\s*none/);
     expect(css).toMatch(/\.categoryLabel\s*\{[^}]*white-space:\s*nowrap/s);
+    expect(css).toMatch(/\.categoryLabel\s*\{[^}]*line-height:\s*1\.25/s);
+    expect(css).toMatch(/\.sidebarSlot:hover \.categoryLabel,\s*\n\.sidebar:focus-within \.categoryLabel\s*\{[^}]*white-space:\s*normal/s);
+    expect(css).toMatch(/\.sidebarSlot:hover \.label,\s*\n\.sidebar:focus-within \.label\s*\{[^}]*white-space:\s*normal/s);
+    expect(css).toMatch(/\.link,\s*\.linkActive\s*\{[^}]*height:\s*auto/s);
+    expect(css).toMatch(/\.link,\s*\.linkActive\s*\{[^}]*line-height:\s*1\.25/s);
+    expect(css).toMatch(/\.link,\s*\.linkActive\s*\{[^}]*align-items:\s*center/s);
+    expect(css).not.toMatch(/text-overflow:\s*ellipsis/);
     expect(css).toMatch(/\.chevronTrail\s*\{[^}]*display:\s*none/s);
     expect(css).toContain(".sidebarSlot:hover .chevronTrail");
     expect(css).toContain(".sidebarSlot:hover .sidebar");
@@ -145,15 +155,129 @@ describe("sidebar category toggle", () => {
     );
     expect(icons.map(([name]) => name)).toEqual([
       "Apprenticeship Management",
-      "Staff",
+      "Staff Management",
       "Marketing &amp; Recruitment",
       "Onboarding",
     ]);
     expect(new Set(icons.map(([, svg]) => svg)).size).toBe(4);
+    expect(icons.find(([name]) => name === "Staff Management")?.[1]).toContain(
+      renderToStaticMarkup(createElement(NavIcon, { href: "/category/staff" })),
+    );
+    expect(SIDEBAR_FOCUS_GROUPS).toContain("Staff Management");
     expect(html).toContain('title="Apprenticeship Management"');
     expect(html).toContain('aria-label="Onboarding, show pages"');
     const open = renderNav("/administration/onboarding", "Onboarding");
     expect(open).toContain('aria-label="Onboarding, return to main navigation"');
     expect(open).toContain('data-chevron="left"');
+  });
+
+  it("focuses Apprenticeship Management for Add garage and Staff Management for Closed days", () => {
+    const nav: NavSection[] = [
+      {
+        title: "Apprenticeship Management",
+        items: [
+          { href: "/management/apprentices/new", label: "Add apprentice", permission: "admin.records.manage" },
+          { href: "/management/employers/new", label: "Add garage", permission: "admin.records.manage" },
+        ],
+      },
+      {
+        title: "Staff Management",
+        items: [
+          { href: "/staff-records?from=management", label: "Staff Records", permission: "admin.users.manage" },
+          {
+            href: "/management/settings/closed-days",
+            label: "Closed days",
+            permission: "management.workspace.view",
+          },
+        ],
+      },
+    ];
+    expect(groupForPath(nav, "/management/employers/new")).toBe("Apprenticeship Management");
+    expect(activeHref("/management/employers/new", nav[0].items)).toBe("/management/employers/new");
+    expect(initialFocus(nav, "/management/employers/new").focused).toBe("Apprenticeship Management");
+    expect(groupForPath(nav, "/management/settings/closed-days")).toBe("Staff Management");
+    expect(initialFocus(nav, "/management/settings/closed-days").focused).toBe("Staff Management");
+    const html = renderToStaticMarkup(
+      createElement(SidebarSections, {
+        navigation: nav,
+        pathname: "/management/settings/closed-days",
+        focused: "Staff Management",
+        onToggle: () => undefined,
+      }),
+    );
+    expect(html).toContain(">Staff Management<");
+    expect(html).toContain('href="/management/settings/closed-days"');
+    expect(html).toContain('aria-current="page"');
+    expect(html).not.toContain("Add garage");
+    const garage = renderToStaticMarkup(
+      createElement(SidebarSections, {
+        navigation: nav,
+        pathname: "/management/employers/new",
+        focused: "Apprenticeship Management",
+        onToggle: () => undefined,
+      }),
+    );
+    expect(garage).toContain("Add garage");
+    expect(garage).toContain('href="/management/employers/new"');
+    expect(garage).not.toContain("Closed days");
+  });
+
+  it("opens the Apprentice category for progression BRAG and uses the person icon", () => {
+    const nav: NavSection[] = [
+      {
+        items: [
+          { href: "/management/dashboard", label: "Management Dashboard", permission: "management.workspace.view" },
+        ],
+      },
+      {
+        title: "Apprentice",
+        items: [
+          {
+            href: "/management/apprentice-brag",
+            label: "Apprentice progression BRAG",
+            permission: "management.programme.setup",
+          },
+        ],
+      },
+      {
+        title: "Apprenticeship Management",
+        items: [
+          { href: "/management/programmes-records", label: "Apprenticeships", permission: "admin.records.manage" },
+        ],
+      },
+    ];
+    expect(SIDEBAR_FOCUS_GROUPS).toContain("Apprentice");
+    expect(groupForPath(nav, "/management/apprentice-brag")).toBe("Apprentice");
+    expect(groupForPath(nav, "/management/apprentice-brag/task/block-1")).toBe("Apprentice");
+    expect(initialFocus(nav, "/management/apprentice-brag").focused).toBe("Apprentice");
+    expect(activeHref("/management/apprentice-brag", nav[1].items)).toBe("/management/apprentice-brag");
+    const html = renderToStaticMarkup(
+      createElement(SidebarSections, {
+        navigation: nav,
+        pathname: "/management/dashboard",
+        focused: null,
+        onToggle: () => undefined,
+      }),
+    );
+    const icons = [...html.matchAll(/data-category-icon="([^"]+)"([\s\S]*?)<\/span>/g)].map(
+      (match) => [match[1], match[2]] as const,
+    );
+    expect(icons.map(([name]) => name)).toEqual(["Apprentice", "Apprenticeship Management"]);
+    expect(icons[0]?.[1]).toContain(
+      renderToStaticMarkup(createElement(NavIcon, { href: "/category/apprentice" })),
+    );
+    expect(icons[0]?.[1]).not.toBe(icons[1]?.[1]);
+    const open = renderToStaticMarkup(
+      createElement(SidebarSections, {
+        navigation: nav,
+        pathname: "/management/apprentice-brag",
+        focused: "Apprentice",
+        onToggle: () => undefined,
+      }),
+    );
+    expect(open).toContain(">Apprentice<");
+    expect(open).toContain("Apprentice progression BRAG");
+    expect(open).toContain('href="/management/apprentice-brag"');
+    expect(open).not.toContain("Apprenticeships");
   });
 });

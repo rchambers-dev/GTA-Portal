@@ -9,6 +9,7 @@ const expected: Record<string, NavGlyph> = {
   "/category/onboarding": "person-plus",
   "/category/marketing": "megaphone",
   "/category/staff": "staff",
+  "/category/apprentice": "person",
   "/category/apprenticeship": "cap",
   "/apprentice/dashboard": "dashboard",
   "/apprentice/learning": "book",
@@ -106,6 +107,9 @@ const expected: Record<string, NavGlyph> = {
   "/administration/reviews/tutor-reviews": "comment",
   "/administration/reviews/settings": "gear",
   "/administration/onboarding/employer": "workplace-plus",
+  "/administration/employers/new": "workplace-plus",
+  "/management/employers/new": "workplace-plus",
+  "/management/settings/closed-days": "calendar",
   "/administration/onboarding/directory": "directory",
   "/staff-records?from=administration": "staff",
   "/safeguarding/dashboard": "shield",
@@ -152,14 +156,20 @@ describe("navigation icon meanings", () => {
     expect(new Set(reviewIcons).size).toBe(reviewIcons.length);
     expect(markup("/category/onboarding")).toBe(markup("/administration/apprentices/new"));
     expect(markup("/category/onboarding")).not.toBe(markup("/administration/onboarding/employer"));
+    expect(markup("/administration/employers/new")).toBe(markup("/administration/onboarding/employer"));
+    expect(markup("/administration/employers/new")).not.toBe(markup("/administration/employers"));
+    expect(markup("/management/settings/closed-days")).toBe(markup("/administration/reviews/plan"));
 
     const categories = [
       "/category/onboarding",
       "/category/marketing",
       "/category/staff",
+      "/category/apprentice",
       "/category/apprenticeship",
     ].map(markup);
-    expect(new Set(categories).size).toBe(4);
+    expect(new Set(categories).size).toBe(5);
+    expect(markup("/category/apprentice")).toBe(markup("/apprentices"));
+    expect(markup("/category/apprentice")).not.toBe(markup("/category/apprenticeship"));
 
     for (const html of categories) {
       expect(html).toContain('aria-hidden="true"');

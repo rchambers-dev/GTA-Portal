@@ -210,6 +210,25 @@ export function canManageEmployers(session: PortalActor | null): boolean {
   return roleCanWrite && session.permissions.includes(PERMISSIONS.ADMIN_RECORDS_MANAGE);
 }
 
+/** Old Onboarding URL for Add garage. The query string, including an open employer, is kept. */
+export function legacyEmployerLocation(
+  workspace: string,
+  segment: string,
+  search?: Record<string, string | string[] | undefined>,
+): string | null {
+  if (segment !== "onboarding/employer") return null;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(search ?? {})) {
+    if (typeof value === "string") params.append(key, value);
+    else if (Array.isArray(value)) {
+      for (const item of value) params.append(key, item);
+    }
+  }
+  const query = params.toString();
+  const path = `/${workspace}/employers/new`;
+  return query ? `${path}?${query}` : path;
+}
+
 export function validateCompanyName(
   companyName: string,
 ): { ok: true; companyName: string } | { ok: false; fieldErrors: EmployerFieldErrors } {
