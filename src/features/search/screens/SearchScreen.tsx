@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { getSupabaseEffectiveSession } from "@/adapters/supabase/auth";
 import { loadEmployerRecord } from "@/features/administration/domain/employer-repository";
-import { emptySearchDirectory, loadSearchDirectory, parseSearchFilter, shownCount } from "../domain/search-directory";
+import { parseSearchCriteria, shouldBrowseSearch } from "../domain/search-criteria";
+import { emptySearchDirectory, loadSearchDirectory, loadSearchFilterOptions, shownCount } from "../domain/search-directory";
 import {
   apprenticeSearchRedirect,
   parseSearchSelection,
@@ -21,6 +22,12 @@ export async function SearchScreen({
   workspace,
   q,
   filter,
+  type,
+  status,
+  programme,
+  tutor,
+  review,
+  concern,
   learners,
   employers,
   applicants,
@@ -29,23 +36,30 @@ export async function SearchScreen({
   workspace: "staff" | "administration" | "management";
   q?: string;
   filter?: string;
+  type?: string;
+  status?: string;
+  programme?: string;
+  tutor?: string;
+  review?: string;
+  concern?: string;
   learners?: string;
   employers?: string;
   applicants?: string;
   open?: string;
 }) {
   const query = q?.trim() ?? "";
-  const selected = parseSearchFilter(filter);
+  const criteria = parseSearchCriteria({ filter, type, status, programme, tutor, review, concern });
   const parsed = parseSearchSelection(open);
   const apprenticeTarget = parsed.ok ? apprenticeSearchRedirect(workspace, parsed.selection) : null;
   if (apprenticeTarget) redirect(apprenticeTarget);
 
-  if (!query) {
-    if (open?.trim()) redirect(searchHref({ workspace, filter: selected }));
+  if (!shouldBrowseSearch(query, criteria)) {
+    if (open?.trim()) redirect(searchHref({ workspace, criteria }));
+    const options = await loadSearchFilterOptions();
     return (
       <SearchView
         workspace={workspace}
-        page={emptySearchDirectory("", selected)}
+        page={emptySearchDirectory(query, criteria, options)}
         selection={null}
         selectionInvalid={false}
         record={null}
@@ -56,7 +70,7 @@ export async function SearchScreen({
 
   const selection = parsed.ok && parsed.selection?.kind === "employer" ? parsed.selection : null;
   const sessionPromise = getSupabaseEffectiveSession();
-  const pagePromise = loadSearchDirectory(query, selected, {
+  const pagePromise = loadSearchDirectory(query, criteria, {
     learners: shownCount(learners),
     employers: shownCount(employers),
     applicants: shownCount(applicants),

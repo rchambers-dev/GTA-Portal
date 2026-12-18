@@ -5,14 +5,24 @@ import { apprenticeStatusLabel } from "@/features/administration/domain/apprenti
 import { londonToday } from "@/features/administration/domain/apprentice-tutor";
 import { excludeTestApprentices, isMissingTestColumn } from "@/features/administration/domain/test-apprentice";
 import { addDays } from "@/features/reviews/domain/plan-due";
+import {
+  effectiveSearchCriteria,
+  emptySearchCriteria,
+  hasActiveSearchFilters,
+  type SearchCriteria,
+  type SearchOption,
+} from "./search-criteria";
 
-export type SearchFilter = "all" | "in_learning" | "review_due" | "concern";
+export type { SearchCriteria, SearchOption } from "./search-criteria";
 
 export type SearchLearner = {
   gtaId: string;
   name: string;
   detail: string;
   searchText: string;
+  status: string;
+  programmeId: string | null;
+  tutorId: string | null;
   inLearning: boolean;
   reviewDue: boolean;
   concern: boolean;
@@ -31,6 +41,7 @@ export type SearchCandidate = {
   name: string;
   detail: string;
   searchText: string;
+  programmeId: string | null;
   statusLabel: string;
   active: boolean;
   reviewDue: boolean;
@@ -38,7 +49,9 @@ export type SearchCandidate = {
 
 export type SearchDirectory = {
   query: string;
-  filter: SearchFilter;
+  criteria: SearchCriteria;
+  programmes: SearchOption[];
+  tutors: SearchOption[];
   learners: SearchLearner[];
   employers: SearchEmployer[];
   candidates: SearchCandidate[];
@@ -52,11 +65,6 @@ export function shownCount(value: string | undefined): number {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed < SEARCH_PAGE) return SEARCH_PAGE;
   return Math.min(200, Math.floor(parsed));
-}
-
-export function parseSearchFilter(value: string | undefined): SearchFilter {
-  if (value === "in_learning" || value === "review_due" || value === "concern") return value;
-  return "all";
 }
 
 function personName(parts: Array<string | null | undefined>): string {
@@ -102,16 +110,45 @@ export function formatEmployerSearchDetail(input: {
   return placeLabel ? `${placeLabel} · ${counts}` : counts;
 }
 
-export function emptySearchDirectory(query: string, filter: SearchFilter): SearchDirectory {
+export function emptySearchDirectory(
+  query: string,
+  criteria: SearchCriteria = emptySearchCriteria(),
+  options?: { programmes?: SearchOption[]; tutors?: SearchOption[]; loadError?: string | null },
+): SearchDirectory {
   return {
     query,
-    filter,
+    criteria,
+    programmes: options?.programmes ?? [],
+    tutors: options?.tutors ?? [],
     learners: [],
     employers: [],
     candidates: [],
     totals: { learners: 0, employers: 0, applicants: 0 },
-    loadError: null,
+    loadError: options?.loadError ?? null,
   };
+}
+
+export function sortedSearchOptions(options: readonly SearchOption[]): SearchOption[] {
+  return options
+    .filter((option) => option.id && option.name.trim())
+    .map((option) => ({ id: option.id, name: option.name.trim() }))
+    .sort((left, right) => left.name.localeCompare(right.name, "en", { sensitivity: "base" }));
+}
+
+export function buildProgrammeOptions(rows: readonly { id: string; name: string | null }[]): SearchOption[] {
+  return sortedSearchOptions(rows.map((row) => ({ id: row.id, name: row.name || "" })));
+}
+
+/** Tutors who currently have an apprentice. Names come from their profile. */
+export function buildTutorOptions(
+  links: readonly { tutor_id: string }[],
+  profiles: readonly { id: string; display_name: string | null; email: string | null }[],
+): SearchOption[] {
+  const names = new Map(
+    profiles.map((profile) => [profile.id, profile.display_name?.trim() || profile.email?.trim() || ""]),
+  );
+  const ids = [...new Set(links.map((link) => link.tutor_id))];
+  return sortedSearchOptions(ids.map((id) => ({ id, name: names.get(id) || "" })));
 }
 
 function hit(text: string, needle: string): boolean {
@@ -129,30 +166,65 @@ function prettyDate(iso: string): string {
   }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
+function noRows(): Pick<SearchDirectory, "learners" | "employers" | "candidates" | "totals"> {
+  return {
+    learners: [],
+    employers: [],
+    candidates: [],
+    totals: { learners: 0, employers: 0, applicants: 0 },
+  };
+}
+
 export function searchDirectoryRows(input: {
   needle: string;
-  filter: SearchFilter;
+  criteria: SearchCriteria;
   learners: SearchLearner[];
   employers: SearchEmployer[];
   candidates: SearchCandidate[];
   limits?: { learners?: number; employers?: number; applicants?: number };
 }): Pick<SearchDirectory, "learners" | "employers" | "candidates" | "totals"> {
   const needle = input.needle.trim().toLowerCase();
-  if (!needle) return emptySearchDirectory("", input.filter);
-  let learners = input.learners.filter((row) => hit(row.searchText, needle));
-  let employers = input.employers.filter((row) => hit(row.searchText, needle));
-  let candidates = input.candidates.filter((row) => hit(row.searchText, needle));
-  if (input.filter === "in_learning") {
-    learners = learners.filter((row) => row.inLearning);
-  } else if (input.filter === "review_due") {
-    learners = learners.filter((row) => row.reviewDue);
-    candidates = candidates.filter((row) => row.reviewDue);
-    employers = [];
-  } else if (input.filter === "concern") {
-    learners = learners.filter((row) => row.concern);
+  if (!needle && !hasActiveSearchFilters(input.criteria)) return noRows();
+
+  const criteria = effectiveSearchCriteria(input.criteria);
+  let learners = needle ? input.learners.filter((row) => hit(row.searchText, needle)) : input.learners.slice();
+  let employers = needle ? input.employers.filter((row) => hit(row.searchText, needle)) : input.employers.slice();
+  let candidates = needle ? input.candidates.filter((row) => hit(row.searchText, needle)) : input.candidates.slice();
+
+  if (criteria.recordType === "apprentices") {
     employers = [];
     candidates = [];
+  } else if (criteria.recordType === "employers") {
+    learners = [];
+    candidates = [];
+  } else if (criteria.recordType === "applicants") {
+    learners = [];
+    employers = [];
   }
+
+  if (criteria.recordType !== "employers") {
+    if (criteria.recordType !== "applicants") {
+      if (criteria.status) learners = learners.filter((row) => row.status === criteria.status);
+      if (criteria.tutorId) learners = learners.filter((row) => row.tutorId === criteria.tutorId);
+      if (criteria.concern) learners = learners.filter((row) => row.concern);
+      if (criteria.programmeId) learners = learners.filter((row) => row.programmeId === criteria.programmeId);
+      if (criteria.reviewDue) learners = learners.filter((row) => row.reviewDue);
+    }
+    if (criteria.recordType !== "apprentices") {
+      if (criteria.programmeId) candidates = candidates.filter((row) => row.programmeId === criteria.programmeId);
+      if (criteria.reviewDue) candidates = candidates.filter((row) => row.reviewDue);
+    }
+    if (criteria.recordType === "all") {
+      const apprenticeOnly = Boolean(criteria.status || criteria.tutorId || criteria.concern);
+      if (apprenticeOnly) {
+        employers = [];
+        candidates = [];
+      } else if (criteria.programmeId || criteria.reviewDue) {
+        employers = [];
+      }
+    }
+  }
+
   const byName = (left: { name: string }, right: { name: string }) => left.name.localeCompare(right.name);
   learners.sort(byName);
   employers.sort(byName);
@@ -182,11 +254,33 @@ type ApprenticeRow = {
 
 export async function loadSearchDirectory(
   query: string,
-  filter: SearchFilter,
+  criteria: SearchCriteria,
   limits?: { learners?: number; employers?: number; applicants?: number },
 ): Promise<SearchDirectory> {
   const supabase = await createSupabaseServerClient();
-  return readSearchDirectory(supabase, query, filter, limits);
+  return readSearchDirectory(supabase, query, criteria, limits);
+}
+
+export async function loadSearchFilterOptions(): Promise<{
+  programmes: SearchOption[];
+  tutors: SearchOption[];
+  loadError: string | null;
+}> {
+  const supabase = await createSupabaseServerClient();
+  const [programmes, tutorLinks, profiles] = await Promise.all([
+    supabase.from("programmes").select("id, name"),
+    supabase.from("apprentice_tutors").select("tutor_id").is("end_date", null),
+    supabase.from("profiles").select("id, display_name, email"),
+  ]);
+  return {
+    programmes: buildProgrammeOptions((programmes.data ?? []) as { id: string; name: string | null }[]),
+    tutors: buildTutorOptions(
+      (tutorLinks.data ?? []) as { tutor_id: string }[],
+      (profiles.data ?? []) as { id: string; display_name: string | null; email: string | null }[],
+    ),
+    loadError:
+      [programmes.error?.message, tutorLinks.error?.message, profiles.error?.message].filter(Boolean).join(" ") || null,
+  };
 }
 
 async function everyPage<T>(
@@ -207,12 +301,12 @@ async function everyPage<T>(
 export async function readSearchDirectory(
   supabase: SupabaseClient,
   query: string,
-  filter: SearchFilter,
+  criteria: SearchCriteria,
   limits?: { learners?: number; employers?: number; applicants?: number },
 ): Promise<SearchDirectory> {
   const today = londonToday();
   const needle = query.trim();
-  if (!needle) return emptySearchDirectory("", filter);
+  if (!needle && !hasActiveSearchFilters(criteria)) return emptySearchDirectory(needle, criteria);
 
   const withTest = "gta_id, first_name, middle_names, last_name, status, programme_id, is_test";
   const withoutTest = "gta_id, first_name, middle_names, last_name, status, programme_id";
@@ -273,11 +367,14 @@ export async function readSearchDirectory(
       row.display_name?.trim() || row.email?.trim() || "",
     ]),
   );
-  const tutorByApprentice = new Map(
-    ((tutorLinks.data ?? []) as { apprentice_id: string; tutor_id: string }[]).map((row) => [
-      row.apprentice_id,
-      tutorName.get(row.tutor_id) || "",
-    ]),
+  const tutorByApprentice = new Map<string, { id: string; name: string }>();
+  for (const row of (tutorLinks.data ?? []) as { apprentice_id: string; tutor_id: string }[]) {
+    tutorByApprentice.set(row.apprentice_id, { id: row.tutor_id, name: tutorName.get(row.tutor_id) || "" });
+  }
+  const programmeChoices = buildProgrammeOptions((programmes.data ?? []) as { id: string; name: string | null }[]);
+  const tutorChoices = buildTutorOptions(
+    (tutorLinks.data ?? []) as { tutor_id: string }[],
+    (profiles.data ?? []) as { id: string; display_name: string | null; email: string | null }[],
   );
   const jobByApprentice = new Map(
     ((employments.data ?? []) as {
@@ -305,7 +402,7 @@ export async function readSearchDirectory(
     const employer = job?.employer_id ? companyName.get(job.employer_id) || "" : "";
     const manager = job?.manager_id ? managerName.get(job.manager_id) || "" : "";
     const programme = row.programme_id ? programmeName.get(row.programme_id) || "" : "";
-    const tutor = tutorByApprentice.get(row.gta_id) || "";
+    const tutor = tutorByApprentice.get(row.gta_id);
     const name = personName([row.first_name, row.middle_names, row.last_name]);
     const detail = formatApprenticeSearchDetail({
       employer,
@@ -313,13 +410,16 @@ export async function readSearchDirectory(
       postcode: site?.postcode,
       manager,
       programme,
-      tutor,
+      tutor: tutor?.name,
     });
     return {
       gtaId: row.gta_id,
       name,
       detail,
-      searchText: [name, row.gta_id, employer, site?.area_name, site?.postcode, manager, programme, tutor].join(" "),
+      searchText: [name, row.gta_id, employer, site?.area_name, site?.postcode, manager, programme, tutor?.name].join(" "),
+      status: row.status,
+      programmeId: row.programme_id,
+      tutorId: tutor?.id ?? null,
       inLearning: row.status === "in_learning",
       reviewDue: reviewDue.has(row.gta_id),
       concern: concernIds.has(row.gta_id),
@@ -413,6 +513,7 @@ export async function readSearchDirectory(
       name,
       detail,
       searchText: [name, row.candidate_id, employer, site?.postcode, programme, centre, row.email, row.phone].join(" "),
+      programmeId: row.programme_id,
       statusLabel: active ? "Active" : row.status.replaceAll("_", " "),
       active,
       reviewDue: Boolean(row.review_due_on && row.review_due_on.slice(0, 10) <= today),
@@ -421,12 +522,22 @@ export async function readSearchDirectory(
 
   const matched = searchDirectoryRows({
     needle,
-    filter,
+    criteria,
     limits,
     learners: learnerRows,
     employers: employerRows,
     candidates: candidates.error ? [] : candidateRows,
   });
-  const problem = [apprentices.error?.message, employments.error?.message, employers.error?.message].filter(Boolean).join(" ") || null;
-  return { query, filter, ...matched, loadError: problem };
+  const problem =
+    [
+      apprentices.error?.message,
+      employments.error?.message,
+      employers.error?.message,
+      programmes.error?.message,
+      tutorLinks.error?.message,
+      profiles.error?.message,
+    ]
+      .filter(Boolean)
+      .join(" ") || null;
+  return { query, criteria, programmes: programmeChoices, tutors: tutorChoices, ...matched, loadError: problem };
 }

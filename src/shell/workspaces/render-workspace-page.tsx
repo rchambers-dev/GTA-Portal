@@ -91,6 +91,29 @@ function searchValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
+function renderSearch(
+  workspace: "staff" | "administration" | "management",
+  search?: Record<string, string | string[] | undefined>,
+) {
+  return (
+    <SearchScreen
+      workspace={workspace}
+      q={searchValue(search?.q)}
+      filter={searchValue(search?.filter)}
+      type={searchValue(search?.type)}
+      status={searchValue(search?.status)}
+      programme={searchValue(search?.programme)}
+      tutor={searchValue(search?.tutor)}
+      review={searchValue(search?.review)}
+      concern={searchValue(search?.concern)}
+      learners={searchValue(search?.learners)}
+      employers={searchValue(search?.employers)}
+      applicants={searchValue(search?.applicants)}
+      open={searchValue(search?.open)}
+    />
+  );
+}
+
 function reviewSettingsPage(
   workspace: "administration" | "management",
   search?: Record<string, string | string[] | undefined>,
@@ -372,17 +395,7 @@ export async function renderWorkspacePage(
   }
 
   if (workspace === "staff" && segment === "search") {
-    return (
-      <SearchScreen
-        workspace="staff"
-        q={searchValue(search?.q)}
-        filter={searchValue(search?.filter)}
-        learners={searchValue(search?.learners)}
-        employers={searchValue(search?.employers)}
-        applicants={searchValue(search?.applicants)}
-        open={searchValue(search?.open)}
-      />
-    );
+    return renderSearch("staff", search);
   }
 
   if (workspace === "staff") {
@@ -496,17 +509,7 @@ export async function renderWorkspacePage(
       case "dashboard":
         return <AdministrationDashboardScreen />;
       case "search":
-        return (
-          <SearchScreen
-            workspace="administration"
-            q={searchValue(search?.q)}
-            filter={searchValue(search?.filter)}
-            learners={searchValue(search?.learners)}
-            employers={searchValue(search?.employers)}
-            applicants={searchValue(search?.applicants)}
-            open={searchValue(search?.open)}
-          />
-        );
+        return renderSearch("administration", search);
       case "users":
         redirect("/administration/onboarding/directory/apprentices");
       case "enrolments":
@@ -612,17 +615,7 @@ export async function renderWorkspacePage(
       case "dashboard":
         return <ManagementDashboardScreen />;
       case "search":
-        return (
-          <SearchScreen
-            workspace="management"
-            q={searchValue(search?.q)}
-            filter={searchValue(search?.filter)}
-            learners={searchValue(search?.learners)}
-            employers={searchValue(search?.employers)}
-            applicants={searchValue(search?.applicants)}
-            open={searchValue(search?.open)}
-          />
-        );
+        return renderSearch("management", search);
       case "accounts":
         return <AdminUsersScreen scope="apprentice" eyebrow="Management" />;
       case "staff-accounts":

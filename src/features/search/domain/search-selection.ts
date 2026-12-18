@@ -2,7 +2,8 @@ import { canManageApprenticeProgramme } from "@/features/administration/domain/a
 import { isAssignedGtaId } from "@/features/administration/domain/apprentice-record";
 import { apprenticeLearnerPath, canAssignApprenticeTutor } from "@/features/administration/domain/apprentice-tutor";
 import { canManageEmployers, isAssignedEmployerId } from "@/features/administration/domain/employer-record";
-import { SEARCH_PAGE, type SearchFilter } from "./search-directory";
+import { emptySearchCriteria, type SearchCriteria } from "./search-criteria";
+import { SEARCH_PAGE } from "./search-directory";
 
 export type SearchWorkspace = "staff" | "administration" | "management";
 
@@ -75,14 +76,20 @@ export function parseSearchSelection(value: string | undefined): SearchSelection
 export function searchHref(input: {
   workspace: SearchWorkspace;
   query?: string;
-  filter?: SearchFilter;
+  criteria?: SearchCriteria;
   shown?: { learners?: number; employers?: number; applicants?: number };
   selection?: SearchSelection | null;
 }): string {
   const params = new URLSearchParams();
   const query = input.query?.trim() ?? "";
   if (query) params.set("q", query);
-  if (input.filter && input.filter !== "all") params.set("filter", input.filter);
+  const criteria = input.criteria ?? emptySearchCriteria();
+  if (criteria.recordType !== "all") params.set("type", criteria.recordType);
+  if (criteria.status) params.set("status", criteria.status);
+  if (criteria.programmeId) params.set("programme", criteria.programmeId);
+  if (criteria.tutorId) params.set("tutor", criteria.tutorId);
+  if (criteria.reviewDue) params.set("review", "1");
+  if (criteria.concern) params.set("concern", "1");
   const shown = input.shown;
   if (shown?.learners && shown.learners > SEARCH_PAGE) params.set("learners", String(shown.learners));
   if (shown?.employers && shown.employers > SEARCH_PAGE) params.set("employers", String(shown.employers));
