@@ -222,7 +222,6 @@ export function ClosedDaysEditor({
         <div>
           <p className={styles.crumb}>Management › Settings › Closed days</p>
           <h1>Closed days</h1>
-          <p className={styles.lede}>Management enters each closed day once, and it applies to both sites. On a closed day nothing can be booked, picked, routed or planned: no reviews, visits, phone calls, route days or Applicant interviews.</p>
           <div className={styles.sync}>
             <span className={styles.dot} />
             Bank holidays sync automatically from gov.uk (England & Wales) every day at 06:00. Last checked {checked}.

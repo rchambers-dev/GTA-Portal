@@ -17,21 +17,19 @@ export function OnboardingDirectory({
   lockView = false,
   eyebrow = "Onboarding",
   title = "Directory",
-  description = "Example records only. Saving is disabled.",
   notice = "EXAMPLE DATA. Saving is disabled. Search filters this example list only.",
 }: {
   initialView?: DirectoryView;
   lockView?: boolean;
   eyebrow?: string;
   title?: string;
-  description?: string;
   notice?: string;
 }) {
   const [view, setView] = useState<DirectoryView>(initialView);
   const [query, setQuery] = useState("");
 
   return (
-    <ApprenticePageShell eyebrow={eyebrow} title={title} description={description}>
+    <ApprenticePageShell eyebrow={eyebrow} title={title}>
       <div className={styles.stack} data-directory-view={view}>
         <p className={styles.previewBanner} role="status">
           {notice}

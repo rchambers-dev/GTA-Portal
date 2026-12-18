@@ -224,7 +224,6 @@ export function ActionCentreScreen({ filters }: Props) {
     <MentorPageShell
       eyebrow="Progress Mentor · Reviews & Actions"
       title="Action Centre"
-      description="Work agreed in reviews (and other sources). Chase here, then take Yes / No / Why back into the next review."
       fromLifecycle={fromLifecycle}
       toolbar={
         <input

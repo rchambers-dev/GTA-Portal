@@ -149,7 +149,6 @@ export function AddApprenticeForm({
     <ApprenticePageShell
       eyebrow="Apprenticeship Management"
       title="Add apprentice"
-      description="First name and last name are required. The database assigns the GTA ID when the apprentice is saved."
     >
       <div className={styles.stack} data-add-apprentice="live">
         {loadError ? (

@@ -9,7 +9,7 @@
   font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
   font-size: 1.7rem;
   letter-spacing: -0.02em;
-  margin: 0 0 6px;
+  margin: 0 0 14px;
 }
 .lead { margin: 0 0 16px; color: #5c6478; max-width: 46rem; line-height: 1.5; }
 .search {

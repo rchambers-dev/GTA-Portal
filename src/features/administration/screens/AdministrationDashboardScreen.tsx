@@ -54,7 +54,6 @@ export function AdministrationDashboardScreen() {
     <ApprenticePageShell
       eyebrow="Administration"
       title="Administration Dashboard"
-      description="Apprentice path only: intake → enrol on a programme → enable their portal. Transfers cover college-day / group and employer moves. Staff accounts sit on Management."
       actions={
         <div className={styles.toolbarActions}>
           <Link href="/administration/intake" className={styles.primaryBtn}>

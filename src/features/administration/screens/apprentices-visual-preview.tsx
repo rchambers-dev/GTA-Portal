@@ -288,11 +288,6 @@ export function ApprenticesVisualPreview({
     <ApprenticePageShell
       eyebrow={mode === "form" ? "Onboarding" : "Apprentices"}
       title={mode === "form" ? "Add apprentice" : "Apprentices"}
-      description={
-        mode === "form"
-          ? "Example data only. Saving is disabled."
-          : "Search the list, or open Add apprentice. Example data only. Saving is disabled."
-      }
       actions={
         mode === "page" ? (
           <button

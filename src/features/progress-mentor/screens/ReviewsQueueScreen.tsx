@@ -28,7 +28,6 @@ import {
   softItemsIncomplete,
 } from "../domain/reviews/readiness";
 import {
-  REVIEW_CYCLE_WEEKS,
   REVIEW_READY_LEAD_DAYS,
   daysUntilReadyBy,
 } from "../domain/reviews/policy";
@@ -385,7 +384,6 @@ export function ReviewsQueueScreen({ filters, permissions = [] }: Props) {
     <MentorPageShell
       eyebrow="Progress Mentor · Reviews & Actions"
       title="Reviews"
-      description={`Every ${REVIEW_CYCLE_WEEKS} weeks · be ready ${REVIEW_READY_LEAD_DAYS} days before the due date.`}
       fromLifecycle={fromLifecycle}
       toolbar={
         <div className={styles.toolbarRow}>

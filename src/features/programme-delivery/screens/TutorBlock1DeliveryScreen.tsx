@@ -402,7 +402,6 @@ export function TutorBlock1DeliveryScreen({
     <ApprenticePageShell
       eyebrow={`Tutor · Block ${blockNumber}`}
       title={`Block ${blockNumber} Sessions`}
-      description="See the approved teaching package, then release learning to your teaching group."
     >
       <div className={styles.root}>
         <div className={styles.toolbar}>

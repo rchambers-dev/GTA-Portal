@@ -867,7 +867,6 @@ export function AdminEnrolmentsScreen() {
     <ApprenticePageShell
       eyebrow="Administration"
       title="Apprentice Enrolments"
-      description="Enrol apprentices who are already on the system onto a programme — employer, intake, GTA Programme Version and teaching group. Transfer can change intake, teaching group and employer independently. Personal details are captured once in Apprentice Intake."
       actions={
         <div className={styles.toolbarActions}>
           <button

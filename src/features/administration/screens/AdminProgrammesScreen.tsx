@@ -149,7 +149,6 @@ export function AdminProgrammesScreen() {
     <ApprenticePageShell
       eyebrow="Administration"
       title="Apprenticeships"
-      description="View apprenticeship standards and who is enrolled. Programme setup is managed by Management — this page is read-only."
     >
       <div className={styles.stack}>
         <div className={styles.searchBlock}>

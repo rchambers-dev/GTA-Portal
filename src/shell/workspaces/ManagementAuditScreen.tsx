@@ -9,9 +9,6 @@ export function ManagementAuditScreen() {
   return (
     <div className={styles.root}>
       <h1 className={styles.title}>Audit History</h1>
-      <p className={styles.lead}>
-        Append-only audit log for temporary responsibility changes in this session.
-      </p>
 
       {auditLog.length === 0 ? (
         <p className={styles.empty}>No audit events yet. Grant or revoke access on Roles &amp; Responsibilities.</p>

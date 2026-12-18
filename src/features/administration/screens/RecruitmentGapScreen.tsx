@@ -7,16 +7,14 @@ import styles from "./admin-pages.module.css";
 export function RecruitmentGapScreen({
   eyebrow,
   title,
-  description,
   gaps,
 }: {
   eyebrow: string;
   title: string;
-  description: string;
   gaps: string[];
 }) {
   return (
-    <ApprenticePageShell eyebrow={eyebrow} title={title} description={description}>
+    <ApprenticePageShell eyebrow={eyebrow} title={title}>
       <div className={styles.stack} data-recruitment-gap={title}>
         <p className={styles.previewBanner} role="status">
           NOT BUILT. Saving is disabled. No records are loaded, and none of these rules are enforced.

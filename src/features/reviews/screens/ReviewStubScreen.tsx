@@ -6,7 +6,6 @@ export function ReviewStubScreen({ title }: { title: string }) {
     <ApprenticePageShell
       eyebrow="Reviews"
       title={title}
-      description="This page comes later. Plan is the screen that is ready."
     >
       <section className={styles.stubCard}>
         <h2>{title}</h2>

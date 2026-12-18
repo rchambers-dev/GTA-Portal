@@ -325,7 +325,6 @@ export function AdminEmployersScreenLive() {
     <ApprenticePageShell
       eyebrow="Administration"
       title="Employer Records"
-      description="Garage and workplace details, plus which apprentices are linked to each one."
       actions={
         <button type="button" className={styles.primaryBtn} onClick={openCreate}>
           Add garage

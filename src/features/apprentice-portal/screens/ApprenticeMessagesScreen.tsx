@@ -125,10 +125,8 @@ function AvatarStack({
 
 export function ApprenticeMessagesScreen({
   eyebrow = "Apprentice portal",
-  description = "Message one person, or start a group with teachers and others in your scope.",
 }: {
   eyebrow?: string;
-  description?: string;
 } = {}) {
   const {
     selfContactId,
@@ -303,7 +301,6 @@ export function ApprenticeMessagesScreen({
   return (
     <ApprenticePageShell
       title="Messages"
-      description={description}
       eyebrow={eyebrow}
       fill
       compactHeader

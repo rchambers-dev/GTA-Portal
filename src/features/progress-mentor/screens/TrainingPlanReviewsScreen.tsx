@@ -8,7 +8,6 @@ export function TrainingPlanReviewsScreen() {
     <MentorPageShell
       eyebrow="Progress Mentor · Training Plans"
       title="Tripartite Training Plan Reviews"
-      description="Review apprentice, employer, and provider commitments before signing the training plan agreement."
     >
       <TrainingPlanAgreementPanel
         audience="mentor"

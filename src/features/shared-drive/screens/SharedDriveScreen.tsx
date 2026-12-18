@@ -10,26 +10,10 @@ export type SharedDriveAudience =
   | "quality";
 
 const AUDIENCE_COPY = {
-  administration: {
-    eyebrow: "Administration",
-    description:
-      "Open GTA’s tenant Shared Drive without leaving the portal. Folder access follows your Microsoft account — the same permissions you already have in the tenant.",
-  },
-  management: {
-    eyebrow: "Management",
-    description:
-      "Policies, templates, and shared packs for leadership. Access is controlled by your Microsoft tenant membership, not a second set of portal passwords.",
-  },
-  staff: {
-    eyebrow: "Staff",
-    description:
-      "Teaching and mentor files from the GTA Shared Drive, inside your workspace. You only see folders your tenant account is allowed to open.",
-  },
-  quality: {
-    eyebrow: "Quality",
-    description:
-      "Quality packs and shared evidence folders from the tenant Shared Drive. Permissions stay with Microsoft — this page is the in-portal door.",
-  },
+  administration: { eyebrow: "Administration" },
+  management: { eyebrow: "Management" },
+  staff: { eyebrow: "Staff" },
+  quality: { eyebrow: "Quality" },
 } as const;
 
 /**
@@ -47,7 +31,6 @@ export function SharedDriveScreen({
     <ApprenticePageShell
       eyebrow={copy.eyebrow}
       title="Shared Drive"
-      description={copy.description}
       fill
       compactHeader
     >

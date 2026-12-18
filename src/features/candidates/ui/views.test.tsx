@@ -190,7 +190,7 @@ describe("candidates pages", () => {
     const employersHtml = renderToStaticMarkup(
       createElement(EmployersPage, { ...props, example: false, employerRows: employers }),
     );
-    expect(employersHtml).toContain("offered to applicants");
+    expect(employersHtml).toContain("Employers &amp; vacancies");
     expect(employersHtml).not.toContain("offered to candidates");
     expect(employersHtml).toContain("table-scroll");
     expect(employersHtml).toContain("employer-name");

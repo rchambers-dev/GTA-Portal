@@ -131,7 +131,6 @@ export function EmployersForm({
     <ApprenticePageShell
       eyebrow="Onboarding"
       title="Add employers"
-      description="Company name is required, and so is a first site with a postcode. The database assigns the employer ID."
     >
       <div className={styles.stack} data-employers="live">
         {loadError ? (

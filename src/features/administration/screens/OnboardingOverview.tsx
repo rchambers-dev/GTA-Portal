@@ -26,7 +26,6 @@ export function OnboardingOverview({
     <ApprenticePageShell
       eyebrow="Onboarding"
       title="Overview"
-      description="Example preview of the recruitment overview. Saving is disabled."
       actions={
         <div className={styles.toolbarActions}>
           <Link className={styles.primaryBtn} href={`/${workspace}/apprentices/new`}>
