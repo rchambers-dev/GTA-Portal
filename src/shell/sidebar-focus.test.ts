@@ -4,8 +4,10 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { NavSection } from "@/lib/portal/types";
+import { NavIcon } from "./nav-icons";
 import { SidebarSections } from "./SidebarNavigation";
 import {
+  SIDEBAR_FOCUS_GROUPS,
   activeHref,
   focusAfterNavigation,
   groupForPath,
@@ -29,7 +31,7 @@ const sections: NavSection[] = [
     ],
   },
   {
-    title: "Staff",
+    title: "Staff Management",
     items: [{ href: "/staff-records?from=administration", label: "Staff Records", permission: "admin.users.manage" }],
   },
   {
@@ -70,7 +72,8 @@ describe("sidebar category toggle", () => {
     const normal = renderNav("/administration/dashboard", null);
     expect(normal).toContain(">Onboarding<");
     expect(normal).toContain(">Marketing &amp; Recruitment<");
-    expect(normal).toContain(">Staff<");
+    expect(normal).toContain(">Staff Management<");
+    expect(normal).not.toContain("Staff Records");
     expect(normal).toContain(">Apprenticeship Management<");
     expect(normal).toContain("Administration Dashboard");
     expect(normal).not.toContain("Add apprentice");
@@ -145,15 +148,70 @@ describe("sidebar category toggle", () => {
     );
     expect(icons.map(([name]) => name)).toEqual([
       "Apprenticeship Management",
-      "Staff",
+      "Staff Management",
       "Marketing &amp; Recruitment",
       "Onboarding",
     ]);
     expect(new Set(icons.map(([, svg]) => svg)).size).toBe(4);
+    expect(icons.find(([name]) => name === "Staff Management")?.[1]).toContain(
+      renderToStaticMarkup(createElement(NavIcon, { href: "/category/staff" })),
+    );
+    expect(SIDEBAR_FOCUS_GROUPS).toContain("Staff Management");
     expect(html).toContain('title="Apprenticeship Management"');
     expect(html).toContain('aria-label="Onboarding, show pages"');
     const open = renderNav("/administration/onboarding", "Onboarding");
     expect(open).toContain('aria-label="Onboarding, return to main navigation"');
     expect(open).toContain('data-chevron="left"');
+  });
+
+  it("focuses Apprenticeship Management for Add garage and Staff Management for Closed days", () => {
+    const nav: NavSection[] = [
+      {
+        title: "Apprenticeship Management",
+        items: [
+          { href: "/management/apprentices/new", label: "Add apprentice", permission: "admin.records.manage" },
+          { href: "/management/employers/new", label: "Add garage", permission: "admin.records.manage" },
+        ],
+      },
+      {
+        title: "Staff Management",
+        items: [
+          { href: "/staff-records?from=management", label: "Staff Records", permission: "admin.users.manage" },
+          {
+            href: "/management/settings/closed-days",
+            label: "Closed days",
+            permission: "management.workspace.view",
+          },
+        ],
+      },
+    ];
+    expect(groupForPath(nav, "/management/employers/new")).toBe("Apprenticeship Management");
+    expect(activeHref("/management/employers/new", nav[0].items)).toBe("/management/employers/new");
+    expect(initialFocus(nav, "/management/employers/new").focused).toBe("Apprenticeship Management");
+    expect(groupForPath(nav, "/management/settings/closed-days")).toBe("Staff Management");
+    expect(initialFocus(nav, "/management/settings/closed-days").focused).toBe("Staff Management");
+    const html = renderToStaticMarkup(
+      createElement(SidebarSections, {
+        navigation: nav,
+        pathname: "/management/settings/closed-days",
+        focused: "Staff Management",
+        onToggle: () => undefined,
+      }),
+    );
+    expect(html).toContain(">Staff Management<");
+    expect(html).toContain('href="/management/settings/closed-days"');
+    expect(html).toContain('aria-current="page"');
+    expect(html).not.toContain("Add garage");
+    const garage = renderToStaticMarkup(
+      createElement(SidebarSections, {
+        navigation: nav,
+        pathname: "/management/employers/new",
+        focused: "Apprenticeship Management",
+        onToggle: () => undefined,
+      }),
+    );
+    expect(garage).toContain("Add garage");
+    expect(garage).toContain('href="/management/employers/new"');
+    expect(garage).not.toContain("Closed days");
   });
 });

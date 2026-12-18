@@ -4,7 +4,7 @@ import type { NavSection } from "@/lib/portal/types";
 export const SIDEBAR_FOCUS_GROUPS = [
   "Onboarding",
   "Marketing & Recruitment",
-  "Staff",
+  "Staff Management",
   "Apprenticeship Management",
   "Reviews",
 ] as const;

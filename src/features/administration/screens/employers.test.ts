@@ -17,7 +17,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => undefined }),
-  usePathname: () => "/administration/onboarding/employer",
+  usePathname: () => "/administration/employers/new",
 }));
 
 vi.mock("./employer-actions", () => ({
@@ -157,6 +157,7 @@ describe("Employers page", () => {
     expect(html).toContain("Deactivate");
     expect(html).toContain("Make active");
     expect(html).toContain("Search employers");
+    expect(html).toContain("Apprenticeship Management");
     expect(html).toContain(">Add employers<");
     expect(html).toContain(">Add employer<");
     expect(html).toContain("Save name");

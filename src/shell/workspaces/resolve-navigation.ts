@@ -59,6 +59,7 @@ function apprenticeshipManagementSection(workspace: "administration" | "manageme
           { href: "/administration/teaching-groups", label: "Teaching Groups", permission: records },
           { href: "/administration/enrolments", label: "Apprentice Enrolments", permission: records },
           { href: "/administration/apprentices/new", label: "Add apprentice", permission: records },
+          { href: "/administration/employers/new", label: "Add garage", permission: records },
         ]
       : [
           { href: "/management/programmes-records", label: "Apprenticeships", permission: records },
@@ -66,6 +67,7 @@ function apprenticeshipManagementSection(workspace: "administration" | "manageme
           { href: "/management/teaching-groups", label: "Teaching Groups", permission: records },
           { href: "/management/enrolments", label: "Apprentice Enrolments", permission: records },
           { href: "/management/apprentices/new", label: "Add apprentice", permission: records },
+          { href: "/management/employers/new", label: "Add garage", permission: records },
           { href: "/management/programme-builder", label: "Programme Builder", permission: setup },
           { href: "/management/course-builder", label: "Course Builder", permission: setup },
           { href: "/management/apprentice-funding", label: "Apprentice funding (RPL / KSB)", permission: setup },
@@ -75,16 +77,23 @@ function apprenticeshipManagementSection(workspace: "administration" | "manageme
 }
 
 function staffSection(workspace: "administration" | "management") {
-  return {
-    title: "Staff",
-    items: [
-      {
-        href: `/staff-records?from=${workspace}`,
-        label: "Staff Records",
-        permission: PERMISSIONS.ADMIN_USERS_MANAGE,
-      },
-    ],
-  };
+  const items: NavSection["items"] = [
+    {
+      href: `/staff-records?from=${workspace}`,
+      label: "Staff Records",
+      permission: PERMISSIONS.ADMIN_USERS_MANAGE,
+    },
+  ];
+  if (workspace === "management") {
+    items.push({
+      href: "/management/settings/closed-days",
+      label: "Closed days",
+      permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW,
+    });
+  }
+  // Shown whenever at least one child is allowed. Closed days stays available
+  // without the staff-records permission.
+  return { title: "Staff Management", items };
 }
 
 function onboardingSection(workspace: "administration" | "management") {
@@ -214,12 +223,11 @@ export function resolveNavigation(session: EffectiveSession): NavSection[] {
       {
         items: [
           { href: "/management/dashboard", label: "Management Dashboard", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
-          { href: "/management/search", label: "Search", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
+          { href: "/management/search", label: "Directory", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
           { href: "/management/apprentice-brag", label: "Apprentice progression BRAG", permission: PERMISSIONS.MANAGEMENT_PROGRAMME_SETUP },
           { href: "/management/shared-drive", label: "Shared Drive", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
           { href: "/management/messages", label: "Messages", permission: PERMISSIONS.MESSAGES_VIEW },
           { href: "/management/safeguarding", label: "Safeguarding", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
-          { href: "/management/settings/closed-days", label: "Closed days", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
         ],
       },
       apprenticeshipManagementSection("management"),
@@ -236,7 +244,7 @@ export function resolveNavigation(session: EffectiveSession): NavSection[] {
       {
         items: [
           { href: "/administration/dashboard", label: "Administration Dashboard", permission: PERMISSIONS.ADMIN_WORKSPACE_VIEW },
-          { href: "/administration/search", label: "Search", permission: PERMISSIONS.ADMIN_WORKSPACE_VIEW },
+          { href: "/administration/search", label: "Directory", permission: PERMISSIONS.ADMIN_WORKSPACE_VIEW },
           { href: "/administration/accounts", label: "Apprentice Account Setup", permission: PERMISSIONS.ADMIN_USERS_MANAGE },
           { href: "/administration/shared-drive", label: "Shared Drive", permission: PERMISSIONS.ADMIN_RECORDS_MANAGE },
           { href: "/administration/messages", label: "Messages", permission: PERMISSIONS.MESSAGES_VIEW },

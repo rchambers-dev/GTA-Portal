@@ -649,6 +649,7 @@ function Attn({ title, items }: { title: string; items: Array<[string, "red" | "
 
 export function EmployersPage(props: CandidatesViewProps) {
   const { base, example } = props;
+  const addEmployerHref = `${base.replace(/\/onboarding$/, "")}/employers/new`;
   const rows: Array<[string, string, string, string, string, string, string, boolean, string]> = [
     ["Northbridge Motors", "Wheatley Hall Road", "Doncaster", "2", "2", "12 Nov 2026", "10 Nov 2026", true, "Word of mouth"],
     ["Ashfield Coachworks", "Attercliffe", "Sheffield", "1", "2", "8 Nov 2026", "20 Nov 2026", false, "Website"],
@@ -665,7 +666,7 @@ export function EmployersPage(props: CandidatesViewProps) {
         crumb={<>Onboarding / <span>Employers & vacancies</span></>}
         title="Employers & vacancies"
         lede="Employers are the Portal’s employer records. Vacancies sit on an employer and can be offered to applicants. An applicant can have a confirmed employer with no vacancy. Filled and cancelled vacancies are kept, but their places are not available."
-        actions={<><ExampleChip show={example} /><Link className="btn-secondary" href={`${base}/employer`}>Add employer</Link><Link className="btn" href={`${base}/vacancies${q(example)}`}><Plus /> Add vacancy</Link></>}
+        actions={<><ExampleChip show={example} /><Link className="btn-secondary" href={addEmployerHref}>Add employer</Link><Link className="btn" href={`${base}/vacancies${q(example)}`}><Plus /> Add vacancy</Link></>}
       />
       <div className="tabs">
         <div className="tab-on">Employers <span className="count">{employerTotal(props)}</span></div>

@@ -198,7 +198,7 @@ function CategoryButton({
 function categoryIconHref(title: string): string {
   if (title === "Onboarding") return "/category/onboarding";
   if (title === "Marketing & Recruitment") return "/category/marketing";
-  if (title === "Staff") return "/category/staff";
+  if (title === "Staff Management") return "/category/staff";
   if (title === "Reviews") return "/reviews";
   return "/category/apprenticeship";
 }

@@ -220,7 +220,7 @@ export function ClosedDaysEditor({
     <div className={styles.page}>
       <header className={styles.top}>
         <div>
-          <p className={styles.crumb}>Management › Settings › Closed days</p>
+          <p className={styles.crumb}>Staff Management › Closed days</p>
           <h1>Closed days</h1>
           <p className={styles.lede}>Management enters each closed day once, and it applies to both sites. On a closed day nothing can be booked, picked, routed or planned: no reviews, visits, phone calls, route days or Applicant interviews.</p>
           <div className={styles.sync}>
