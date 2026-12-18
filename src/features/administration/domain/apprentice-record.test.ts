@@ -372,7 +372,7 @@ describe("duplicate name confirmation migration", () => {
   const sql = readFileSync(
     path.join(
       process.cwd(),
-      "supabase/migrations/20261215120000_apprentice_duplicate_name_confirmation.sql",
+      "supabase/migrations/20261217103739_apprentice_duplicate_name_confirmation.sql",
     ),
     "utf8",
   );
