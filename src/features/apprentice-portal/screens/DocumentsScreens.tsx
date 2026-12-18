@@ -66,17 +66,9 @@ function useDocumentsFormsRefresh() {
 
 function audienceMeta(audience: DocumentsAudience) {
   if (audience === "employer") {
-    return {
-      eyebrow: "Employer workspace",
-      hubDescription:
-        "Apprenticeship evidence pack for your apprentice — complete and sign the employer documents in each section.",
-    };
+    return { eyebrow: "Employer workspace" };
   }
-  return {
-    eyebrow: "Apprentice portal",
-    hubDescription:
-      "Your apprenticeship evidence pack — open each section to view, complete, or sign the documents that apply to you.",
-  };
+  return { eyebrow: "Apprentice portal" };
 }
 
 export function DocumentsHubScreen({
@@ -95,7 +87,6 @@ export function DocumentsHubScreen({
     <ApprenticePageShell
       eyebrow={meta.eyebrow}
       title="Documents"
-      description={meta.hubDescription}
     >
       <div className={styles.stack}>
         <p className={styles.metaBlock}>
@@ -213,7 +204,6 @@ export function DocumentsSectionScreen({
     <ApprenticePageShell
       eyebrow={meta.eyebrow}
       title={`${section.bookletSection} · ${section.title}`}
-      description={section.summary}
       actions={<StepBackButton parentHref={hubHref} label="Documents" />}
     >
       <div className={styles.stack}>

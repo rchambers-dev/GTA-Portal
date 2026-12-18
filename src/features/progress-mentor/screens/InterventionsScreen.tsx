@@ -50,7 +50,6 @@ export function InterventionsScreen({ filters }: Props) {
     <MentorPageShell
       eyebrow="Progress Mentor · Support"
       title="Interventions"
-      description="Coordinated responses to recognised risk. Support plans live on the apprentice record and within interventions — not as a separate sidebar page."
       fromLifecycle={fromLifecycle}
     >
       <ViewTabs

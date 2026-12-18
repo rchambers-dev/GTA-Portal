@@ -43,7 +43,7 @@ export function EmployerDashboardScreen() {
     <ApprenticePageShell
       eyebrow="Employer workspace"
       title="Employer Dashboard"
-      description={`${EMPLOYER_VIEWER.employerName} · ${caseload.length} apprentices with GTA. Agree off-the-job hours, join reviews, and raise concerns.`}
+      description={`${EMPLOYER_VIEWER.employerName} · ${caseload.length} apprentices with GTA.`}
     >
       <div className={`${styles.stack} ${styles.dashRoot}`}>
         <div className={styles.grid}>

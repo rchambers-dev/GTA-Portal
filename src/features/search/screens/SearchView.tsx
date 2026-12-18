@@ -90,10 +90,6 @@ export function SearchView({
   return (
     <div className={styles.page}>
       <h1 className={styles.title}>Search</h1>
-      <p className={styles.lead}>
-        All staff. Search by name, GTA ID, applicant ID, employer, site, manager, programme, tutor, or postcode.
-        An apprentice opens on their page. An employer opens in a panel. Applicants still open in Onboarding.
-      </p>
       <form className={styles.search} action={action} method="get">
         <span className={styles.searchIcon} aria-hidden="true">
           <SearchIcon />

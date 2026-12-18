@@ -186,7 +186,6 @@ function renderMarketing(workspace: "administration" | "management", segment: st
         lockView
         eyebrow="Marketing & Recruitment"
         title="Employers & vacancies"
-        description="These are the same example employer records as Onboarding. Vacancy places are not a separate list."
         notice="EXAMPLE DATA. Saving is disabled. Vacancy statuses, allocation, and withdrawal reopening are not built."
       />
     );
@@ -196,7 +195,6 @@ function renderMarketing(workspace: "administration" | "management", segment: st
       <RecruitmentGapScreen
         eyebrow="Marketing & Recruitment"
         title="Activity calendar"
-        description="The shared activity calendar is not built. This is not the programme-week calendar."
         gaps={[
           "A row would have a title, audience, date, owner, status, and notes.",
           "Participant attendance tracking is not part of this calendar.",
@@ -210,7 +208,6 @@ function renderMarketing(workspace: "administration" | "management", segment: st
       <RecruitmentGapScreen
         eyebrow="Marketing & Recruitment"
         title="Actions"
-        description="Recruitment actions are not built. This is not the progress-mentor Action Centre."
         gaps={[
           "An action would record the decision, owner, deadline, impact check, and status.",
           "Nothing on this page sends a message or an invite.",
@@ -223,7 +220,6 @@ function renderMarketing(workspace: "administration" | "management", segment: st
       <RecruitmentGapScreen
         eyebrow="Marketing & Recruitment"
         title="Settings"
-        description="Recruitment settings are not built. This page does not change access or delete records."
         gaps={["Invites, role assignment, and permanent deletion are not available here."]}
       />
     );
@@ -461,10 +457,7 @@ export async function renderWorkspacePage(
 
   if (workspace === "employer" && segment === "messages") {
     return (
-      <ApprenticeMessagesScreen
-        eyebrow="Employer workspace"
-        description="Message your apprentice, GTA mentor, and others in your employer scope."
-      />
+      <ApprenticeMessagesScreen eyebrow="Employer workspace" />
     );
   }
 
@@ -595,10 +588,7 @@ export async function renderWorkspacePage(
         redirect("/administration/shared-drive");
       case "messages":
         return (
-          <ApprenticeMessagesScreen
-            eyebrow="Administration"
-            description="Message apprentices, employers, and GTA colleagues from the administration workspace."
-          />
+          <ApprenticeMessagesScreen eyebrow="Administration" />
         );
       case "safeguarding":
         return <ApprenticeSupportScreen audience="administration" />;
@@ -711,10 +701,7 @@ export async function renderWorkspacePage(
         return <SharedDriveScreen audience="management" />;
       case "messages":
         return (
-          <ApprenticeMessagesScreen
-            eyebrow="Management"
-            description="Message apprentices, employers, and GTA colleagues from the management workspace."
-          />
+          <ApprenticeMessagesScreen eyebrow="Management" />
         );
       case "safeguarding":
         return <ApprenticeSupportScreen audience="management" />;

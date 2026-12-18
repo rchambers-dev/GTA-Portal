@@ -783,7 +783,6 @@ export function ProgrammeBuilderScreen() {
     <ApprenticePageShell
       eyebrow="Management"
       title="Programme Builder"
-      description="Load an official Skills England pack, build the GTA delivery spine, map KSBs with LearningIntent + Primary, then publish. Material edits after publish create a new programme version."
       actions={
         <div className={adminStyles.toolbarActions}>
           {programme && official ? (

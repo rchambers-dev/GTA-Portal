@@ -12,7 +12,7 @@ export function MentorPageShell({
 }: {
   eyebrow: string;
   title: string;
-  description: string;
+  description?: string;
   fromLifecycle?: boolean;
   toolbar?: ReactNode;
   children: ReactNode;
@@ -23,7 +23,9 @@ export function MentorPageShell({
         <div>
           <p className={styles.eyebrow}>{eyebrow}</p>
           <h1 className={styles.title}>{title}</h1>
-          <p className={styles.description}>{description}</p>
+          {description ? (
+            <p className={styles.description}>{description}</p>
+          ) : null}
         </div>
         {fromLifecycle ? (
           <Link href="/apprentices/lifecycle" className={styles.backLink}>

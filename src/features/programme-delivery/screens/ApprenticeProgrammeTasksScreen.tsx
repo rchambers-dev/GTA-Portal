@@ -66,7 +66,6 @@ export function ApprenticeProgrammeTasksScreen() {
   return (
     <ApprenticePageShell
       title="Tasks & evidence"
-      description="These tasks help you demonstrate your learning. Your tutor will let you know when each task is ready to complete."
     >
       <div className={styles.root}>
         <p className={styles.purposeBody}>

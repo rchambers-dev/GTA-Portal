@@ -25,7 +25,6 @@ export function ArchiveView({ page }: { page: ArchivePage }) {
     <div className={styles.raPage}>
       <header className={styles.head}>
         <h1 className={styles.planTitle}>Archive</h1>
-        <p className={styles.meta}>Finished reviews can be moved out of the cycle. Restoring puts them back. Nothing is deleted, and the learner Reviews tab still shows every completed review.</p>
       </header>
       {page.loadError ? <p role="alert">{page.loadError}</p> : null}
       {notice ? <p className={styles.status} role="status">{notice}</p> : null}

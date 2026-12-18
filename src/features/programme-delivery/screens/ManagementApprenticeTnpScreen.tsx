@@ -116,7 +116,6 @@ export function ManagementApprenticeTnpScreen() {
   return (
     <ApprenticePageShell
       title="Apprentice TNP1"
-      description="Negotiated training price for the enrolment’s pinned GTA programme version. Publishing a newer programme does not move existing learners."
       eyebrow="Management"
     >
       <div className={styles.root}>

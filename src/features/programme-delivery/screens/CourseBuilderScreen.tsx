@@ -230,7 +230,6 @@ export function CourseBuilderScreen() {
     <ApprenticePageShell
       eyebrow="Management"
       title="Course Builder"
-      description="Author apprentice tasks on blocks from a selected GTA programme version. Structure and KSBs stay in Programme Builder / Spine Builder."
       actions={
         <div className={styles.toolbarActions}>
           <button

@@ -79,7 +79,6 @@ export function TutorReviewForm({ token, form, preview = false, embedded = false
               <p className={styles.progressLabel}>Page {page} of 3</p>
               <div className={styles.bar} aria-hidden="true"><span style={{ width: `${(page / 3) * 100}%` }} /></div>
               <h1>{form.title}</h1>
-              <p className={styles.lead}>{form.intro}</p>
               {heading ? <h2>{heading}</h2> : null}
               <div className={styles.questions}>
               {questions.map((question) => {

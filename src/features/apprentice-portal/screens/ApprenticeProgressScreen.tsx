@@ -62,7 +62,6 @@ export function ApprenticeProgressScreen() {
   return (
     <ApprenticePageShell
       title="Progress"
-      description="A simple snapshot of where you are. Open My Learning for the full journey."
     >
       <div className={styles.stack}>
         {error ? (

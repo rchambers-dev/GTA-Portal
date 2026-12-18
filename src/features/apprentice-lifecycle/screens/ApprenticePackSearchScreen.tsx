@@ -74,11 +74,6 @@ export function ApprenticePackSearchScreen({
       <header className={styles.header}>
         <p className={styles.eyebrow}>Shared across workspaces</p>
         <h1 className={styles.title}>Apprentices</h1>
-        <p className={styles.description}>
-          Search for an apprentice to open their full apprenticeship evidence pack.
-          Add people on Apprentice Intake first — then open the pack from here or
-          from Intake.
-        </p>
       </header>
 
       <div className={styles.searchPanel}>

@@ -618,7 +618,6 @@ export function AdminCohortsScreen() {
     <ApprenticePageShell
       eyebrow="Administration"
       title="Cohorts"
-      description="Administrative intakes: programme, Skills England version, Enrolment Opens and Intake Start. Teaching Groups are independent live classes — they are not owned by an intake."
       actions={
         <button type="button" className={styles.primaryBtn} onClick={openCreate}>
           Add cohort

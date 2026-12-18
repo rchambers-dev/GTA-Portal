@@ -190,11 +190,6 @@ export function EmployersVisualPreview({
       <ApprenticePageShell
         eyebrow={mode === "form" ? "Onboarding" : "Employers"}
         title={mode === "form" ? "Add employer" : "Employers"}
-        description={
-          mode === "form"
-            ? "Example data only. Saving is disabled."
-            : "Search companies, or open Add employer. Example data only. Saving is disabled."
-        }
         actions={
           mode === "page" ? (
             <button

@@ -53,7 +53,6 @@ export function ManagementDashboardScreen() {
     <ApprenticePageShell
       eyebrow="Management"
       title="Management Dashboard"
-      description="Programme oversight, staffing, funding and progression — not the Administration intake desk. Day-to-day apprentice enrolment stays with Administration."
       actions={
         <div className={styles.toolbarActions}>
           <Link href="/management/programme-builder" className={styles.primaryBtn}>

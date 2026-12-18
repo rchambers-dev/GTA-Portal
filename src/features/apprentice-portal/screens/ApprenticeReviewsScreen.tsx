@@ -8,7 +8,6 @@ import {
 import {
   type ApprenticeReviewDetail,
 } from "../domain/apprentice-profile";
-import { useApprenticePortalProfile } from "../hooks/useApprenticePortalProfile";
 import styles from "./apprentice-pages.module.css";
 
 function formatDate(iso: string): string {
@@ -48,7 +47,6 @@ function ctaLabel(review: ApprenticeReviewDetail): string {
 }
 
 export function ApprenticeReviewsScreen() {
-  const { profile } = useApprenticePortalProfile();
   const reviews: ApprenticeReviewDetail[] = [];
   const upcoming = reviews.filter((r) => r.status === "upcoming");
   const past = reviews.filter((r) => r.status !== "upcoming");
@@ -56,7 +54,6 @@ export function ApprenticeReviewsScreen() {
   return (
     <ApprenticePageShell
       title="Reviews"
-      description={`Progress reviews with ${profile.mentorName}. Open a review to read what was said, the outcome, and which statistics were used.`}
     >
       <div className={styles.stack}>
         <p className={styles.note}>

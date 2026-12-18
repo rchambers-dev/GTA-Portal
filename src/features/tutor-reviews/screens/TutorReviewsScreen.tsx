@@ -25,7 +25,6 @@ export async function TutorReviewsScreen({ workspace }: { workspace: "administra
     <ApprenticePageShell
       eyebrow="Reviews"
       title="Tutor reviews"
-      description="Confidential feedback from apprentices about their tutor. Answers are stored without a name."
     >
       {page.loadError ? (
         <section className={styles.card}>

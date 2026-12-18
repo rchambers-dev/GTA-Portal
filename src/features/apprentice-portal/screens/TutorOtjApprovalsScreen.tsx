@@ -65,11 +65,6 @@ export function TutorOtjApprovalsScreen() {
       <header className={styles.header}>
         <p className={styles.eyebrow}>Teacher workspace</p>
         <h1 className={styles.title}>OTJ hours — final agree</h1>
-        <p className={styles.lead}>
-          Step 3 of 3: you are the last person who can agree the entry is correct.
-          Only employer-agreed entries appear here — you cannot confirm before the
-          employer.
-        </p>
       </header>
 
       <div className={styles.summary}>

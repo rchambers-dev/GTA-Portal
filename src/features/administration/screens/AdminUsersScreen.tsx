@@ -106,8 +106,6 @@ function accountRowTone(
 const COPY = {
   apprentice: {
     title: "Apprentice Account Setup",
-    description:
-      "Apprentice environments only — they arrive here after enrolment. Enable or disable each apprentice’s portal. Staff accounts are managed on Management.",
     personSingular: "apprentice",
     personPlural: "apprentices",
     personColumn: "Apprentice",
@@ -123,8 +121,6 @@ const COPY = {
   },
   staff: {
     title: "Staff Account Setup",
-    description:
-      "Staff environments only — enable or disable each staff member’s portal. Apprentices are managed on Apprentice Account Setup.",
     personSingular: "staff member",
     personPlural: "staff",
     personColumn: "Staff",
@@ -432,7 +428,6 @@ export function AdminUsersScreen({
       <ApprenticePageShell
         eyebrow={`${eyebrow} · Staff Account Setup`}
         title="Add a staff member"
-        description="Capture who they are and the role they hold. Their workspace is set automatically from the role — enable their environment once created."
       >
         <div className={styles.stack}>
           <section className={styles.formGroup}>
@@ -523,7 +518,6 @@ export function AdminUsersScreen({
     <ApprenticePageShell
       eyebrow={eyebrow}
       title={copy.title}
-      description={copy.description}
       actions={
         isStaff ? (
           <button

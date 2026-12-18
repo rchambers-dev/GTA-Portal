@@ -58,11 +58,6 @@ export default async function LoginPage({
               </div>
             </div>
 
-            <p className={styles.passLead}>
-              Sign in to open your workspace. Staff accounts use{" "}
-              <strong>@doncastergta.co.uk</strong>.
-            </p>
-
             <LoginForm
               defaultEmail="reisschambers@doncastergta.co.uk"
               next={next}

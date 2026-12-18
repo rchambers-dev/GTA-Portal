@@ -448,7 +448,6 @@ export function ProgressMonitoringScreen({ filters, permissions = [] }: Props) {
     <MentorPageShell
       eyebrow="Progress Mentor · Progress Monitoring"
       title="Progress Monitoring"
-      description="Operational command centre — who needs attention first, why, and what to do next."
       fromLifecycle={fromLifecycle}
     >
       <section className={styles.summaryGrid} aria-label="Operational summary">

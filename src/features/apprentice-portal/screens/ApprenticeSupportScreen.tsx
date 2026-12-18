@@ -117,12 +117,8 @@ const AUDIENCE_COPY = {
   apprentice: {
     eyebrow: "Apprentice portal",
     title: "Support",
-    description:
-      "Wellbeing, safeguarding, and everyday help — all in one place. Support chat stays private from your mentor unless you choose to involve them.",
     heroEyebrow: "You are not on your own",
     heroTitle: "Support & Wellbeing",
-    heroText:
-      "Whether it's your apprenticeship, life at work, or how you're feeling — there's always someone here to help. Reach out however feels easiest.",
     chipPrimary: "Confidential",
     urgentText:
       "Talk to a trusted adult, message Safeguarding below, or call Samaritans any time. If someone is in immediate danger, use emergency services.",
@@ -137,12 +133,8 @@ const AUDIENCE_COPY = {
   employer: {
     eyebrow: "Employer workspace",
     title: "Support",
-    description:
-      "Ask GTA, raise a concern, or get help with an apprentice — GTA handles sensitive cases first. The apprentice is not contacted directly from employer concerns.",
     heroEyebrow: "We're here for employers too",
     heroTitle: "Support & Concerns",
-    heroText:
-      "Whether you need clarity on progress, training arrangements, or you're worried about an apprentice — reach out to GTA. Sensitive concerns stay with GTA until the right next step is agreed.",
     chipPrimary: "GTA-first",
     urgentText:
       "If an apprentice or colleague is at risk, message Safeguarding below or call Samaritans. If someone is in immediate danger, use emergency services.",
@@ -157,12 +149,8 @@ const AUDIENCE_COPY = {
   administration: {
     eyebrow: "Administration",
     title: "Safeguarding",
-    description:
-      "Shared safeguarding contacts and urgent help — available from every workspace. Use this when an apprentice or employer concern needs a safe, confidential route.",
     heroEyebrow: "Shared safeguarding route",
     heroTitle: "Safeguarding & Welfare",
-    heroText:
-      "If something in enrolment, employer records, or day-to-day admin raises a welfare concern, contact Safeguarding here. Sensitive cases stay with GTA leads until the right next step is agreed.",
     chipPrimary: "Confidential",
     urgentText:
       "If an apprentice or colleague is at risk, message Safeguarding below or call Samaritans. If someone is in immediate danger, use emergency services.",
@@ -177,12 +165,8 @@ const AUDIENCE_COPY = {
   management: {
     eyebrow: "Management",
     title: "Safeguarding",
-    description:
-      "Shared safeguarding contacts and urgent help — available from every workspace. Use this when an apprentice, staff, or employer concern needs a safe, confidential route.",
     heroEyebrow: "Shared safeguarding route",
     heroTitle: "Safeguarding & Welfare",
-    heroText:
-      "If something in operations, staffing, or apprentice delivery raises a welfare concern, contact Safeguarding here. Sensitive cases stay with GTA leads until the right next step is agreed.",
     chipPrimary: "Confidential",
     urgentText:
       "If an apprentice or colleague is at risk, message Safeguarding below or call Samaritans. If someone is in immediate danger, use emergency services.",
@@ -258,14 +242,12 @@ export function ApprenticeSupportScreen({
     <ApprenticePageShell
       eyebrow={copy.eyebrow}
       title={copy.title}
-      description={copy.description}
     >
       <div className={styles.page}>
         <section className={styles.hero}>
           <div className={styles.heroMain}>
             <p className={styles.heroEyebrow}>{copy.heroEyebrow}</p>
             <h1 className={styles.heroTitle}>{copy.heroTitle}</h1>
-            <p className={styles.heroText}>{copy.heroText}</p>
             <div className={styles.heroChips}>
               <span className={styles.heroChip}>
                 <HeartIcon /> {copy.chipPrimary}
