@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions/capabilities";
 import {
+  apprenticeSearchRedirect,
   parseSearchSelection,
   searchHref,
   searchPanelAccess,
@@ -57,6 +58,14 @@ describe("search selection", () => {
     const onToApprentice = parseSearchSelection(new URL(apprentice, "https://gta-portal.vercel.app").searchParams.get("open") ?? undefined);
     expect(backToEmployer.selection).toEqual({ kind: "employer", id: "GTA-EMP-000011" });
     expect(onToApprentice.selection).toEqual({ kind: "apprentice", id: "GTA-000002" });
+    expect(apprenticeSearchRedirect("administration", { kind: "apprentice", id: "GTA-000002" })).toBe(
+      "/administration/apprentices/GTA-000002",
+    );
+    expect(apprenticeSearchRedirect("staff", { kind: "apprentice", id: "GTA-000002" })).toBe(
+      "/staff/apprentices/GTA-000002",
+    );
+    expect(apprenticeSearchRedirect("administration", { kind: "employer", id: "GTA-EMP-000011" })).toBeNull();
+    expect(apprenticeSearchRedirect("administration", null)).toBeNull();
   });
 
   it("lets Administrator and Management edit, and leaves tutors read-only", () => {

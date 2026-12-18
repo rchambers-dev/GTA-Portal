@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ApprenticePageShell } from "@/features/apprentice-portal/components/ApprenticePageShell";
 import type { ApprenticeProgrammePage } from "../domain/apprentice-programme";
@@ -8,12 +9,17 @@ import type { ApprenticePlacementPage } from "../domain/apprentice-placement";
 import type { LearnerExitPage } from "../domain/learner-exit";
 import { ApprenticeProgrammePanel } from "./ApprenticeProgrammePanel";
 import { EmailEditor, PhoneEditor, TutorPanel } from "./ApprenticeContactEditors";
+import { EmployerDetailDrawer } from "./EmployerDetailDrawer";
 import { LearnerEmployerPanel } from "./LearnerEmployerPanel";
 import { LearnerExitPanel } from "./LearnerExitPanel";
 import type { ApprenticeLearnerPage } from "../domain/apprentice-tutor-repository";
 import { LearnerReviewsPanel } from "@/features/reviews/screens/LearnerReviewsPanel";
 import type { LearnerReviews } from "@/features/reviews/domain/cycle-view";
-import { employmentSiteLabel, type CurrentApprenticeEmployment } from "../domain/employer-record";
+import {
+  employmentSiteLabel,
+  type CurrentApprenticeEmployment,
+  type EmployerListItem,
+} from "../domain/employer-record";
 import {
   LEARNER_SECTIONS,
   addApprenticePath,
@@ -35,6 +41,9 @@ export function ApprenticeLearnerView({
   exits,
   placements,
   reviews,
+  employerRecord = null,
+  employerLoadError = null,
+  initialEmployerPanel = false,
 }: {
   workspace: "administration" | "management" | "staff";
   canAssign: boolean;
@@ -45,10 +54,21 @@ export function ApprenticeLearnerView({
   exits: LearnerExitPage;
   placements: ApprenticePlacementPage;
   reviews: LearnerReviews | null;
+  employerRecord?: EmployerListItem | null;
+  employerLoadError?: string | null;
+  /** Opens the employer drawer on first render. The live page starts closed. */
+  initialEmployerPanel?: boolean;
 }) {
   const pathname = usePathname() ?? apprenticeLearnerPath(workspace, page.requestedId);
   const searchParams = useSearchParams();
   const section = learnerSectionFromQuery(searchParams.get("tab"));
+  const [employerPanel, setEmployerPanel] = useState(initialEmployerPanel);
+  const employerId =
+    page.currentEmployment?.employerId?.trim() ||
+    placements.current.find((row) => row.employerId)?.employerId?.trim() ||
+    "";
+  const openEmployer = employerId ? () => setEmployerPanel(true) : undefined;
+  const drawerEmployer = employerRecord && employerRecord.employerId === employerId ? employerRecord : null;
   const basePath = pathname.split("?")[0] || apprenticeLearnerPath(workspace, page.requestedId);
   const listHref = workspace === "staff" ? "/staff/search" : addApprenticePath(workspace);
   const apprentice = page.apprentice;
@@ -108,6 +128,7 @@ export function ApprenticeLearnerView({
                 canEditEmployers={canEditEmployers}
                 gtaId={apprentice.gtaId}
                 placements={placements}
+                onEditEmployer={openEmployer}
               />
             ) : section === "reviews" ? (
               reviews ? (
@@ -144,6 +165,17 @@ export function ApprenticeLearnerView({
                 />
               </>
             )}
+            {employerPanel && employerId ? (
+              <EmployerDetailDrawer
+                employer={drawerEmployer}
+                loadError={drawerEmployer ? null : employerLoadError}
+                requestedId={employerId}
+                canWrite={canEditEmployers}
+                placementHref={(gtaId) => apprenticeLearnerPath(workspace, gtaId)}
+                onClose={() => setEmployerPanel(false)}
+                context="learner"
+              />
+            ) : null}
           </>
         ) : (
           <p className={styles.empty} role="status">
