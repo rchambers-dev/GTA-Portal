@@ -279,7 +279,7 @@ describe("fallback and catalog", () => {
 
   it("seeds every catalog page in the migration", () => {
     const sql = readFileSync(
-      path.join(process.cwd(), "supabase/migrations/20261221153000_staff_permissions_policies.sql"),
+      path.join(process.cwd(), "supabase/migrations/20261221153219_staff_permissions_policies.sql"),
       "utf8",
     );
     expect(sql).not.toMatch(/drop table[\s\S]*staff_page_access/i);
