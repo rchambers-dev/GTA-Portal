@@ -133,12 +133,19 @@ export function Select({
     const trigger = triggerRef.current;
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
-    const measured = menuRef.current?.scrollHeight ?? 280;
+    const menu = menuRef.current;
+    if (menu) {
+      menu.style.minWidth = `${Math.max(rect.width, 8)}px`;
+      menu.style.width = "max-content";
+    }
+    const measuredHeight = menu?.scrollHeight ?? 280;
+    const measuredWidth = menu?.offsetWidth || rect.width;
     setMenuStyle(
       placeSelectMenu(
         rect,
         { width: window.innerWidth, height: window.innerHeight },
-        measured,
+        measuredHeight,
+        measuredWidth,
       ),
     );
   }
@@ -288,7 +295,9 @@ export function Select({
             position: "fixed",
             top: menuStyle?.top ?? 0,
             left: menuStyle?.left ?? 0,
-            width: menuStyle?.width ?? undefined,
+            width: "max-content",
+            minWidth: menuStyle ? `${menuStyle.minWidth}px` : undefined,
+            maxWidth: menuStyle ? `${menuStyle.maxWidth}px` : "min(420px, calc(100vw - 16px))",
             maxHeight: menuStyle?.maxHeight ?? 280,
             visibility: menuStyle ? "visible" : "hidden",
           } satisfies CSSProperties

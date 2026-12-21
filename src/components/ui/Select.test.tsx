@@ -92,6 +92,8 @@ describe("Select", () => {
     expect(list).toBeTruthy();
     expect(list?.parentElement).toBe(document.body);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect((list as HTMLElement).style.width).toBe("max-content");
+    expect((list as HTMLElement).style.minWidth).toMatch(/px$/);
 
     await act(async () => {
       trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));

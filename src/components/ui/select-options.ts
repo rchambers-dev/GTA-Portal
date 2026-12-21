@@ -16,12 +16,15 @@ export type SelectMenuPlacement = {
   top: number;
   left: number;
   width: number;
+  minWidth: number;
+  maxWidth: number;
   maxHeight: number;
   placement: "bottom" | "top";
 };
 
 const MENU_GAP = 6;
 const MENU_MAX_HEIGHT = 280;
+const MENU_MAX_WIDTH = 420;
 const VIEWPORT_PAD = 8;
 
 export function nodeText(node: ReactNode): string {
@@ -161,8 +164,13 @@ export function placeSelectMenu(
   trigger: { top: number; left: number; bottom: number; width: number },
   viewport: { width: number; height: number },
   menuHeight = MENU_MAX_HEIGHT,
+  menuWidth?: number,
 ): SelectMenuPlacement {
-  const width = Math.max(trigger.width, 8);
+  const minWidth = Math.max(trigger.width, 8);
+  const viewportMax = Math.max(viewport.width - VIEWPORT_PAD * 2, 8);
+  const maxWidth = Math.max(minWidth, Math.min(MENU_MAX_WIDTH, viewportMax));
+  const desiredWidth = Math.max(minWidth, menuWidth ?? minWidth);
+  const width = Math.min(desiredWidth, maxWidth);
   const left = Math.min(
     Math.max(VIEWPORT_PAD, trigger.left),
     Math.max(VIEWPORT_PAD, viewport.width - width - VIEWPORT_PAD),
@@ -181,6 +189,8 @@ export function placeSelectMenu(
     top,
     left,
     width,
+    minWidth,
+    maxWidth,
     maxHeight,
     placement: openUp ? "top" : "bottom",
   };

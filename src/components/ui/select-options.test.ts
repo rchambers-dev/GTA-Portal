@@ -61,4 +61,69 @@ describe("select option helpers", () => {
     expect(above.placement).toBe("top");
     expect(above.top).toBeLessThan(740);
   });
+
+  it("keeps the menu at least as wide as the trigger and expands for longer options", () => {
+    const matched = placeSelectMenu(
+      { top: 40, left: 24, bottom: 80, width: 120 },
+      { width: 1280, height: 800 },
+      180,
+    );
+    expect(matched.width).toBe(120);
+    expect(matched.minWidth).toBe(120);
+    expect(matched.maxWidth).toBe(420);
+
+    const expanded = placeSelectMenu(
+      { top: 40, left: 24, bottom: 80, width: 120 },
+      { width: 1280, height: 800 },
+      180,
+      280,
+    );
+    expect(expanded.width).toBe(280);
+    expect(expanded.minWidth).toBe(120);
+    expect(expanded.left).toBe(24);
+  });
+
+  it("caps an expanded menu and shifts it left so it stays inside the viewport", () => {
+    const capped = placeSelectMenu(
+      { top: 40, left: 24, bottom: 80, width: 120 },
+      { width: 1280, height: 800 },
+      180,
+      640,
+    );
+    expect(capped.width).toBe(420);
+    expect(capped.maxWidth).toBe(420);
+
+    const nearRight = placeSelectMenu(
+      { top: 40, left: 1100, bottom: 80, width: 120 },
+      { width: 1280, height: 800 },
+      180,
+      360,
+    );
+    expect(nearRight.width).toBe(360);
+    expect(nearRight.left).toBe(1280 - 360 - 8);
+    expect(nearRight.left + nearRight.width).toBeLessThanOrEqual(1280 - 8);
+
+    const narrowViewport = placeSelectMenu(
+      { top: 40, left: 40, bottom: 80, width: 120 },
+      { width: 360, height: 800 },
+      180,
+      400,
+    );
+    expect(narrowViewport.maxWidth).toBe(360 - 16);
+    expect(narrowViewport.width).toBe(360 - 16);
+    expect(narrowViewport.left).toBe(8);
+    expect(narrowViewport.left + narrowViewport.width).toBeLessThanOrEqual(360 - 8);
+  });
+
+  it("lets a wide trigger keep a menu at least as wide as itself", () => {
+    const wide = placeSelectMenu(
+      { top: 40, left: 24, bottom: 80, width: 520 },
+      { width: 1280, height: 800 },
+      180,
+      300,
+    );
+    expect(wide.minWidth).toBe(520);
+    expect(wide.width).toBe(520);
+    expect(wide.maxWidth).toBe(520);
+  });
 });
