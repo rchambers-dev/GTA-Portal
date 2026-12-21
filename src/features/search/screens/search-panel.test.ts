@@ -456,6 +456,15 @@ describe("search page", () => {
     expect(search).toContain("#ffffff");
     expect(search).toContain("#d1d5de");
     expect(search).toContain("#24324f");
+    expect(search).toContain("flex: 0 1 324px");
+    expect(search).toContain("min-width: 14rem");
+    expect(search).toContain("gap: 6px");
+    expect(search).toMatch(/\.toolbarSelect \{[\s\S]*flex: none;/);
+    expect(search).toContain("padding: 0 10px");
+    expect(search).toMatch(/@media \(max-width: 800px\) \{[\s\S]*\.searchField \{[\s\S]*flex: 1 1 100%/);
+    const menu = readFileSync(new URL("../../../components/ui/Field.module.css", import.meta.url), "utf8");
+    expect(menu).toContain("width: max-content");
+    expect(menu).toContain("max-width: min(420px, calc(100vw - 16px))");
     const view = readFileSync(new URL("./SearchView.tsx", import.meta.url), "utf8");
     expect(view).not.toContain("Show more");
     expect(view).not.toContain("Open panel");

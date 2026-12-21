@@ -147,7 +147,10 @@
   box-shadow:
     0 10px 28px rgb(13 16 36 / 0.12),
     0 1px 0 rgb(13 16 36 / 0.04);
+  width: max-content;
+  max-width: min(420px, calc(100vw - 16px));
   max-height: 280px;
+  overflow-x: hidden;
   overflow-y: auto;
   font-family: var(--font-body), "Source Sans 3", sans-serif;
   scrollbar-width: thin;
@@ -193,7 +196,7 @@
 }
 
 .selectOptionLabel {
-  min-width: 0;
+  white-space: nowrap;
 }
 
 .selectTick {
