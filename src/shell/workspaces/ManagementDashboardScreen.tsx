@@ -186,7 +186,7 @@ export function ManagementDashboardScreen() {
             </Link>
             <Link
               className={apprenticeStyles.shortcut}
-              href="/management/roles"
+              href="/management/permissions"
               data-tone="navy"
             >
               Roles &amp; responsibilities

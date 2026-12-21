@@ -3,6 +3,9 @@ import { hasPermission } from "@/lib/permissions/effective-permissions";
 import { PERMISSIONS } from "@/lib/permissions/capabilities";
 import { STAFF_BASE_NAV, MENTOR_NAV_SECTIONS, CURRICULUM_NAV } from "./nav-manifests";
 import { isMentorStaffSession } from "@/lib/permissions/workspace";
+import { pageKeyForHref } from "@/features/permissions/domain/catalog";
+import { sessionCanViewPage } from "@/features/permissions/domain/fallback";
+import { PERMISSIONS_PAGE_KEY } from "@/features/permissions/domain/types";
 
 function marketingSection(workspace: "administration" | "management") {
   const records = PERMISSIONS.ADMIN_RECORDS_MANAGE;
@@ -103,6 +106,11 @@ function staffSection(workspace: "administration" | "management") {
       label: "Closed days",
       permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW,
     });
+    items.push({
+      href: "/management/permissions",
+      label: "Permissions",
+      permission: PERMISSIONS.MANAGEMENT_ROLES_ASSIGN,
+    });
   }
   // Shown whenever at least one child is allowed. Closed days stays available
   // without the staff-records permission.
@@ -126,13 +134,22 @@ function onboardingSection(workspace: "administration" | "management") {
   };
 }
 
+function canSeeNavItem(session: EffectiveSession, item: NavSection["items"][number]): boolean {
+  const pageKey = pageKeyForHref(item.href);
+  if (pageKey === PERMISSIONS_PAGE_KEY) {
+    return session.account.baseRole === "Management" && sessionCanViewPage(session, pageKey);
+  }
+  if (session.pageAccess && pageKey) {
+    return sessionCanViewPage(session, pageKey);
+  }
+  return hasPermission(session, item.permission);
+}
+
 function filterSection(
   session: EffectiveSession,
   section: NavSection,
 ): NavSection | null {
-  const items = section.items.filter((item) =>
-    hasPermission(session, item.permission),
-  );
+  const items = section.items.filter((item) => canSeeNavItem(session, item));
   if (items.length === 0) return null;
   return { ...section, items };
 }

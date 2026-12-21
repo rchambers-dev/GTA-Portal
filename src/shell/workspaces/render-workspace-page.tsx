@@ -52,6 +52,7 @@ import { CycleScreen } from "@/features/reviews/screens/CycleScreen";
 import { PlanScreen } from "@/features/reviews/screens/PlanScreen";
 import { ReviewBoardScreen } from "@/features/reviews/screens/ReviewBoardScreen";
 import { ClosedDaysScreen } from "@/features/calendar/screens/ClosedDaysScreen";
+import { PermissionsScreen } from "@/features/permissions/screens/PermissionsScreen";
 import { SettingsScreen } from "@/features/reviews/screens/SettingsScreen";
 import { AccountScreen } from "@/features/account/screens/AccountScreen";
 import { accountSettingsPath, accountTabFromReviewSettings } from "@/features/account/account-tabs";
@@ -693,6 +694,10 @@ export async function renderWorkspacePage(
         return reviewSettingsPage("management", search);
       case "settings/closed-days":
         return <ClosedDaysScreen />;
+      case "permissions":
+        return <PermissionsScreen />;
+      case "roles":
+        redirect("/management/permissions");
       case "enrolments":
         return <AdminEnrolmentsScreen />;
       case "apprentice-funding":

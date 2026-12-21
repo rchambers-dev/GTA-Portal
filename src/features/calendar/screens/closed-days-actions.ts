@@ -2,6 +2,7 @@
 
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/adapters/supabase/client";
 import { getSupabaseEffectiveSession } from "@/adapters/supabase/auth";
+import { requirePagePermission } from "@/features/permissions/require-page-permission";
 
 function denied() {
   return { ok: false as const, formError: "Closed days are for Management." };
@@ -11,6 +12,10 @@ async function managementClient() {
   const session = await getSupabaseEffectiveSession();
   if (!session) return { ok: false as const, formError: "Sign in again." };
   if (session.account.baseRole !== "Management") return denied();
+  if (session.pageAccessMigrated) {
+    const pageGate = await requirePagePermission("staff.closed-days", "edit");
+    if (!pageGate.ok) return { ok: false as const, formError: pageGate.error };
+  }
   return { ok: true as const, supabase: await createSupabaseServerClient() };
 }
 
