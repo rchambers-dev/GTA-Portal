@@ -221,12 +221,12 @@ async function exerciseRail(chrome: ChromeSession) {
     });
   };
   const point = async (id: string) =>
-    (await evalJs(`(() => { const r = document.getElementById(${JSON.stringify(id)}).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`)) as {
+    (await evalJs(`(() => { const el = document.getElementById(${JSON.stringify(id)}); const slot = el.closest(".sidebarSlot") || el; const r = slot.getBoundingClientRect(); return { x: r.x + Math.min(20, r.width / 2), y: r.y + Math.min(28, r.height / 2) }; })()`)) as {
       x: number;
       y: number;
     };
   const state = async (id: string) =>
-    (await evalJs(`(() => { const el = document.getElementById(${JSON.stringify(id)}); return { active: document.activeElement && document.activeElement.id, expanded: el.getAttribute("aria-expanded"), detail: el.dataset.detail || "", width: el.parentElement.offsetWidth }; })()`)) as {
+    (await evalJs(`(() => { const el = document.getElementById(${JSON.stringify(id)}); return { active: document.activeElement && document.activeElement.id, expanded: el.getAttribute("aria-expanded"), detail: el.dataset.detail || "", width: el.closest(".sidebar").offsetWidth }; })()`)) as {
       active: string;
       expanded: string;
       detail: string;
@@ -323,7 +323,7 @@ function harness(tokens: string, css: string): string {
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 ${tokens}
 ${css}
-.sidebarSlot, .sidebar { transition: none !important; }
+.sidebarSlot, .sidebar, .sidebarInner { transition: none !important; }
 body { margin: 0; }
 #row { display: flex; align-items: flex-start; }
 #stuckSlot { position: absolute; top: 180px; }
@@ -331,10 +331,10 @@ body { margin: 0; }
 <div id="collapsedProbe" style="position:absolute;width:var(--sidebar-collapsed-width)"></div>
 <div id="expandedProbe" style="position:absolute;width:var(--sidebar-width)"></div>
 <div id="row">
-<div id="slot" class="sidebarSlot" style="height:8rem"><aside id="panel" class="sidebar"><button id="cat" type="button" class="categoryButton" aria-expanded="false">Onboarding</button></aside></div>
+<div id="slot" class="sidebarSlot" style="height:8rem"><aside id="panel" class="sidebar"><div class="sidebarInner"><button id="cat" type="button" class="categoryButton" aria-expanded="false">Onboarding</button></div></aside></div>
 <div id="page" style="width:12rem;height:3rem"></div>
 </div>
-<div id="stuckSlot" class="sidebarSlot" style="height:8rem"><aside id="stuckPanel" class="sidebar"><button id="stuck" type="button" class="categoryButton" aria-expanded="false">Marketing</button></aside></div>
+<div id="stuckSlot" class="sidebarSlot" style="height:8rem"><aside id="stuckPanel" class="sidebar"><div class="sidebarInner"><button id="stuck" type="button" class="categoryButton" aria-expanded="false">Marketing</button></div></aside></div>
 <script>
 const pointerActivationRetainsFocus = ${pointerActivationRetainsFocus.toString()};
 const shouldIgnorePointerFocus = ${shouldIgnorePointerFocus.toString()};
