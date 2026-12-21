@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getSupabaseEffectiveSession } from "@/adapters/supabase/auth";
 import { loadEmployerRecord } from "@/features/administration/domain/employer-repository";
 import { parseSearchCriteria, shouldBrowseSearch } from "../domain/search-criteria";
-import { emptySearchDirectory, loadSearchDirectory, loadSearchFilterOptions, shownCount } from "../domain/search-directory";
+import { emptySearchDirectory, loadSearchDirectory, loadSearchFilterOptions } from "../domain/search-directory";
 import {
   apprenticeSearchRedirect,
   parseSearchSelection,
@@ -28,9 +28,6 @@ export async function SearchScreen({
   tutor,
   review,
   concern,
-  learners,
-  employers,
-  applicants,
   open,
 }: {
   workspace: "staff" | "administration" | "management";
@@ -42,9 +39,6 @@ export async function SearchScreen({
   tutor?: string;
   review?: string;
   concern?: string;
-  learners?: string;
-  employers?: string;
-  applicants?: string;
   open?: string;
 }) {
   const query = q?.trim() ?? "";
@@ -70,11 +64,7 @@ export async function SearchScreen({
 
   const selection = parsed.ok && parsed.selection?.kind === "employer" ? parsed.selection : null;
   const sessionPromise = getSupabaseEffectiveSession();
-  const pagePromise = loadSearchDirectory(query, criteria, {
-    learners: shownCount(learners),
-    employers: shownCount(employers),
-    applicants: shownCount(applicants),
-  });
+  const pagePromise = loadSearchDirectory(query, criteria);
   const recordPromise = selection ? loadEmployerRecord(selection.id) : Promise.resolve(null);
   const [session, page, record] = await Promise.all([sessionPromise, pagePromise, recordPromise]);
 

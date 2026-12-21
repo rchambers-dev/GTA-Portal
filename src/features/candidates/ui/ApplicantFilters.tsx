@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Select } from "@/components/ui/Select";
 import { applicantListSearch } from "../domain/applicant-list";
 
 type FilterValues = {
@@ -138,9 +139,14 @@ function FilterSelect({
 }) {
   const active = value !== options[0];
   return (
-    <select aria-label={label} className={active ? "is-on" : undefined} value={value} onChange={(event) => onChange(event.target.value)}>
-      {options.map((option) => <option key={option}>{option}</option>)}
-    </select>
+    <Select
+      aria-label={label}
+      className={active ? "is-on" : undefined}
+      size="compact"
+      value={value}
+      options={options.map((option) => ({ value: option, label: option }))}
+      onChange={onChange}
+    />
   );
 }
 

@@ -19,6 +19,7 @@ import {
 import { useAdminStore } from "../hooks/useAdminStore";
 import { EmployersVisualPreview } from "./employers-visual-preview";
 import styles from "./admin-pages.module.css";
+import { Select } from "@/components/ui/Select";
 
 type FormState = EmployerInput;
 
@@ -380,18 +381,18 @@ export function AdminEmployersScreenLive() {
                 </label>
                 <label className={styles.field}>
                   <span>Status</span>
-                  <select
+                  <Select
                     value={form.status}
                     onChange={(e) =>
                       setForm((prev) => ({
                         ...prev,
-                        status: e.target.value as "active" | "inactive",
+                        status: e as "active" | "inactive",
                       }))
                     }
                   >
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
-                  </select>
+                  </Select>
                 </label>
                 <label className={`${styles.field} ${styles.fieldWide}`}>
                   <span>Website</span>

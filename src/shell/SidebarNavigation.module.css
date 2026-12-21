@@ -29,11 +29,26 @@
   overflow: hidden;
   background: var(--bg-sidebar);
   color: var(--text-inverse);
-  /* Same inset in both states, so the icon column does not slide when the rail opens. */
-  padding: var(--space-4) 1rem;
   transition:
     width 0.22s var(--ease-out, ease),
     box-shadow 0.22s var(--ease-out, ease);
+}
+
+/* Lay the rail out at the open width in both states. The outer panel clips
+   this column as its width animates, so row heights and icon Y positions
+   stay put while labels fade in and out. */
+.sidebarInner {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  /* Same inset in both states, so the icon column does not slide when the rail opens. */
+  padding: var(--space-4) 1rem;
 }
 
 .brand {
@@ -74,6 +89,7 @@
   max-width: 0;
   overflow: hidden;
   white-space: nowrap;
+  pointer-events: none;
   transition:
     opacity 0.16s ease,
     max-width 0.22s var(--ease-out, ease);
@@ -83,6 +99,7 @@
 .sidebar:focus-within .brandText {
   opacity: 1;
   max-width: 11rem;
+  pointer-events: auto;
 }
 
 .brandTitle,
@@ -128,11 +145,7 @@
   text-transform: uppercase;
   color: var(--text-muted-inverse);
   opacity: 0;
-  max-height: 0;
-  overflow: hidden;
-  transition:
-    opacity 0.16s ease,
-    max-height 0.22s ease;
+  transition: opacity 0.16s ease;
 }
 
 .sectionGroup + .sectionGroup {
@@ -141,11 +154,12 @@
 
 .categoryButton,
 .categoryButtonOpen {
+  position: relative;
   display: grid;
-  grid-template-columns: 2.5rem 0fr auto;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
   align-items: center;
   justify-content: start;
-  column-gap: 0;
+  column-gap: 0.65rem;
   width: 100%;
   min-height: 2.5rem;
   height: auto;
@@ -166,18 +180,46 @@
   cursor: pointer;
 }
 
-.sidebarSlot:hover .categoryButton,
-.sidebarSlot:hover .categoryButtonOpen,
-.sidebar:focus-within .categoryButton,
-.sidebar:focus-within .categoryButtonOpen {
-  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
-  column-gap: 0.65rem;
+.categoryButton::before,
+.categoryButtonOpen::before,
+.link::before,
+.linkActive::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2.5rem;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.sidebarSlot:hover .categoryButton::before,
+.sidebarSlot:hover .categoryButtonOpen::before,
+.sidebarSlot:hover .link::before,
+.sidebarSlot:hover .linkActive::before,
+.sidebar:focus-within .categoryButton::before,
+.sidebar:focus-within .categoryButtonOpen::before,
+.sidebar:focus-within .link::before,
+.sidebar:focus-within .linkActive::before {
+  width: 100%;
+}
+
+.categoryButton > *,
+.categoryButtonOpen > *,
+.link > *,
+.linkActive > * {
+  position: relative;
 }
 
 .categoryButton:hover,
 .categoryButtonOpen:hover {
-  background: rgb(255 255 255 / 0.06);
   color: var(--text-inverse);
+}
+
+.categoryButton:hover::before,
+.categoryButtonOpen:hover::before {
+  background: rgb(255 255 255 / 0.06);
 }
 
 .categoryButtonOpen {
@@ -187,37 +229,37 @@
 .categoryLabel {
   min-width: 0;
   opacity: 0;
-  overflow: hidden;
-  white-space: nowrap;
+  overflow: visible;
+  white-space: normal;
   line-height: 1.25;
-  max-height: 1.25em;
+  pointer-events: none;
   transition: opacity 0.16s ease;
 }
 
 .sidebarSlot:hover .categoryLabel,
 .sidebar:focus-within .categoryLabel {
   opacity: 1;
-  overflow: visible;
-  white-space: normal;
-  max-height: none;
+  pointer-events: auto;
 }
 
 .chevronTrail {
-  display: none;
+  display: grid;
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
 }
 
 .sidebarSlot:hover .chevronTrail,
 .sidebar:focus-within .chevronTrail {
-  display: grid;
+  opacity: 1;
 }
 
 .sidebarSlot:hover .sectionTitle,
 .sidebar:focus-within .sectionTitle {
   opacity: 1;
-  max-height: 2rem;
 }
 
 .list {
@@ -232,32 +274,25 @@
 .link,
 .linkActive {
   /* The first column stays 2.5rem at the same inset whether the rail is open or closed. */
+  position: relative;
   display: grid;
-  grid-template-columns: 2.5rem 0fr auto;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
   align-items: center;
   justify-content: start;
-  column-gap: 0;
+  column-gap: 0.65rem;
   height: auto;
   min-height: 2.5rem;
   box-sizing: border-box;
   padding: 0.35rem 0;
   border-radius: var(--radius-md);
+  background: transparent;
   font-family: var(--font-display);
   font-size: 0.92rem;
   font-weight: 600;
   line-height: 1.25;
   color: var(--text-muted-inverse);
   transition:
-    background-color var(--duration-fast, 0.15s) var(--ease-out, ease),
     color var(--duration-fast, 0.15s) var(--ease-out, ease);
-}
-
-.sidebarSlot:hover .link,
-.sidebarSlot:hover .linkActive,
-.sidebar:focus-within .link,
-.sidebar:focus-within .linkActive {
-  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
-  column-gap: 0.65rem;
 }
 
 .icon {
@@ -277,28 +312,29 @@
 .label {
   min-width: 0;
   opacity: 0;
-  overflow: hidden;
-  white-space: nowrap;
+  overflow: visible;
+  white-space: normal;
   line-height: 1.25;
-  max-height: 1.25em;
+  pointer-events: none;
   transition: opacity 0.16s ease;
 }
 
 .sidebarSlot:hover .label,
 .sidebar:focus-within .label {
   opacity: 1;
-  overflow: visible;
-  white-space: normal;
-  max-height: none;
+  pointer-events: auto;
 }
 
 .premiumBadge {
-  display: none;
+  display: inline-flex;
   flex-shrink: 0;
   width: 1.5rem;
   height: 1.5rem;
   align-items: center;
   justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
 }
 
 .premiumIcon {
@@ -309,17 +345,23 @@
 
 .sidebarSlot:hover .premiumBadge,
 .sidebar:focus-within .premiumBadge {
-  display: inline-flex;
+  opacity: 1;
 }
 
 .link:hover {
-  background: rgb(255 255 255 / 0.06);
   color: var(--text-inverse);
 }
 
+.link:hover::before {
+  background: rgb(255 255 255 / 0.06);
+}
+
 .linkActive {
-  background: rgb(255 255 255 / 0.12);
   color: var(--text-inverse);
+}
+
+.linkActive::before {
+  background: rgb(255 255 255 / 0.12);
 }
 
 .footer {
@@ -328,18 +370,12 @@
   padding-top: var(--space-4);
   border-top: 1px solid rgb(255 255 255 / 0.1);
   opacity: 0;
-  max-height: 0;
-  overflow: hidden;
-  transition:
-    opacity 0.16s ease,
-    max-height 0.22s ease,
-    padding 0.22s ease;
+  transition: opacity 0.16s ease;
 }
 
 .sidebarSlot:hover .footer,
 .sidebar:focus-within .footer {
   opacity: 1;
-  max-height: 5rem;
 }
 
 .shellNote {

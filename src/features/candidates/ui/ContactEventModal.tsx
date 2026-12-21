@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { addEmployerActivityAction, logCandidateContactAction } from "../actions";
+import { Select } from "@/components/ui/Select";
 
 /** Opens the contact form. The record’s own ID is supplied by the page, not typed. */
 export function ContactEventButton({
@@ -32,11 +33,11 @@ export function ContactEventButton({
             <div className="form-grid" style={{ marginTop: 12 }}>
               <label className="field">
                 <span className="label">Type</span>
-                <select name="activityType" defaultValue="Call">
+                <Select name="activityType" defaultValue="Call">
                   <option>Call</option>
                   <option>Email</option>
                   <option>Visit</option>
-                </select>
+                </Select>
               </label>
               <label className="field">
                 <span className="label">Actual date</span>

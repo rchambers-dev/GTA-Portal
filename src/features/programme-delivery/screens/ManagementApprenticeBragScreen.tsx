@@ -43,6 +43,7 @@ import {
 } from "../domain/task-submission-store";
 import styles from "@/features/administration/screens/admin-pages.module.css";
 import deliveryStyles from "./programme-delivery.module.css";
+import { Select } from "@/components/ui/Select";
 
 type PieSlice = { key: string; label: string; count: number; color: string };
 
@@ -370,13 +371,13 @@ export function ManagementApprenticeBragScreen() {
         <div className={styles.toolbar}>
           <label className={styles.field} style={{ minWidth: "16rem" }}>
             <span>Apprentice</span>
-            <select
+            <Select
               value={apprenticeId}
               onChange={(e) => {
-                setApprenticeId(e.target.value);
+                setApprenticeId(e);
                 setOpenBlockId(null);
                 const url = new URL(window.location.href);
-                url.searchParams.set("apprentice", e.target.value);
+                url.searchParams.set("apprentice", e);
                 window.history.replaceState({}, "", url.toString());
               }}
             >
@@ -385,7 +386,7 @@ export function ManagementApprenticeBragScreen() {
                   {e.displayName} · {e.programmeName}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
 

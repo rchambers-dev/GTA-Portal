@@ -22,6 +22,7 @@ import { ApplicantFilters } from "./ApplicantFilters";
 import type { ApplicantDetail } from "../load";
 import { ApplicantRecordView } from "./ApplicantRecordView";
 import { BackLink, ExampleChip, MissingNote, PageHead, Pill, Plus, Tick } from "./parts";
+import { Select } from "@/components/ui/Select";
 
 export type CandidatesViewProps = {
   base: string;
@@ -424,11 +425,11 @@ export function AddCandidate(props: CandidatesViewProps) {
               <div className="readonly-id" aria-readonly="true">Assigned on save</div>
               <div className="hint">The next ID looks like GTA-C-000001. It cannot be typed or edited.</div>
             </div>
-            <label className="field"><span className="label">Centre</span><select name="centreId" required defaultValue={props.centres?.[0]?.id ?? ""}>{(props.centres ?? []).map((centre) => <option key={centre.id} value={centre.id}>{centre.name}</option>)}{(props.centres ?? []).length === 0 ? <option value="">No centres yet</option> : null}</select></label>
-            <label className="field"><span className="label">Programme</span><select name="programmeId" required defaultValue={props.programmes?.[0]?.id ?? ""}>{(props.programmes ?? []).map((programme) => <option key={programme.id} value={programme.id}>{programme.label}</option>)}{(props.programmes ?? []).length === 0 ? <option value="">No programmes yet</option> : null}</select></label>
+            <label className="field"><span className="label">Centre</span><Select name="centreId" required defaultValue={props.centres?.[0]?.id ?? ""}>{(props.centres ?? []).map((centre) => <option key={centre.id} value={centre.id}>{centre.name}</option>)}{(props.centres ?? []).length === 0 ? <option value="">No centres yet</option> : null}</Select></label>
+            <label className="field"><span className="label">Programme</span><Select name="programmeId" required defaultValue={props.programmes?.[0]?.id ?? ""}>{(props.programmes ?? []).map((programme) => <option key={programme.id} value={programme.id}>{programme.label}</option>)}{(props.programmes ?? []).length === 0 ? <option value="">No programmes yet</option> : null}</Select></label>
             <label className="field"><span className="label">Original first-contact date</span><input name="firstContact" required placeholder="dd/mm/yyyy" defaultValue={example ? "14/11/2026" : ""} /></label>
-            <label className="field"><span className="label">Source</span><select name="sourceId" required defaultValue={props.sources?.[0]?.id ?? ""}>{(props.sources ?? []).map((source) => <option key={source.id} value={source.id}>{source.label}</option>)}{(props.sources ?? []).length === 0 ? <option value="">No sources yet</option> : null}</select></label>
-            <label className="field"><span className="label">Employer status</span><select name="employerStatus" defaultValue="needed"><option value="needed">Employer needed</option><option value="identified">Identified</option><option value="confirmed">Confirmed</option></select></label>
+            <label className="field"><span className="label">Source</span><Select name="sourceId" required defaultValue={props.sources?.[0]?.id ?? ""}>{(props.sources ?? []).map((source) => <option key={source.id} value={source.id}>{source.label}</option>)}{(props.sources ?? []).length === 0 ? <option value="">No sources yet</option> : null}</Select></label>
+            <label className="field"><span className="label">Employer status</span><Select name="employerStatus" defaultValue="needed"><option value="needed">Employer needed</option><option value="identified">Identified</option><option value="confirmed">Confirmed</option></Select></label>
             <EmployerPicker employers={employerChoices(props)} initialEmployerId={props.initialEmployerId} />
             <div className="field wide"><div className="hint">A vacancy is not required. An applicant can be interviewed without an employer, but cannot enter Stage 2 until the employer is confirmed.</div></div>
             <label className="field wide"><span className="label">Notes</span><textarea name="notes" defaultValue={example ? "Called after seeing the Autocare page on the GTA website. Interested in a January start if a place is available." : ""} /></label>
@@ -537,17 +538,17 @@ export function InterviewsPage(props: CandidatesViewProps) {
         <form className="filters" action={bookResitAction}>
           <input type="hidden" name="returnTo" value={`${base}/interviews${q(example)}`} />
           <label className="field"><span className="label">Applicant</span>
-            <select name="candidateId" required defaultValue="">
+            <Select name="candidateId" required defaultValue="">
               <option value="" disabled>Choose an applicant</option>
               <option value="GTA-C-000014">Noah Bennett</option>
               <option value="GTA-C-000120">Jordan Blake</option>
               <option value="GTA-C-000108">Callum Briggs</option>
-            </select>
+            </Select>
             <div className="hint">The applicant ID stays on the record. It is not typed here.</div>
           </label>
           <label className="field"><span className="label">Resit date</span><input name="resitOn" type="date" required /></label>
-          <label className="field"><span className="label">Site</span><select name="centre"><option value="doncaster">Doncaster</option><option value="sheffield">Sheffield</option></select></label>
-          <label className="field"><span className="label">Free the Monday place?</span><select name="freesPlace" defaultValue="no"><option value="no">Keep the place taken</option><option value="yes">Anne-Marie frees the place</option></select></label>
+          <label className="field"><span className="label">Site</span><Select name="centre"><option value="doncaster">Doncaster</option><option value="sheffield">Sheffield</option></Select></label>
+          <label className="field"><span className="label">Free the Monday place?</span><Select name="freesPlace" defaultValue="no"><option value="no">Keep the place taken</option><option value="yes">Anne-Marie frees the place</option></Select></label>
           <button className="btn" type="submit">Book resit</button>
         </form>
         ) : <p className="muted">Booking a resit is unavailable here. The example list is not a real applicant.</p>}
@@ -582,7 +583,7 @@ export function OverviewPage(props: CandidatesViewProps) {
             <ExampleChip show={example} />
             <form method="get">
               {example ? <input type="hidden" name="example" value="1" /> : null}
-              <label className="field" style={{ minWidth: 150 }}><select name="site" defaultValue="all"><option value="all">All sites</option><option value="doncaster">Doncaster</option><option value="sheffield">Sheffield</option></select></label>
+              <label className="field" style={{ minWidth: 150 }}><Select name="site" defaultValue="all"><option value="all">All sites</option><option value="doncaster">Doncaster</option><option value="sheffield">Sheffield</option></Select></label>
             </form>
           </>
         }
@@ -712,7 +713,7 @@ export function EmployersPage(props: CandidatesViewProps) {
           <EmployerPicker employers={employerChoices(props)} required />
           <label className="field"><span className="label">Title</span><input name="title" required /></label>
           <label className="field"><span className="label">Places</span><input name="places" type="number" min={1} defaultValue={1} /></label>
-          <label className="field"><span className="label">Status</span><select name="status"><option value="potential">Potential</option><option value="open">Open</option></select></label>
+          <label className="field"><span className="label">Status</span><Select name="status"><option value="potential">Potential</option><option value="open">Open</option></Select></label>
         </div>
         <div className="hint">Places are allocated only after Stage 2 approval, and never above the total. Withdrawal does not free a place until the employer’s reoffer decision is recorded.</div>
         <div style={{ marginTop: 12, display: "flex", justifyContent: "flex-end" }}><button className="btn" type="submit">Save vacancy</button></div>
@@ -865,7 +866,7 @@ export function CalendarPage(props: CandidatesViewProps) {
         actions={
           <>
             <ExampleChip show={example} />
-            <label className="field" style={{ minWidth: 150 }}><select defaultValue="all"><option value="all">All sites</option><option>Doncaster</option><option>Sheffield</option></select></label>
+            <label className="field" style={{ minWidth: 150 }}><Select defaultValue="all"><option value="all">All sites</option><option>Doncaster</option><option>Sheffield</option></Select></label>
           </>
         }
       />
@@ -947,9 +948,9 @@ export function ActionsPage(props: CandidatesViewProps) {
       <div className="card card-pad">
         <div className="filters" style={{ gridTemplateColumns: "1.4fr 1fr 1fr 1fr" }}>
           <label className="field"><span className="label">Search</span><input type="search" placeholder="Action, owner or record" /></label>
-          <label className="field"><span className="label">Status</span><select><option>All statuses</option><option>Open</option><option>In progress</option><option>Completed</option></select></label>
-          <label className="field"><span className="label">Owner</span><select><option>All owners</option><option>Anne-Marie</option><option>J. Hartley</option></select></label>
-          <label className="field"><span className="label">Deadline</span><select><option>Any deadline</option><option>Overdue</option><option>Due this week</option></select></label>
+          <label className="field"><span className="label">Status</span><Select><option>All statuses</option><option>Open</option><option>In progress</option><option>Completed</option></Select></label>
+          <label className="field"><span className="label">Owner</span><Select><option>All owners</option><option>Anne-Marie</option><option>J. Hartley</option></Select></label>
+          <label className="field"><span className="label">Deadline</span><Select><option>Any deadline</option><option>Overdue</option><option>Due this week</option></Select></label>
         </div>
       </div>
       <div className="card table-wrap">
@@ -1010,8 +1011,8 @@ export function ReportsPage(props: CandidatesViewProps) {
       />
       <form className="card card-pad report-head" method="get">
         {example ? <input type="hidden" name="example" value="1" /> : null}
-        <label className="field" style={{ minWidth: 200 }}><span className="label">Month</span><select name="month"><option>November 2026</option><option>October 2026</option><option>September 2026</option></select></label>
-        <label className="field" style={{ minWidth: 160 }}><span className="label">Site</span><select name="site"><option>All sites</option><option>Doncaster</option><option>Sheffield</option></select></label>
+        <label className="field" style={{ minWidth: 200 }}><span className="label">Month</span><Select name="month"><option>November 2026</option><option>October 2026</option><option>September 2026</option></Select></label>
+        <label className="field" style={{ minWidth: 160 }}><span className="label">Site</span><Select name="site"><option>All sites</option><option>Doncaster</option><option>Sheffield</option></Select></label>
         <div style={{ marginLeft: "auto" }}><button className="btn" type="submit">Preview Word report</button></div>
       </form>
       <div className="banner banner-amber"><div><strong>Definitions are provisional.</strong> 0 means a counted total of none, ? means the figure is not yet agreed, and N/A means the measure does not apply. A start is counted only when induction attendance is confirmed.</div></div>

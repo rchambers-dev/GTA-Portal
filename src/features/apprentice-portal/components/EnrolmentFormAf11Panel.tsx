@@ -24,6 +24,7 @@ import {
   type YesNo,
 } from "../domain/enrolment-form-af11";
 import styles from "../screens/apprentice-pages.module.css";
+import { Select } from "@/components/ui/Select";
 
 function YesNoField({
   label,
@@ -1005,10 +1006,10 @@ export function EnrolmentFormAf11Panel() {
           {state.llddCodes.length > 0 ? (
             <label className={styles.field}>
               Most significant / primary difficulty or disability
-              <select
+              <Select
                 value={state.primaryLlddCode}
                 disabled={locked}
-                onChange={(e) => patch({ primaryLlddCode: e.target.value })}
+                onChange={(e) => patch({ primaryLlddCode: e })}
               >
                 {state.llddCodes.map((code) => {
                   const option = LLDD_OPTIONS.find((o) => o.code === code);
@@ -1018,7 +1019,7 @@ export function EnrolmentFormAf11Panel() {
                     </option>
                   );
                 })}
-              </select>
+              </Select>
             </label>
           ) : null}
         </fieldset>

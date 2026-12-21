@@ -21,6 +21,7 @@ import { saveTutorFormAction, submitTutorFormAction } from "./cycle-actions";
 import { TutorDatePicker } from "./TutorDatePicker";
 import { TutorHelpDialog } from "./tutor-help";
 import styles from "./tutor-form.module.css";
+import { Select } from "@/components/ui/Select";
 
 function limit(value: string, words: number) {
   return clipWords(value, words);
@@ -346,17 +347,17 @@ export function TutorReviewForm({ review }: { review: DigitalReview }) {
                 </label>
                 <label className={styles.label}>
                   Owner
-                  <select
+                  <Select
                     value={target.owner}
                     disabled={!review.editable}
                     onChange={(event) => {
                       touch(`target-${target.slot}`);
-                      updateTarget("new", target.slot, { owner: event.target.value });
+                      updateTarget("new", target.slot, { owner: event });
                     }}
                   >
                     <option value="">Apprentice, employer or tutor</option>
                     {TARGET_OWNERS.map((owner) => <option key={owner}>{owner}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <div className={styles.label}>
                   Target date

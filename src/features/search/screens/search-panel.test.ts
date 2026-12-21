@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { EmployerListItem } from "@/features/administration/domain/employer-record";
 import { emptySearchCriteria, parseSearchCriteria, type SearchCriteria } from "../domain/search-criteria";
-import type { SearchDirectory } from "../domain/search-directory";
+import type { SearchDirectory, SearchLearner } from "../domain/search-directory";
 import type { SearchPanelAccess } from "../domain/search-selection";
 import { SearchView } from "./SearchView";
 
@@ -20,7 +20,7 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: () => undefined, push: () => undefined }),
+  useRouter: () => ({ refresh: () => undefined, push: () => undefined, replace: () => undefined }),
   usePathname: () => "/administration/search",
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -148,6 +148,23 @@ function render(props: Partial<Parameters<typeof SearchView>[0]> = {}) {
   );
 }
 
+function apprentice(index: number): SearchLearner {
+  const n = String(index).padStart(3, "0");
+  return {
+    gtaId: `GTA-000${n}`,
+    name: `Learner ${n}`,
+    detail: "BCA",
+    searchText: `Learner ${n}`,
+    status: "in_learning",
+    programmeId: "prog-1",
+    tutorId: "tutor-1",
+    inLearning: true,
+    reviewDue: false,
+    concern: false,
+    statusLabel: "In learning",
+  };
+}
+
 describe("search page", () => {
   it("starts empty when the search box is blank, with no rows and no record panel", () => {
     const html = render({
@@ -167,16 +184,20 @@ describe("search page", () => {
     expect(html).toContain("Apprentices");
     expect(html).toContain("Employers");
     expect(html).toContain("Applicants");
-    expect(html).toContain("Status: Any status");
-    expect(html).toContain("Status: In learning");
-    expect(html).toContain("Status: Break in learning");
-    expect(html).toContain("Status: Withdrawn");
-    expect(html).toContain("Status: Completed");
-    expect(html).toContain("Status: Overdue");
-    expect(html).toContain("Programme: All programmes");
-    expect(html).toContain("Programme: Level 3 Engineering Technician");
-    expect(html).toContain("Tutor: All tutors");
-    expect(html).toContain("Tutor: Priya Shah");
+    expect(html).toContain('data-search-toolbar="true"');
+    expect(html).toContain('placeholder="Search apprentices, employers and applicants"');
+    expect(html).toContain(">Status<");
+    expect(html).toContain('aria-label="Status"');
+    expect(html).toContain(">Programme<");
+    expect(html).toContain('aria-label="Programme"');
+    expect(html).toContain(">Tutor<");
+    expect(html).toContain('aria-label="Tutor"');
+    expect(html).toContain('role="combobox"');
+    expect(html).not.toContain("<select");
+    expect(html).not.toContain("Status: Any status");
+    expect(html).not.toContain("Programme: All programmes");
+    expect(html).not.toContain("Tutor: All tutors");
+    expect(html).not.toContain(">Search</button>");
     expect(html).toContain("Review due");
     expect(html).toContain("Concern");
     expect(html).not.toContain("data-clear-filters");
@@ -188,14 +209,19 @@ describe("search page", () => {
     expect(html).not.toContain("Nothing open");
     expect(html).not.toContain('data-search-panel="empty"');
     expect(html).not.toContain("Learners ·");
+    expect(html).not.toContain("RECORD TYPE");
+    expect(html).not.toContain("Show more");
   });
 
   it("lists full-width apprentices, employers, and applicants once there is a search", () => {
     const html = render();
     expect(html).toContain('data-search-layout="full"');
+    expect(html).toContain("3 results · A–Z");
+    expect(html).toContain("Select a row to open");
     expect(html).toContain("Apprentices · 1");
     expect(html).not.toContain("Learners ·");
-    expect(html).toContain("Jack Elliot · GTA-000002");
+    expect(html).toContain("Jack Elliot");
+    expect(html).toContain("GTA-000002");
     expect(html).toContain(
       "BCA · Barnby Dun with Kirk Sandall · DN2 4SF · Jane Smith · Vehicle Damage Panel Level 3 · Alex Tutor",
     );
@@ -203,25 +229,58 @@ describe("search page", () => {
     expect(html).toContain("Review due");
     expect(html).toContain("Concern");
     expect(html).toContain('href="/administration/apprentices/GTA-000002"');
+    expect(html).toContain('data-search-result="apprentice:GTA-000002"');
     expect(html).not.toContain("open=apprentice");
     expect(html).toContain("Employers · 1");
     expect(html).toContain("Barnby Dun with Kirk Sandall DN2 4SF · 1 site · 1 manager · 1 apprentice");
-    expect(html).toContain("Open panel");
     expect(html).toContain('href="/administration/search?q=bca&amp;open=employer%3AGTA-EMP-000011"');
     expect(html).toContain("Applicants · 1");
     expect(html).toContain('href="/administration/onboarding/candidates/GTA-C-000042"');
-    expect(html).toContain("Open applicant");
+    expect(html).not.toContain(">Open<");
+    expect(html).not.toContain("Open panel");
+    expect(html).not.toContain("Open applicant");
+    expect(html).not.toContain("Show more");
     expect(html).not.toContain("Nothing open");
     expect(html).not.toContain('data-search-panel="empty"');
+    const apprenticeRow = html.match(/<a[^>]*data-search-result="apprentice:GTA-000002"[^>]*>/)?.[0] ?? "";
+    expect(apprenticeRow).toContain('href="/administration/apprentices/GTA-000002"');
+    const employerRow = html.match(/<a[^>]*data-search-result="employer:GTA-EMP-000011"[^>]*>/)?.[0] ?? "";
+    expect(employerRow).toContain('href="/administration/search?q=bca&amp;open=employer%3AGTA-EMP-000011"');
+    const applicantRow = html.match(/<a[^>]*data-search-result="applicant:GTA-C-000042"[^>]*>/)?.[0] ?? "";
+    expect(applicantRow).toContain('href="/administration/onboarding/candidates/GTA-C-000042"');
+  });
+
+  it("makes every matching row available without a 10-item Show more slice", () => {
+    const learners = Array.from({ length: 12 }, (_, index) => apprentice(index + 1));
+    const html = render({
+      page: {
+        ...directory,
+        query: "",
+        criteria: { ...emptySearchCriteria(), recordType: "apprentices" },
+        learners,
+        employers: [],
+        candidates: [],
+        totals: { learners: 12, employers: 0, applicants: 0 },
+      },
+    });
+    expect(html).toContain("12 apprentices · A–Z");
+    expect(html).toContain("Learner 001");
+    expect(html).toContain("Learner 012");
+    expect(html.match(/data-search-result="apprentice:/g)?.length).toBe(12);
+    expect(html).not.toContain("Show more");
+    expect(html).not.toContain("Apprentices · 12");
   });
 
   it("filters the result list without leaving search", () => {
     const html = render({ page: { ...directory, criteria: { ...emptySearchCriteria(), concern: true } } });
-    expect(html.replace(/<[^>]+>/g, "")).toContain("Showing apprentices with an open concern.");
     expect(html).toContain('name="concern" value="1"');
-    expect(html).toContain('name="q" value="bca"');
-    expect(html).toContain("Jack Elliot · GTA-000002");
-    expect(html).toContain('data-active-filter="concern"');
+    expect(html).toContain('name="q"');
+    expect(html).toContain('value="bca"');
+    expect(html).toContain("Jack Elliot");
+    expect(html).toContain('data-filter-toggle="Concern"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain('data-clear-filters="true"');
+    expect(html).toContain(">Clear<");
   });
 
   it("browses by filter when the search box is empty", () => {
@@ -234,25 +293,23 @@ describe("search page", () => {
     });
     expect(html).not.toContain('data-search-empty="start"');
     expect(html).toContain('data-search-layout="full"');
-    expect(html).toContain("Jack Elliot · GTA-000002");
-    expect(html.replace(/<[^>]+>/g, "")).toContain(
-      "Browsing by filter, no search term needed. Showing apprentices who are In learning.",
-    );
+    expect(html).toContain("Jack Elliot");
+    expect(html).toContain("In learning");
+    expect(html).toContain('data-clear-filters="true"');
   });
 
   it("shows a legacy filter url as the matching new filter", () => {
     const html = render({ page: { ...directory, criteria: parseSearchCriteria({ filter: "review_due" }) } });
     expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain('data-active-filter="review"');
-    expect(html.replace(/<[^>]+>/g, "")).toContain("Showing apprentices and applicants with a review due.");
+    expect(html).toContain('data-filter-toggle="Review due"');
     const concern = render({ page: { ...directory, criteria: parseSearchCriteria({ filter: "concern" }) } });
-    expect(concern).toContain('data-active-filter="concern"');
+    expect(concern).toContain('data-filter-toggle="Concern"');
     const learning = render({ page: { ...directory, criteria: parseSearchCriteria({ filter: "in_learning" }) } });
-    expect(learning).toContain("Status: In learning");
-    expect(learning).toContain('data-active-filter="status"');
+    expect(learning).toContain("In learning");
+    expect(learning).toContain('data-active="true"');
   });
 
-  it("keeps combined filters on show more and on the employer drawer", () => {
+  it("keeps combined filters on the employer drawer and drops Show more paging", () => {
     const criteria: SearchCriteria = {
       recordType: "apprentices",
       status: "in_learning",
@@ -267,33 +324,22 @@ describe("search page", () => {
       page: {
         ...directory,
         criteria,
-        totals: { learners: 30, employers: 1, applicants: 1 },
+        employers: [],
+        candidates: [],
+        totals: { learners: 30, employers: 0, applicants: 0 },
       },
     });
-    const text = html.replace(/<[^>]+>/g, "");
-    expect(text).toContain(
-      "Showing apprentices who are In learning on Level 3 Engineering Technician tutored by Priya Shah with a review due and an open concern.",
-    );
-    expect(html).toContain('data-active-filter="type"');
-    expect(html).toContain('data-active-filter="status"');
-    expect(html).toContain('data-active-filter="programme"');
-    expect(html).toContain('data-active-filter="tutor"');
-    expect(html).toContain('data-active-filter="review"');
-    expect(html).toContain('data-active-filter="concern"');
+    expect(html).toContain("30 apprentices · A–Z");
+    expect(html).toContain("In learning");
+    expect(html).toContain("Level 3 Engineering Technician");
+    expect(html).toContain("Priya Shah");
+    expect(html).toContain('data-filter-toggle="Review due"');
+    expect(html).toContain('data-filter-toggle="Concern"');
     expect(html).toContain('data-clear-filters="true"');
-    const showMore = html.match(/<form[^>]*data-show-more="learners"[\s\S]*?<\/form>/)?.[0] ?? "";
-    expect(showMore).toContain('name="q" value="bca"');
-    expect(showMore).toContain('name="type" value="apprentices"');
-    expect(showMore).toContain('name="status" value="in_learning"');
-    expect(showMore).toContain('name="programme" value="prog-1"');
-    expect(showMore).toContain('name="tutor" value="tutor-1"');
-    expect(showMore).toContain('name="review" value="1"');
-    expect(showMore).toContain('name="concern" value="1"');
-    expect(showMore).toContain('name="open" value="employer:GTA-EMP-000011"');
-    expect(showMore).toContain('name="learners" value="11"');
-    expect(showMore).toContain(">Show more<");
+    expect(html).not.toContain("Show more");
+    expect(html).not.toContain("data-show-more");
     expect(html).toContain(
-      'href="/administration/search?q=bca&amp;type=apprentices&amp;status=in_learning&amp;programme=prog-1&amp;tutor=tutor-1&amp;review=1&amp;concern=1&amp;open=employer%3AGTA-EMP-000011"',
+      'href="/administration/search?q=bca&amp;type=apprentices&amp;status=in_learning&amp;programme=prog-1&amp;tutor=tutor-1&amp;review=1&amp;concern=1"',
     );
     const close = html.match(/<a[^>]*data-employer-close="true"[^>]*>/)?.[0] ?? "";
     expect(close).toContain(
@@ -316,11 +362,30 @@ describe("search page", () => {
       },
     });
     expect(html).toContain('data-record-type="employers"');
-    expect(html).toContain('data-disabled="true"');
-    expect(html).toContain("left out for employers");
-    expect(html).not.toContain('data-active-filter="status"');
-    expect(html).toContain('data-active-filter="type"');
-    expect(html.replace(/<[^>]+>/g, "")).toContain("Showing employers that match.");
+    expect(html).not.toContain('aria-label="Status"');
+    expect(html).not.toContain('aria-label="Programme"');
+    expect(html).not.toContain('data-filter-toggle="Review due"');
+    expect(html).not.toContain("left out for employers");
+    expect(html).toContain("1 employer · A–Z");
+    expect(html).toContain("BCA");
+  });
+
+  it("keeps programme and review due on the applicants tab", () => {
+    const html = render({
+      page: {
+        ...directory,
+        criteria: { ...emptySearchCriteria(), recordType: "applicants" },
+        learners: [],
+        employers: [],
+        totals: { learners: 0, employers: 0, applicants: 1 },
+      },
+    });
+    expect(html).toContain('aria-label="Programme"');
+    expect(html).toContain('data-filter-toggle="Review due"');
+    expect(html).not.toContain('aria-label="Status"');
+    expect(html).not.toContain('aria-label="Tutor"');
+    expect(html).not.toContain('data-filter-toggle="Concern"');
+    expect(html).toContain("1 applicant · A–Z");
   });
 
   it("opens an employer in the slide-over and links a placed apprentice to their page", () => {
@@ -359,7 +424,7 @@ describe("search page", () => {
     expect(html).toContain('href="/administration/apprentices/GTA-000002"');
   });
 
-  it("keeps the open employer when showing more", () => {
+  it("keeps the open employer on the current results instead of a Show more control", () => {
     const html = render({
       selection: { kind: "employer", id: "GTA-EMP-000011" },
       record: { employer, loadError: null },
@@ -369,8 +434,9 @@ describe("search page", () => {
       },
     });
     expect(html).toContain('name="open" value="employer:GTA-EMP-000011"');
-    expect(html).toContain(">Show more<");
+    expect(html).not.toContain("Show more");
     expect(html).toContain('data-employer-slideover="search"');
+    expect(html).toContain('aria-current="page"');
   });
 
   it("uses a third-width drawer on desktop and the full width on a narrow screen", () => {
@@ -381,11 +447,23 @@ describe("search page", () => {
     const search = readFileSync(new URL("./search.module.css", import.meta.url), "utf8");
     expect(search).not.toContain(".split");
     expect(search).toContain("grid-template-columns: minmax(0, 1fr) auto");
-    expect(search).toContain(".search:focus-within");
-    expect(search).toContain("box-shadow: 0 0 0 3px rgb(36 50 79 / 0.4)");
-    expect(search).toMatch(/\.search input:focus-visible\s*\{[^}]*outline:\s*none/);
+    expect(search).toContain("padding: 8px 12px 10px");
+    expect(search).toContain("border-bottom: 2px solid #24324f");
+    expect(search).toContain("height: calc(100dvh - 188px)");
+    expect(search).toContain(".rscroll");
+    expect(search).toContain("background: #f5f7fb");
+    expect(search).toContain("box-shadow: inset 3px 0 0 #24324f");
     expect(search).toContain("#ffffff");
     expect(search).toContain("#d1d5de");
     expect(search).toContain("#24324f");
+    const view = readFileSync(new URL("./SearchView.tsx", import.meta.url), "utf8");
+    expect(view).not.toContain("Show more");
+    expect(view).not.toContain("Open panel");
+    expect(view).not.toContain("Open applicant");
+    const toolbar = readFileSync(new URL("./SearchToolbar.tsx", import.meta.url), "utf8");
+    expect(toolbar).not.toContain('from "@/components/ui/Select"');
+    expect(toolbar).toContain("FilterSelect");
+    const filter = readFileSync(new URL("./FilterSelect.tsx", import.meta.url), "utf8");
+    expect(filter).toContain('from "@/components/ui/Select"');
   });
 });

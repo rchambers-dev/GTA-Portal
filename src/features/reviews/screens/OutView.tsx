@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { OutPage, OutStop } from "../domain/out-repository";
 import { saveOutSignatureAction, stampVisitAction } from "./out-actions";
 import styles from "./plan.module.css";
+import { Select } from "@/components/ui/Select";
 
 export function OutView({ page }: { page: OutPage }) {
   const router = useRouter();
@@ -100,11 +101,11 @@ function SignaturePad({ packId, onSaved }: { packId: string; onSaved: (text: str
     >
       <label>
         Who is signing
-        <select value={party} onChange={(event) => setParty(event.target.value as typeof party)}>
+        <Select value={party} onChange={(event) => setParty(event as typeof party)}>
           <option value="apprentice">Apprentice</option>
           <option value="employer">Employer / mentor</option>
           <option value="reviewer">Reviewer</option>
-        </select>
+        </Select>
       </label>
       <label>
         Name

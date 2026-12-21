@@ -20,6 +20,7 @@ import {
   type ProgressApprenticeView,
 } from "../lib/priority-score";
 import styles from "./ProgressMonitoringScreen.module.css";
+import { Select } from "@/components/ui/Select";
 
 type Props = {
   filters: Record<string, string | undefined>;
@@ -604,12 +605,12 @@ export function ProgressMonitoringScreen({ filters, permissions = [] }: Props) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select
+        <Select
           className={styles.select}
           value={filters.year ?? "all"}
           onChange={(e) =>
             patchFilters({
-              year: e.target.value === "all" ? null : e.target.value,
+              year: e === "all" ? null : e,
             })
           }
         >
@@ -617,13 +618,13 @@ export function ProgressMonitoringScreen({ filters, permissions = [] }: Props) {
           <option value="1">Year 1</option>
           <option value="2">Year 2</option>
           <option value="3">Year 3</option>
-        </select>
-        <select
+        </Select>
+        <Select
           className={styles.select}
           value={filters.programme ?? "all"}
           onChange={(e) =>
             patchFilters({
-              programme: e.target.value === "all" ? null : e.target.value,
+              programme: e === "all" ? null : e,
             })
           }
         >
@@ -633,13 +634,13 @@ export function ProgressMonitoringScreen({ filters, permissions = [] }: Props) {
               {name}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           className={styles.select}
           value={filters.employer ?? "all"}
           onChange={(e) =>
             patchFilters({
-              employer: e.target.value === "all" ? null : e.target.value,
+              employer: e === "all" ? null : e,
             })
           }
         >
@@ -649,13 +650,13 @@ export function ProgressMonitoringScreen({ filters, permissions = [] }: Props) {
               {name}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           className={styles.select}
           value={filters.tutor ?? "all"}
           onChange={(e) =>
             patchFilters({
-              tutor: e.target.value === "all" ? null : e.target.value,
+              tutor: e === "all" ? null : e,
             })
           }
         >
@@ -665,13 +666,13 @@ export function ProgressMonitoringScreen({ filters, permissions = [] }: Props) {
               {name}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           className={styles.select}
           value={filters.band ?? "all"}
           onChange={(e) =>
             patchFilters({
-              band: e.target.value === "all" ? null : e.target.value,
+              band: e === "all" ? null : e,
             })
           }
         >
@@ -689,18 +690,18 @@ export function ProgressMonitoringScreen({ filters, permissions = [] }: Props) {
               {priorityBandLabel(band)}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           className={styles.select}
           value={sortKey}
-          onChange={(e) => setSortKey(e.target.value as SortKey)}
+          onChange={(e) => setSortKey(e as SortKey)}
         >
           <option value="priority">Sort: Priority score</option>
           <option value="variance">Sort: Worst variance</option>
           <option value="attendance">Sort: Lowest attendance</option>
           <option value="review">Sort: Review urgency</option>
           <option value="name">Sort: Name</option>
-        </select>
+        </Select>
         <label className={styles.activeOnly}>
           <input
             type="checkbox"
