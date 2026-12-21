@@ -6,6 +6,7 @@ import type { ReviewerTimeOff, TimeOffInput, TimeOffKind } from "../domain/revie
 import { timeOffSummary, validateTimeOff } from "../domain/reviewer-time-off";
 import { deleteReviewerTimeOffAction, saveReviewerTimeOffAction } from "./plan-actions";
 import styles from "./plan.module.css";
+import { Select } from "@/components/ui/Select";
 
 const EMPTY: TimeOffInput = {
   kind: "part_days",
@@ -142,10 +143,10 @@ export function TimeOffPanel({
         >
           <label>
             Kind
-            <select value={form.kind} onChange={(event) => set("kind", event.target.value as TimeOffKind)}>
+            <Select value={form.kind} onChange={(event) => set("kind", event as TimeOffKind)}>
               <option value="part_days">Part days</option>
               <option value="away">Away</option>
-            </select>
+            </Select>
           </label>
           <label>
             From
@@ -170,10 +171,10 @@ export function TimeOffPanel({
             <>
               <label>
                 Each day
-                <select value={form.partEdge} onChange={(event) => set("partEdge", event.target.value as TimeOffInput["partEdge"])}>
+                <Select value={form.partEdge} onChange={(event) => set("partEdge", event as TimeOffInput["partEdge"])}>
                   <option value="finish">Finish work at</option>
                   <option value="start">Start work at</option>
-                </select>
+                </Select>
               </label>
               <label>
                 Time

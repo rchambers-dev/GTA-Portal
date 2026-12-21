@@ -1,6 +1,9 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
+import { Select } from "@/components/ui/Select";
+import { stripSelectPrefix } from "@/components/ui/select-options";
 import styles from "./search.module.css";
 
 export function FilterSelect({
@@ -23,34 +26,39 @@ export function FilterSelect({
   hidden: { name: string; value: string }[];
 }) {
   const active = Boolean(value);
+  const formRef = useRef<HTMLFormElement>(null);
+  const menuOptions = options.map((option) => ({
+    value: option.value,
+    label: stripSelectPrefix(option.label, label),
+  }));
+
   return (
     <div className={active ? `${styles.picker} ${styles.pickerOn}` : styles.picker} data-disabled={disabled ? "true" : undefined}>
       {disabled ? (
-        <select aria-label={label} disabled defaultValue={value} data-active={active ? "true" : undefined}>
-          {options.map((option) => (
-            <option key={option.value || "any"} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        <Select
+          aria-label={label}
+          disabled
+          value={value}
+          prefix={label}
+          variant="pill"
+          data-active={active ? "true" : undefined}
+          options={menuOptions}
+        />
       ) : (
-        <form action={action} method="get">
+        <form ref={formRef} action={action} method="get">
           {hidden.map((field) => (
             <input key={field.name} type="hidden" name={field.name} value={field.value} />
           ))}
-          <select
+          <Select
             name={name}
             aria-label={label}
-            defaultValue={value}
+            value={value}
+            prefix={label}
+            variant="pill"
             data-active={active ? "true" : undefined}
-            onChange={(event) => event.currentTarget.form?.requestSubmit()}
-          >
-            {options.map((option) => (
-              <option key={option.value || "any"} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            options={menuOptions}
+            onChange={() => formRef.current?.requestSubmit()}
+          />
         </form>
       )}
       {active && clearHref ? (

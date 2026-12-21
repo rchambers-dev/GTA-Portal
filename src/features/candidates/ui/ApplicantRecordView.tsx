@@ -17,6 +17,7 @@ import { ukDate } from "../domain/format";
 import { EditDetailsButton, EmployerLinkButton, VacancyLinkButton } from "./ApplicantDialogs";
 import { ContactEventButton } from "./ContactEventModal";
 import { BackLink, PageHead, Pill, Tick } from "./parts";
+import { Select } from "@/components/ui/Select";
 
 const STAGE_ORDER = ["Stage 1", "Interview", "Stage 2", "Induction", "Started"] as const;
 
@@ -154,20 +155,20 @@ export function ApplicantRecordView({
                   <input type="hidden" name="returnTo" value={returnTo} />
                   <input type="hidden" name="bookingId" value={record.tracking.interviewBookingId} />
                   <label className="field"><span className="label">Attendance</span>
-                    <select name="attendance" defaultValue={record.interview?.attendance ?? ""}>
+                    <Select name="attendance" defaultValue={record.interview?.attendance ?? ""}>
                       <option value="">Not recorded</option>
                       <option value="attended">Attended</option>
                       <option value="no_show">No show</option>
                       <option value="rescheduled">Rescheduled</option>
                       <option value="cancelled">Cancelled</option>
-                    </select>
+                    </Select>
                   </label>
                   <label className="field"><span className="label">Outcome</span>
-                    <select name="outcome" defaultValue={record.interview?.outcome ?? "awaiting"}>
+                    <Select name="outcome" defaultValue={record.interview?.outcome ?? "awaiting"}>
                       <option value="awaiting">Awaiting</option>
                       <option value="passed">Passed</option>
                       <option value="failed">Failed</option>
-                    </select>
+                    </Select>
                   </label>
                   <label className="field"><span className="label">Actual date</span><input name="actualOn" type="date" required defaultValue={record.interview?.sessionOn ?? ""} /></label>
                   <button className="btn-secondary" type="submit">Save outcome</button>
@@ -179,10 +180,10 @@ export function ApplicantRecordView({
                     <input type="hidden" name="returnTo" value={returnTo} />
                     <input type="hidden" name="candidateId" value={record.candidateId} />
                     <label className="field"><span className="label">Session</span>
-                      <select name="sessionId" required defaultValue="">
+                      <Select name="sessionId" required defaultValue="">
                         <option value="" disabled>Choose a session</option>
                         {record.tracking.sessions.map((session) => <option key={session.id} value={session.id}>{session.label}</option>)}
-                      </select>
+                      </Select>
                     </label>
                     <button className="btn-secondary" type="submit">Book interview</button>
                   </form>
@@ -230,10 +231,10 @@ export function ApplicantRecordView({
                     <input type="hidden" name="returnTo" value={returnTo} />
                     <input type="hidden" name="candidateId" value={record.candidateId} />
                     <label className="field"><span className="label">Intended intake</span>
-                      <select name="intakeId" defaultValue="">
+                      <Select name="intakeId" defaultValue="">
                         <option value="">No intended induction</option>
                         {record.tracking.intakes.map((intake) => <option key={intake.id} value={intake.id}>{intake.label}</option>)}
-                      </select>
+                      </Select>
                     </label>
                     <button className="btn-secondary" type="submit">Save intended intake</button>
                   </form>
@@ -242,10 +243,10 @@ export function ApplicantRecordView({
                       <input type="hidden" name="returnTo" value={returnTo} />
                       <input type="hidden" name="candidateId" value={record.candidateId} />
                       <label className="field"><span className="label">Book an intake</span>
-                        <select name="intakeId" required defaultValue="">
+                        <Select name="intakeId" required defaultValue="">
                           <option value="" disabled>Choose an intake</option>
                           {record.tracking.intakes.map((intake) => <option key={intake.id} value={intake.id}>{intake.label}</option>)}
-                        </select>
+                        </Select>
                       </label>
                       <button className="btn-secondary" type="submit">Book induction</button>
                     </form>
@@ -352,9 +353,9 @@ function CheckForm({
         <input type="hidden" name="definitionId" value={check.definitionId} />
         <span className="check-title" style={{ alignSelf: "center" }}>{check.label}</span>
         <label className="field"><span className="label">Result</span>
-          <select name="result" defaultValue={check.result && choices.some((choice) => choice[0] === check.result) ? check.result : choices[0][0]}>
+          <Select name="result" defaultValue={check.result && choices.some((choice) => choice[0] === check.result) ? check.result : choices[0][0]}>
             {choices.map((choice) => <option key={choice[0]} value={choice[0]}>{choice[1]}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="field"><span className="label">Actual date</span><input name="actualOn" type="date" required defaultValue={check.actualOn ?? ""} /></label>
         <button className="btn-secondary" type="submit">{check.resultId ? "Update" : "Record"}</button>

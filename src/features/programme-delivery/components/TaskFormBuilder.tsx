@@ -20,6 +20,7 @@ import { ApprenticeStatusChip } from "@/features/apprentice-portal/components/Ap
 import { LearnerTaskPreviewOverlay } from "@/features/programme-delivery/components/LearnerTaskPreviewOverlay";
 import styles from "./TaskFormBuilder.module.css";
 import adminStyles from "@/features/administration/screens/admin-pages.module.css";
+import { Select } from "@/components/ui/Select";
 
 type Mode = "edit" | "preview";
 
@@ -628,15 +629,14 @@ export function TaskFormBuilder({
                         {value.modules[dropIndex].type === "sign_off" ? (
                           <label className={styles.fieldLabel}>
                             Who must sign this?
-                            <select
+                            <Select
                               value={
                                 value.modules[dropIndex].signOffRole ??
                                 "apprentice"
                               }
                               onChange={(e) =>
                                 patchModule(value.modules[dropIndex].id, {
-                                  signOffRole: e.target
-                                    .value as FormModule["signOffRole"],
+                                  signOffRole: e as FormModule["signOffRole"],
                                 })
                               }
                             >
@@ -644,7 +644,7 @@ export function TaskFormBuilder({
                               <option value="mentor">Mentor</option>
                               <option value="trainer">Trainer</option>
                               <option value="assessor">Assessor</option>
-                            </select>
+                            </Select>
                           </label>
                         ) : null}
                         {value.modules[dropIndex].type !== "heading" &&

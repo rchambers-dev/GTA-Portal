@@ -44,6 +44,7 @@ import type {
 } from "../domain/types";
 import { useAdminStore } from "../hooks/useAdminStore";
 import styles from "./admin-pages.module.css";
+import { Select } from "@/components/ui/Select";
 
 type TransferDraft = {
   cohortId: string;
@@ -971,12 +972,12 @@ export function AdminEnrolmentsScreen() {
                   <span>
                     Apprentice <em className={styles.fieldRequired}>required</em>
                   </span>
-                  <select
+                  <Select
                     value={form.apprenticeId}
                     onChange={(e) =>
                       setForm((prev) => ({
                         ...prev,
-                        apprenticeId: e.target.value,
+                        apprenticeId: e,
                       }))
                     }
                     required
@@ -987,7 +988,7 @@ export function AdminEnrolmentsScreen() {
                         {apprentice.displayName} · {apprentice.apprenticeReference}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <span className={styles.fieldHint}>{apprenticeHint}</span>
                 </label>
                 {selectedApprentice ? (
@@ -1011,16 +1012,16 @@ export function AdminEnrolmentsScreen() {
                 ) : null}
                 <label className={styles.field}>
                   <span>Programme</span>
-                  <select
+                  <Select
                     value={form.programmeName}
-                    onChange={(e) => onProgrammeChange(e.target.value)}
+                    onChange={(e) => onProgrammeChange(e)}
                   >
                     {programmes.map((p) => (
                       <option key={p.id} value={p.name}>
                         {p.name} · {p.standardCode}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className={styles.field}>
                   <span>Standard code</span>
@@ -1028,9 +1029,9 @@ export function AdminEnrolmentsScreen() {
                 </label>
                 <label className={styles.field}>
                   <span>Cohort</span>
-                  <select
+                  <Select
                     value={form.cohortId ?? ""}
-                    onChange={(e) => onCohortChange(e.target.value)}
+                    onChange={(e) => onCohortChange(e)}
                   >
                     <option value="">No cohort yet</option>
                     {cohortsForProgramme.map((cohort) => (
@@ -1039,17 +1040,17 @@ export function AdminEnrolmentsScreen() {
                         {cohort.status})
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <span className={styles.fieldHint}>{cohortHint}</span>
                 </label>
                 <label className={styles.field}>
                   <span>GTA Programme Version</span>
-                  <select
+                  <Select
                     value={form.gtaProgrammeVersionId}
                     onChange={(e) =>
                       setForm((prev) => ({
                         ...prev,
-                        gtaProgrammeVersionId: e.target.value,
+                        gtaProgrammeVersionId: e,
                         teachingGroupId: "",
                       }))
                     }
@@ -1065,19 +1066,19 @@ export function AdminEnrolmentsScreen() {
                         {formatGtaProgrammeVersionLabel(version)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className={styles.field}>
                   <span>Teaching group</span>
-                  <select
+                  <Select
                     value={form.teachingGroupId}
                     onChange={(e) => {
                       const group = store.teachingGroups.find(
-                        (g) => g.id === e.target.value,
+                        (g) => g.id === e,
                       );
                       setForm((prev) => ({
                         ...prev,
-                        teachingGroupId: e.target.value,
+                        teachingGroupId: e,
                         tutorName: group?.tutorName ?? prev.tutorName,
                         collegeDays: group?.collegeDays ?? prev.collegeDays,
                       }));
@@ -1097,7 +1098,7 @@ export function AdminEnrolmentsScreen() {
                         )}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <span className={styles.fieldHint}>
                     Filtered by the pinned GTA Programme Version, not by intake.
                   </span>
@@ -1106,9 +1107,9 @@ export function AdminEnrolmentsScreen() {
                   <span>
                     Employer <em className={styles.fieldRequired}>required</em>
                   </span>
-                  <select
+                  <Select
                     value={form.employerId}
-                    onChange={(e) => onEmployerChange(e.target.value)}
+                    onChange={(e) => onEmployerChange(e)}
                     required
                   >
                     <option value="">Select employer…</option>
@@ -1117,7 +1118,7 @@ export function AdminEnrolmentsScreen() {
                         {employer.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className={styles.field}>
                   <span>Status</span>
@@ -1418,13 +1419,13 @@ export function AdminEnrolmentsScreen() {
                           <span className={styles.detailFieldLabel}>
                             Cohort / intake
                           </span>
-                          <select
+                          <Select
                             className={styles.detailFieldInput}
                             value={row.cohortId ?? ""}
                             onChange={(e) => {
                               const cohort =
                                 store.cohorts.find(
-                                  (c) => c.id === e.target.value,
+                                  (c) => c.id === e,
                                 ) ?? null;
                               patchEnrolment(
                                 row.id,
@@ -1444,18 +1445,18 @@ export function AdminEnrolmentsScreen() {
                                   {cohort.name} · v{cohort.standardVersion}
                                 </option>
                               ))}
-                          </select>
+                          </Select>
                         </label>
                         <label className={styles.detailField}>
                           <span className={styles.detailFieldLabel}>
                             GTA Programme Version
                           </span>
-                          <select
+                          <Select
                             className={styles.detailFieldInput}
                             value={row.gtaProgrammeVersionId ?? ""}
                             onChange={(e) =>
                               patchEnrolment(row.id, {
-                                gtaProgrammeVersionId: e.target.value || null,
+                                gtaProgrammeVersionId: e || null,
                               })
                             }
                           >
@@ -1479,19 +1480,19 @@ export function AdminEnrolmentsScreen() {
                                 {formatGtaProgrammeVersionLabel(version)}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </label>
                         <label className={styles.detailField}>
                           <span className={styles.detailFieldLabel}>
                             Teaching group
                           </span>
-                          <select
+                          <Select
                             className={styles.detailFieldInput}
                             value={row.teachingGroupId ?? ""}
                             onChange={(e) =>
                               void assignEnrolmentToTeachingGroup(
                                 row.id,
-                                e.target.value || null,
+                                e || null,
                               ).catch((err: unknown) =>
                                 setError(
                                   err instanceof Error
@@ -1513,18 +1514,18 @@ export function AdminEnrolmentsScreen() {
                                 )}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </label>
                         <label className={styles.detailField}>
                           <span className={styles.detailFieldLabel}>
                             Employer
                           </span>
-                          <select
+                          <Select
                             className={styles.detailFieldInput}
                             value={row.employerId}
                             onChange={(e) => {
                               const employer = employers.find(
-                                (emp) => emp.id === e.target.value,
+                                (emp) => emp.id === e,
                               );
                               if (!employer) return;
                               patchEnrolment(row.id, {
@@ -1540,7 +1541,7 @@ export function AdminEnrolmentsScreen() {
                                 {employer.name}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </label>
                         <ReadonlyDetail
                           label="Workplace contact"
@@ -1752,12 +1753,12 @@ export function AdminEnrolmentsScreen() {
                               </p>
                               <label className={styles.field}>
                                 <span>Move to intake</span>
-                                <select
+                                <Select
                                   value={transferDraft.cohortId}
                                   onChange={(e) =>
                                     setTransferDraft((prev) => ({
                                       ...prev,
-                                      cohortId: e.target.value,
+                                      cohortId: e,
                                     }))
                                   }
                                 >
@@ -1774,7 +1775,7 @@ export function AdminEnrolmentsScreen() {
                                         {c.name} · SE v{c.standardVersion}
                                       </option>
                                     ))}
-                                </select>
+                                </Select>
                               </label>
                             </div>
                             <div className={styles.transferBlock}>
@@ -1791,12 +1792,12 @@ export function AdminEnrolmentsScreen() {
                               </p>
                               <label className={styles.field}>
                                 <span>Move to teaching group</span>
-                                <select
+                                <Select
                                   value={transferDraft.teachingGroupId}
                                   onChange={(e) =>
                                     setTransferDraft((prev) => ({
                                       ...prev,
-                                      teachingGroupId: e.target.value,
+                                      teachingGroupId: e,
                                     }))
                                   }
                                 >
@@ -1815,7 +1816,7 @@ export function AdminEnrolmentsScreen() {
                                       )}
                                     </option>
                                   ))}
-                                </select>
+                                </Select>
                                 <span className={styles.fieldHint}>
                                   Only groups matching this apprentice’s pinned
                                   GTA Programme Version.
@@ -1835,12 +1836,12 @@ export function AdminEnrolmentsScreen() {
                               </p>
                               <label className={styles.field}>
                                 <span>Move to employer</span>
-                                <select
+                                <Select
                                   value={transferDraft.employerId}
                                   onChange={(e) =>
                                     setTransferDraft((prev) => ({
                                       ...prev,
-                                      employerId: e.target.value,
+                                      employerId: e,
                                     }))
                                   }
                                 >
@@ -1852,7 +1853,7 @@ export function AdminEnrolmentsScreen() {
                                         : ""}
                                     </option>
                                   ))}
-                                </select>
+                                </Select>
                                 <span className={styles.fieldHint}>
                                   Workplace mentor follows the employer record.
                                 </span>

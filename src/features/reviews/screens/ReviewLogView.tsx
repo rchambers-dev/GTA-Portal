@@ -3,6 +3,7 @@ import { eventLabel, londonStamp } from "../domain/analytics";
 import { LOG_PAGE_SIZE, filterLog, latestUndoableIds, pageOf, undoSummary, type ReviewLogEvent, type ReviewLogFilters } from "../domain/review-log";
 import { UndoControl } from "./UndoControl";
 import styles from "./review-log.module.css";
+import { Select } from "@/components/ui/Select";
 
 const RANGES = [
   { id: "all", label: "All time" },
@@ -62,21 +63,21 @@ export function ReviewLogView({
       <>
       <form className={styles.filters} method="get">
         <input name="q" defaultValue={filters.query} placeholder="Search learner, detail or actor" aria-label="Search the log" />
-        <select name="learner" defaultValue={filters.learnerId} aria-label="Learner">
+        <Select name="learner" defaultValue={filters.learnerId} aria-label="Learner">
           <option value="all">All learners</option>
           {learners.map((learner) => <option key={learner.id} value={learner.id}>{learner.name}</option>)}
-        </select>
-        <select name="tutor" defaultValue={filters.tutorId} aria-label="Tutor">
+        </Select>
+        <Select name="tutor" defaultValue={filters.tutorId} aria-label="Tutor">
           <option value="all">All tutors</option>
           {tutors.map((tutor) => <option key={tutor.id} value={tutor.id}>{tutor.name}</option>)}
-        </select>
-        <select name="event" defaultValue={filters.eventType} aria-label="Event type">
+        </Select>
+        <Select name="event" defaultValue={filters.eventType} aria-label="Event type">
           <option value="all">All events</option>
           {types.map((type) => <option key={type} value={type}>{eventLabel(type)}</option>)}
-        </select>
-        <select name="range" defaultValue={filters.range} aria-label="Date range">
+        </Select>
+        <Select name="range" defaultValue={filters.range} aria-label="Date range">
           {RANGES.map((range) => <option key={range.id} value={range.id}>{range.label}</option>)}
-        </select>
+        </Select>
         <button type="submit">Apply</button>
       </form>
       {page.rows.length === 0 ? <p className={styles.muted}>No events match.</p> : (

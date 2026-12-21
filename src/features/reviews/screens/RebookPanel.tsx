@@ -7,6 +7,7 @@ import type { PlanDay, PlanPerson, PlanSettings, PlanStop, RebookMonthDay } from
 import { fittingArrivals, phoneReviewSlots, PHONE_REVIEW_MINUTES, rebookDayChoice, rebookWindowEnd } from "../domain/rebook-slots";
 import { loadRebookMonthAction, rebookAppointmentAction } from "./plan-actions";
 import styles from "./plan.module.css";
+import { Select } from "@/components/ui/Select";
 
 type DayMark = {
   date: string;
@@ -291,8 +292,8 @@ export function RebookPanel({
       <h3 id={`rebook-title-${stop.gtaId}`} className={styles.srOnly}>Rebook {stop.name}</h3>
       <label className={styles.rebookMethod}>
         Booking method
-        <select value={method} onChange={(event) => {
-          const next = event.target.value;
+        <Select value={method} onChange={(event) => {
+          const next = event;
           setMethod(next);
           setMinute(null);
           setSlots([]);
@@ -311,7 +312,7 @@ export function RebookPanel({
           <option value="in_person">In person</option>
           <option value="teams">Teams</option>
           <option value="phone">Phone call</option>
-        </select>
+        </Select>
       </label>
       <div className={styles.rebookMonth}>
         <button type="button" className={styles.rebookNav} aria-label="Previous month" disabled={atStart} onClick={() => setMonth(shiftMonth(month, -1))}>

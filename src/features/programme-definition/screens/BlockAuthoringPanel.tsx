@@ -24,6 +24,7 @@ import {
   suggestedAudienceForRole,
 } from "../domain/programme-resources";
 import styles from "./programme-builder.module.css";
+import { Select } from "@/components/ui/Select";
 
 type TabId =
   | "overview"
@@ -1074,36 +1075,36 @@ export function BlockAuthoringPanel({
           <div className={styles.startLayout}>
             <label className={styles.meta}>
               Resource
-              <select
+              <Select
                 value={attachResourceId}
-                onChange={(e) => setAttachResourceId(e.target.value)}
+                onChange={(e) => setAttachResourceId(e)}
               >
                 {resources.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.title || r.filename}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className={styles.meta}>
               Session
-              <select
+              <Select
                 value={attachSessionId}
-                onChange={(e) => setAttachSessionId(e.target.value)}
+                onChange={(e) => setAttachSessionId(e)}
               >
                 {sessions.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.sessionKey} · W{s.calendarWeek}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className={styles.meta}>
               Role
-              <select
+              <Select
                 value={attachRole}
                 onChange={(e) => {
-                  const role = e.target.value as ResourceRole;
+                  const role = e as ResourceRole;
                   setAttachRole(role);
                   const nextAudience = suggestedAudienceForRole(role);
                   setAttachAudience(nextAudience);
@@ -1119,14 +1120,14 @@ export function BlockAuthoringPanel({
                     {r.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className={styles.meta}>
               Audience
-              <select
+              <Select
                 value={attachAudience}
                 onChange={(e) => {
-                  const nextAudience = e.target.value as ResourceAudience;
+                  const nextAudience = e as ResourceAudience;
                   setAttachAudience(nextAudience);
                   if (nextAudience !== "LEARNER_VISIBLE") {
                     setAttachLearnerReleaseTiming("WITH_SESSION");
@@ -1140,7 +1141,7 @@ export function BlockAuthoringPanel({
                     {a.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <p className={styles.meta}>
               Learner visible = apprentices may eventually open it, including
@@ -1149,11 +1150,11 @@ export function BlockAuthoringPanel({
             <label className={styles.meta}>
               Available to learner
               {attachAudience === "LEARNER_VISIBLE" ? (
-                <select
+                <Select
                   value={attachLearnerReleaseTiming}
                   onChange={(e) =>
                     setAttachLearnerReleaseTiming(
-                      e.target.value as LearnerReleaseTiming,
+                      e as LearnerReleaseTiming,
                     )
                   }
                 >
@@ -1166,7 +1167,7 @@ export function BlockAuthoringPanel({
                       }
                     </option>
                   ))}
-                </select>
+                </Select>
               ) : (
                 <span className={styles.meta} style={{ display: "block" }}>
                   Not applicable
@@ -1231,12 +1232,12 @@ export function BlockAuthoringPanel({
                       </td>
                       <td className={styles.meta}>{reason}</td>
                       <td>
-                        <select
+                        <Select
                           value={placeSessionByAtt[a.id] || ""}
                           onChange={(e) =>
                             setPlaceSessionByAtt((prev) => ({
                               ...prev,
-                              [a.id]: e.target.value,
+                              [a.id]: e,
                             }))
                           }
                         >
@@ -1246,7 +1247,7 @@ export function BlockAuthoringPanel({
                               {s.sessionKey}
                             </option>
                           ))}
-                        </select>{" "}
+                        </Select>{" "}
                         <button
                           type="button"
                           className={adminStyles.secondaryBtn}

@@ -17,6 +17,7 @@ import {
 import { diffQuestions, type QuestionDiff } from "../domain/templates";
 import { saveTemplateVersionAction, setRoundTemplateAction, setTemplateDefaultAction } from "./actions";
 import styles from "./tutor-reviews.module.css";
+import { Select } from "@/components/ui/Select";
 
 const PAGES: ReviewPage[] = [1, 2, 3];
 
@@ -94,8 +95,8 @@ export function QuestionnaireEditor({
         {snapshotted ? <p className={styles.error}>This round already has a saved copy of {selected.label} from when invites were generated. A new version applies to rounds that have not sent invites.</p> : (
           <label className={styles.field}>
             Template for this round
-            <select value={selected.id} onChange={(event) => {
-              const versionId = event.target.value;
+            <Select value={selected.id} onChange={(event) => {
+              const versionId = event;
               startTransition(async () => {
                 const result = await setRoundTemplateAction(roundId, versionId);
                 if (!result.ok) setError(result.error);
@@ -103,7 +104,7 @@ export function QuestionnaireEditor({
               });
             }}>
               {versions.map((version) => <option key={version.id} value={version.id}>{version.label}{version.isDefault ? " · default" : ""}</option>)}
-            </select>
+            </Select>
           </label>
         )}
         <p className={unsaved ? styles.unsaved : styles.muted}>{unsaved ? "Unsaved changes" : `Editing ${selected.label}`}</p>
@@ -160,11 +161,11 @@ export function QuestionnaireEditor({
                 </label>
                 <div className={styles.actions}>
                   <label className={styles.fieldInline}>Type
-                    <select value={question.kind} onChange={(event) => updateQuestion(question.code, { kind: event.target.value === "text" ? "text" : event.target.value === "yes_no" ? "yes_no" : "rating_1_5" })}>
+                    <Select value={question.kind} onChange={(event) => updateQuestion(question.code, { kind: event === "text" ? "text" : event === "yes_no" ? "yes_no" : "rating_1_5" })}>
                       <option value="rating_1_5">Rating 1–5</option>
                       <option value="yes_no">Yes / No</option>
                       <option value="text">Written</option>
-                    </select>
+                    </Select>
                   </label>
                   <label className={styles.fieldInline}>
                     <input type="checkbox" checked={question.isConcern} onChange={(event) => updateQuestion(question.code, { isConcern: event.target.checked })} />

@@ -25,6 +25,7 @@ import {
   type OtjTrainingTypeCode,
 } from "../domain/apprentice-profile";
 import styles from "./apprentice-pages.module.css";
+import { Select } from "@/components/ui/Select";
 
 function partyTone(status: OtjPartyStatus) {
   switch (status) {
@@ -707,15 +708,15 @@ export function ApprenticeOtjHoursScreen() {
                     </label>
                     <label className={styles.field}>
                       <span>Unit</span>
-                      <select
+                      <Select
                         value={durationUnit}
                         onChange={(e) =>
-                          setDurationUnit(e.target.value as "minutes" | "hours")
+                          setDurationUnit(e as "minutes" | "hours")
                         }
                       >
                         <option value="hours">Hours</option>
                         <option value="minutes">Minutes</option>
-                      </select>
+                      </Select>
                     </label>
                   </div>
                 ) : (
@@ -737,10 +738,10 @@ export function ApprenticeOtjHoursScreen() {
 
               <label className={styles.field}>
                 <span>Training type</span>
-                <select
+                <Select
                   value={trainingType}
                   onChange={(e) =>
-                    setTrainingType(e.target.value as OtjTrainingTypeCode)
+                    setTrainingType(e as OtjTrainingTypeCode)
                   }
                   required
                 >
@@ -749,7 +750,7 @@ export function ApprenticeOtjHoursScreen() {
                       {t.code} — {t.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
 
               {trainingType === "OTHER" ? (

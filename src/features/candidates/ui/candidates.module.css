@@ -661,7 +661,8 @@
   line-height: 1;
   cursor: pointer;
 }
-.cand :global(.filter-bar select) {
+.cand :global(.filter-bar select),
+.cand :global(.filter-bar [role="combobox"]) {
   flex: 1 1 9rem;
   height: 2.25rem;
   min-height: 2.25rem;
@@ -675,7 +676,8 @@
   font: inherit;
   font-size: 0.92rem;
 }
-.cand :global(.filter-bar select.is-on) {
+.cand :global(.filter-bar select.is-on),
+.cand :global(.filter-bar .is-on [role="combobox"]) {
   border-color: #24324f;
   background: #f3f5fa;
   color: #24324f;
@@ -718,7 +720,8 @@
   .cand :global(.filter-search) { flex-basis: 100%; }
 }
 @media (max-width: 640px) {
-  .cand :global(.filter-bar select) { flex-basis: 100%; }
+  .cand :global(.filter-bar select),
+  .cand :global(.filter-bar [role="combobox"]) { flex-basis: 100%; }
 }
 
 .cand :global(.status-badge) {
