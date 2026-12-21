@@ -3,7 +3,6 @@ import { isAssignedGtaId } from "@/features/administration/domain/apprentice-rec
 import { apprenticeLearnerPath, canAssignApprenticeTutor } from "@/features/administration/domain/apprentice-tutor";
 import { canManageEmployers, isAssignedEmployerId } from "@/features/administration/domain/employer-record";
 import { emptySearchCriteria, type SearchCriteria } from "./search-criteria";
-import { SEARCH_PAGE } from "./search-directory";
 
 export type SearchWorkspace = "staff" | "administration" | "management";
 
@@ -77,7 +76,6 @@ export function searchHref(input: {
   workspace: SearchWorkspace;
   query?: string;
   criteria?: SearchCriteria;
-  shown?: { learners?: number; employers?: number; applicants?: number };
   selection?: SearchSelection | null;
 }): string {
   const params = new URLSearchParams();
@@ -90,10 +88,6 @@ export function searchHref(input: {
   if (criteria.tutorId) params.set("tutor", criteria.tutorId);
   if (criteria.reviewDue) params.set("review", "1");
   if (criteria.concern) params.set("concern", "1");
-  const shown = input.shown;
-  if (shown?.learners && shown.learners > SEARCH_PAGE) params.set("learners", String(shown.learners));
-  if (shown?.employers && shown.employers > SEARCH_PAGE) params.set("employers", String(shown.employers));
-  if (shown?.applicants && shown.applicants > SEARCH_PAGE) params.set("applicants", String(shown.applicants));
   if (input.selection) params.set("open", selectionOpenValue(input.selection));
   const queryString = params.toString();
   return `/${input.workspace}/search${queryString ? `?${queryString}` : ""}`;
