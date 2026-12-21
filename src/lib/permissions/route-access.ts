@@ -2,6 +2,9 @@ import type { EffectiveSession } from "@/lib/portal/types";
 import { hasPermission } from "./effective-permissions";
 import { PERMISSIONS } from "./capabilities";
 import { getDefaultWorkspaceRoute } from "./workspace";
+import { pageKeyForPath } from "@/features/permissions/domain/catalog";
+import { sessionCanViewPage } from "@/features/permissions/domain/fallback";
+import { PERMISSIONS_PAGE_KEY } from "@/features/permissions/domain/types";
 
 export type RouteRule = {
   pattern: RegExp;
@@ -12,6 +15,8 @@ export type RouteRule = {
 export const ROUTE_RULES: RouteRule[] = [
   { pattern: /^\/safeguarding/, permission: PERMISSIONS.SAFEGUARDING_WORKSPACE_VIEW },
   { pattern: /^\/administration/, permission: PERMISSIONS.ADMIN_WORKSPACE_VIEW },
+  { pattern: /^\/management\/permissions(?:\/|$)/, permission: PERMISSIONS.MANAGEMENT_ROLES_ASSIGN },
+  { pattern: /^\/management\/roles(?:\/|$)/, permission: PERMISSIONS.MANAGEMENT_ROLES_ASSIGN },
   { pattern: /^\/management/, permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
   { pattern: /^\/quality/, permission: PERMISSIONS.QUALITY_WORKSPACE_VIEW },
   // Must not match `/apprentices…` — staff pack search
@@ -57,11 +62,25 @@ export function canAccessRoute(
 ): boolean {
   if (isPublicPath(pathname)) return true;
   if (pathname === "/reviews") {
-    return hasPermission(session, PERMISSIONS.REVIEWS_MANAGE) || hasPermission(session, PERMISSIONS.REVIEWS_TUTOR);
+    const allowed =
+      hasPermission(session, PERMISSIONS.REVIEWS_MANAGE) || hasPermission(session, PERMISSIONS.REVIEWS_TUTOR);
+    if (!allowed) return false;
+    if (!session.pageAccess) return true;
+    const pageKey =
+      session.account.workspace === "staff" ? "staff-workspace.reviews" : "reviews.queue";
+    return sessionCanViewPage(session, pageKey);
+  }
+  if (pathname === "/management/permissions" || pathname === "/management/roles") {
+    return session.account.baseRole === "Management" && sessionCanViewPage(session, PERMISSIONS_PAGE_KEY);
   }
   const required = getRequiredPermission(pathname);
   if (!required) return false;
-  return hasPermission(session, required);
+  if (!hasPermission(session, required)) return false;
+  if (session.pageAccess) {
+    const pageKey = pageKeyForPath(pathname);
+    if (pageKey) return sessionCanViewPage(session, pageKey);
+  }
+  return true;
 }
 
 const WORKSPACE_PREFIX = /^\/(administration|management|quality|staff|safeguarding)(\/.*)?$/;

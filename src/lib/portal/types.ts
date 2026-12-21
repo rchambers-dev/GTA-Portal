@@ -55,11 +55,23 @@ export type PortalAuditEvent = {
   metadata?: Record<string, string>;
 };
 
+export type PageAccessSnapshot = {
+  pageKey: string;
+  view: boolean;
+  edit: boolean;
+  delete: boolean;
+  scope: "all" | "assigned" | "own";
+  deletionPolicy: "soft_delete" | "require_approval" | "permanent" | "block";
+};
+
 export type EffectiveSession = {
   account: PortalAccount;
   permissions: string[];
   activeTemporaryAssignments: TemporaryAssignment[];
   temporaryAccessLabels: string[];
+  /** Present after the structured permissions tables have been migrated. */
+  pageAccess?: Record<string, PageAccessSnapshot>;
+  pageAccessMigrated?: boolean;
 };
 
 export type NavItem = {

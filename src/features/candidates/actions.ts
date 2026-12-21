@@ -9,6 +9,7 @@ import { applicantEntryError, programmeChoiceId } from "./domain/programme";
 import { reviewDueOn } from "./domain/rules";
 import { isoTodayLondon } from "./domain/format";
 import { revalidateAnalytics } from "@/features/reviews/domain/revalidate-analytics";
+import { requirePagePermission } from "@/features/permissions/require-page-permission";
 
 function bounce(returnTo: string, message: string): never {
   const url = new URL(returnTo, "http://portal.local");
@@ -20,6 +21,10 @@ async function gate(returnTo: string) {
   const session = await getSupabaseEffectiveSession();
   if (!session) bounce(returnTo, "Sign in again to change applicants.");
   if (!canManageCandidates(session)) bounce(returnTo, CANDIDATES_PERMISSION_ERROR);
+  if (session.pageAccessMigrated) {
+    const pageGate = await requirePagePermission("onboarding.applicants", "edit");
+    if (!pageGate.ok) bounce(returnTo, pageGate.error);
+  }
   await revalidateAnalytics();
   return { supabase: await createSupabaseServerClient(), userId: session.account.id };
 }
@@ -358,6 +363,11 @@ export async function archiveCandidateAction(formData: FormData) {
 export async function deleteCandidateAction(formData: FormData) {
   const returnTo = text(formData, "returnTo");
   const { supabase } = await gate(returnTo);
+  const session = await getSupabaseEffectiveSession();
+  if (session?.pageAccessMigrated) {
+    const pageGate = await requirePagePermission("onboarding.applicants", "delete");
+    if (!pageGate.ok) bounce(returnTo, pageGate.error);
+  }
   const saved = await supabase.rpc("delete_candidate_personal_data", {
     p_candidate_id: text(formData, "candidateId"),
     p_confirmed_name: text(formData, "confirmedName"),

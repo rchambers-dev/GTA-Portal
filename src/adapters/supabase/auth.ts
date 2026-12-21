@@ -3,6 +3,7 @@ import type { User } from "@supabase/supabase-js";
 import type { SessionUser } from "@/features/apprentice-lifecycle/types";
 import type { EffectiveSession, PortalAccount, WorkspaceId } from "@/lib/portal/types";
 import { hasPermission } from "@/lib/permissions/effective-permissions";
+import { loadEffectivePageAccess } from "@/features/permissions/domain/load";
 import { createSupabaseServerClient } from "./client";
 
 type ProfileRow = {
@@ -111,12 +112,18 @@ export const getSupabaseEffectiveSession = cache(
     const account = toPortalAccount(user, profile);
     if (!account) return null;
 
-    return {
+    const session: EffectiveSession = {
       account,
       permissions: profile.permissions ?? [],
       activeTemporaryAssignments: [],
       temporaryAccessLabels: [],
     };
+    const loaded = await loadEffectivePageAccess(session);
+    if (loaded.migrated) {
+      session.pageAccess = loaded.access;
+      session.pageAccessMigrated = true;
+    }
+    return session;
   },
 );
 

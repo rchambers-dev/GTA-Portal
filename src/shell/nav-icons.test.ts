@@ -110,6 +110,7 @@ const expected: Record<string, NavGlyph> = {
   "/administration/employers/new": "workplace-plus",
   "/management/employers/new": "workplace-plus",
   "/management/settings/closed-days": "calendar",
+  "/management/permissions": "shield",
   "/administration/onboarding/directory": "directory",
   "/staff-records?from=administration": "staff",
   "/safeguarding/dashboard": "shield",

@@ -6,6 +6,7 @@ import { getSupabaseEffectiveSession } from "@/adapters/supabase/auth";
 import { OPEN_DAYS_PERMISSION_ERROR, canManageOpenDays } from "./domain/access";
 import { ERROR_SAVING, FLAG_SAVING, TABLES_SAVING, openDaysFeatureOff, tablesMissing } from "./domain/missing";
 import type { BookingMutationResult, OpenDayFormInput, OpenDayMutationResult } from "./domain/types";
+import { requirePagePermission } from "@/features/permissions/require-page-permission";
 import { validateOpenDay } from "./domain/validate";
 
 function refresh(openDayId?: string) {
@@ -168,6 +169,11 @@ export async function deleteBookingAction(input: {
 }): Promise<BookingMutationResult> {
   const allowed = await gate();
   if (!allowed.ok) return allowed;
+  const session = await getSupabaseEffectiveSession();
+  if (session?.pageAccessMigrated) {
+    const pageGate = await requirePagePermission("marketing.open-days", "delete");
+    if (!pageGate.ok) return { ok: false, message: pageGate.error };
+  }
   if (!input.bookingId || !input.openDayId) return { ok: false, message: "That booking was not found." };
   try {
     const supabase = await createSupabaseServerClient();

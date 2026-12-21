@@ -44,6 +44,17 @@ describe("route access fails closed (DEV-227, DEV-234, DEV-235)", () => {
     expect(canAccessRoute(session([PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW]), "/reports")).toBe(true);
   });
 
+  it("keeps Permissions on Management and redirects the old roles path through the same guard", () => {
+    const tutor = session([PERMISSIONS.STAFF_WORKSPACE_VIEW]);
+    expect(canAccessRoute(tutor, "/management/permissions")).toBe(false);
+    const manager = {
+      ...session([PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW, PERMISSIONS.MANAGEMENT_ROLES_ASSIGN]),
+      account: { ...session([]).account, baseRole: "Management", workspace: "management" as const },
+    };
+    expect(canAccessRoute(manager, "/management/permissions")).toBe(true);
+    expect(canAccessRoute(manager, "/management/roles")).toBe(true);
+  });
+
   it("returns no stub for an unknown workspace slug", () => {
     expect(resolveWorkspaceStub("staff", ["not-a-page"])).toBeNull();
     expect(resolveWorkspaceStub("staff", ["dashboard"])?.title).toBeTruthy();

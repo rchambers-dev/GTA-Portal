@@ -284,6 +284,21 @@ describe("sidebar grouping", () => {
       withRecords.find((section) => section.title === "Staff Management")?.items.map((item) => item.label),
     ).toEqual(["Staff Records", "Closed days"]);
 
+    const management = resolveNavigation({
+      ...session("management", [
+        PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW,
+        PERMISSIONS.ADMIN_USERS_MANAGE,
+        PERMISSIONS.MANAGEMENT_ROLES_ASSIGN,
+      ]),
+      account: {
+        ...session("management", []).account,
+        baseRole: "Management",
+      },
+    });
+    expect(
+      management.find((section) => section.title === "Staff Management")?.items.map((item) => item.label),
+    ).toEqual(["Staff Records", "Closed days", "Permissions"]);
+
     const recordsWithoutWorkspace = resolveNavigation(
       session("management", [PERMISSIONS.ADMIN_USERS_MANAGE]),
     );
