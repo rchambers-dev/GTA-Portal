@@ -79,31 +79,35 @@ export function SidebarNavigation() {
   return (
     <div className={styles.sidebarSlot}>
       <aside className={styles.sidebar} aria-label="Portal navigation">
-        <div className={styles.brand}>
-          <span className={styles.logoMark}>
-            <Image className={styles.logoImage} src="/gta-logo.png" alt="" width={46} height={40} />
-          </span>
-          <div className={styles.brandText}>
-            <p className={styles.brandTitle}>GTA Apprenticeship</p>
-            <p className={styles.brandSubtitle}>
-              {session.account.baseRole === "Learning and Progress Mentor"
-                ? "Progress Mentor"
-                : workspaceLabel(workspace)}
-            </p>
+        {/* Inner content stays at the open width so labels wrap the same way
+            while the outer panel clips the rail between 4.5rem and 18rem. */}
+        <div className={styles.sidebarInner}>
+          <div className={styles.brand}>
+            <span className={styles.logoMark}>
+              <Image className={styles.logoImage} src="/gta-logo.png" alt="" width={46} height={40} />
+            </span>
+            <div className={styles.brandText}>
+              <p className={styles.brandTitle}>GTA Apprenticeship</p>
+              <p className={styles.brandSubtitle}>
+                {session.account.baseRole === "Learning and Progress Mentor"
+                  ? "Progress Mentor"
+                  : workspaceLabel(workspace)}
+              </p>
+            </div>
           </div>
-        </div>
 
-        <nav className={styles.nav}>
-          <SidebarSections
-            navigation={navigation}
-            pathname={pathname}
-            focused={focus.focused}
-            onToggle={(title) => setFocus((current) => toggleHeading(current, title))}
-          />
-        </nav>
+          <nav className={styles.nav}>
+            <SidebarSections
+              navigation={navigation}
+              pathname={pathname}
+              focused={focus.focused}
+              onToggle={(title) => setFocus((current) => toggleHeading(current, title))}
+            />
+          </nav>
 
-        <div className={styles.footer}>
-          <p className={styles.version}>GTA Portal</p>
+          <div className={styles.footer}>
+            <p className={styles.version}>GTA Portal</p>
+          </div>
         </div>
       </aside>
     </div>

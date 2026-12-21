@@ -12,20 +12,29 @@ describe("open category heading", () => {
       const layout = await measureHeading(chrome);
       expect(layout.collapsed.iconDisplay).toBe("grid");
       expect(layout.collapsed.iconWidth).toBeGreaterThan(0);
-      expect(layout.collapsed.chevronDisplay).toBe("none");
+      expect(layout.collapsed.chevronDisplay).toBe("grid");
+      expect(layout.collapsed.chevronOpacity).toBe("0");
 
       expect(layout.open.iconDisplay).toBe("grid");
       expect(Math.abs(layout.open.iconLeft - layout.collapsed.iconLeft)).toBeLessThan(1);
-      expect(layout.open.chevronDisplay).not.toBe("none");
+      expect(Math.abs(layout.open.iconTop - layout.collapsed.iconTop)).toBeLessThan(1);
+      expect(layout.open.chevronDisplay).toBe("grid");
+      expect(layout.open.chevronOpacity).toBe("1");
       expect(layout.open.chevronLeft).toBeGreaterThan(layout.open.textRight);
       expect(layout.open.whiteSpace).toBe("normal");
-      expect(layout.collapsed.whiteSpace).toBe("nowrap");
+      expect(layout.collapsed.whiteSpace).toBe("normal");
       expect(layout.collapsed.buttonHeight).toBeLessThan(48);
+      expect(Math.abs(layout.open.buttonHeight - layout.collapsed.buttonHeight)).toBeLessThan(1);
 
+      expect(layout.longCollapsed.iconDisplay).toBe("grid");
+      expect(layout.longCollapsed.whiteSpace).toBe("normal");
+      expect(layout.longCollapsed.lineCount).toBeGreaterThan(1);
       expect(layout.long.iconDisplay).toBe("grid");
       expect(layout.long.whiteSpace).toBe("normal");
       expect(layout.long.lineCount).toBeGreaterThan(1);
       expect(layout.long.buttonHeight).toBeGreaterThan(layout.collapsed.buttonHeight);
+      expect(Math.abs(layout.long.buttonHeight - layout.longCollapsed.buttonHeight)).toBeLessThan(1);
+      expect(Math.abs(layout.long.iconTop - layout.longCollapsed.iconTop)).toBeLessThan(1);
       expect(layout.long.chevronLeft).toBeGreaterThan(layout.long.textRight);
 
       expect(layout.focused.iconDisplay).toBe("grid");
@@ -47,7 +56,9 @@ type Box = {
   iconDisplay: string;
   iconWidth: number;
   iconLeft: number;
+  iconTop: number;
   chevronDisplay: string;
+  chevronOpacity: string;
   chevronLeft: number;
   chevronRight: number;
   textLeft: number;
@@ -86,7 +97,7 @@ async function measureHeading(chrome: ChromeSession) {
   };
   const read = (id: string) => evalJs(`measure(${JSON.stringify(id)})`) as Promise<Box>;
   const point = async (id: string) =>
-    (await evalJs(`(() => { const r = document.getElementById(${JSON.stringify(id)}).getBoundingClientRect(); return { x: r.x + 8, y: r.y + r.height / 2 }; })()`)) as {
+    (await evalJs(`(() => { const button = document.getElementById(${JSON.stringify(id)}); const icon = button.querySelector(".icon"); const r = (icon || button).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`)) as {
       x: number;
       y: number;
     };
@@ -96,6 +107,7 @@ async function measureHeading(chrome: ChromeSession) {
   };
 
   const collapsed = await read("open");
+  const longCollapsed = await read("long");
   const openAt = await point("open");
   await mouse(openAt.x, openAt.y);
   const open = await read("open");
@@ -110,14 +122,15 @@ async function measureHeading(chrome: ChromeSession) {
   await mouse(closedAt.x, closedAt.y);
   const closed = await read("closed");
   await rm(dir, { recursive: true, force: true }).catch(() => undefined);
-  return { collapsed, open, long, focused, closed };
+  return { collapsed, longCollapsed, open, long, focused, closed };
 }
 
 function page(tokens: string, css: string) {
   return `<!doctype html><html><head><style>
 ${tokens}
 ${css}
-.sidebarSlot, .sidebar { height: auto; min-height: 7rem; transition: none !important; }
+.sidebarSlot, .sidebar, .sidebarInner { height: auto; min-height: 7rem; transition: none !important; }
+.categoryLabel, .chevronTrail, .label, .sectionTitle, .footer, .brandText, .premiumBadge { transition: none !important; }
 #openSlot { position: absolute; top: 16px; left: 16px; }
 #longSlot { position: absolute; top: 16px; left: 420px; }
 #closedSlot { position: absolute; top: 16px; left: 860px; }
@@ -142,7 +155,9 @@ function measure(id) {
     iconDisplay: getComputedStyle(icon).display,
     iconWidth: iconBox.width,
     iconLeft: iconBox.left,
+    iconTop: iconBox.top,
     chevronDisplay: getComputedStyle(chevron).display,
+    chevronOpacity: getComputedStyle(chevron).opacity,
     chevronLeft: chevronBox.left,
     chevronRight: chevronBox.right,
     textLeft: text.left,
@@ -160,7 +175,7 @@ function measure(id) {
 }
 
 function rail(slotId: string, buttonId: string, buttonClass: string, label: string, chevron: string) {
-  return `<div id="${slotId}" class="sidebarSlot"><aside class="sidebar"><button id="${buttonId}" type="button" class="${buttonClass}"><span class="icon" data-category-icon="${label}">+</span><span class="categoryLabel">${label}</span><span class="chevronTrail" data-chevron="${chevron}">${chevron === "left" ? "‹" : "›"}</span></button></aside></div>`;
+  return `<div id="${slotId}" class="sidebarSlot"><aside class="sidebar"><div class="sidebarInner"><button id="${buttonId}" type="button" class="${buttonClass}"><span class="icon" data-category-icon="${label}">+</span><span class="categoryLabel">${label}</span><span class="chevronTrail" data-chevron="${chevron}">${chevron === "left" ? "‹" : "›"}</span></button></div></aside></div>`;
 }
 
 type ChromeSession = {
