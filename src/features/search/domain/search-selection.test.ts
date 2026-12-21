@@ -42,17 +42,16 @@ describe("search selection", () => {
       workspace: "administration" as const,
       query: "bca",
       criteria: { ...emptySearchCriteria(), status: "in_learning" as const },
-      shown: { learners: 20, employers: 10, applicants: 10 },
     };
     const employer = searchHref({ ...shared, selection: { kind: "employer", id: "GTA-EMP-000011" } });
     const apprentice = searchHref({ ...shared, selection: { kind: "apprentice", id: "GTA-000002" } });
     expect(employer).toBe(
-      "/administration/search?q=bca&status=in_learning&learners=20&open=employer%3AGTA-EMP-000011",
+      "/administration/search?q=bca&status=in_learning&open=employer%3AGTA-EMP-000011",
     );
     expect(apprentice).toBe(
-      "/administration/search?q=bca&status=in_learning&learners=20&open=apprentice%3AGTA-000002",
+      "/administration/search?q=bca&status=in_learning&open=apprentice%3AGTA-000002",
     );
-    expect(searchHref(shared)).toBe("/administration/search?q=bca&status=in_learning&learners=20");
+    expect(searchHref(shared)).toBe("/administration/search?q=bca&status=in_learning");
     expect(selectionOpenValue({ kind: "apprentice", id: "GTA-000002" })).toBe("apprentice:GTA-000002");
 
     const backToEmployer = parseSearchSelection(new URL(employer, "https://gta-portal.vercel.app").searchParams.get("open") ?? undefined);
@@ -69,7 +68,7 @@ describe("search selection", () => {
     expect(apprenticeSearchRedirect("administration", null)).toBeNull();
   });
 
-  it("keeps every filter on show-more and employer open and close links", () => {
+  it("keeps every filter on employer open and close links", () => {
     const criteria: SearchCriteria = {
       recordType: "apprentices",
       status: "in_learning",
@@ -82,15 +81,14 @@ describe("search selection", () => {
       workspace: "administration" as const,
       query: "bca",
       criteria,
-      shown: { learners: 20, employers: 15, applicants: 12 },
     };
     const open = searchHref({ ...shared, selection: { kind: "employer", id: "GTA-EMP-000011" } });
     const closed = searchHref(shared);
     expect(open).toBe(
-      "/administration/search?q=bca&type=apprentices&status=in_learning&programme=prog-1&tutor=tutor-1&review=1&concern=1&learners=20&employers=15&applicants=12&open=employer%3AGTA-EMP-000011",
+      "/administration/search?q=bca&type=apprentices&status=in_learning&programme=prog-1&tutor=tutor-1&review=1&concern=1&open=employer%3AGTA-EMP-000011",
     );
     expect(closed).toBe(
-      "/administration/search?q=bca&type=apprentices&status=in_learning&programme=prog-1&tutor=tutor-1&review=1&concern=1&learners=20&employers=15&applicants=12",
+      "/administration/search?q=bca&type=apprentices&status=in_learning&programme=prog-1&tutor=tutor-1&review=1&concern=1",
     );
     const params = new URL(open, "https://gta-portal.vercel.app").searchParams;
     expect(

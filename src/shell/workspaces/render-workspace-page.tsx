@@ -107,9 +107,6 @@ function renderSearch(
       tutor={searchValue(search?.tutor)}
       review={searchValue(search?.review)}
       concern={searchValue(search?.concern)}
-      learners={searchValue(search?.learners)}
-      employers={searchValue(search?.employers)}
-      applicants={searchValue(search?.applicants)}
       open={searchValue(search?.open)}
     />
   );

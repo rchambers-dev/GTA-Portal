@@ -59,14 +59,6 @@ export type SearchDirectory = {
   loadError: string | null;
 };
 
-export const SEARCH_PAGE = 10;
-
-export function shownCount(value: string | undefined): number {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed < SEARCH_PAGE) return SEARCH_PAGE;
-  return Math.min(200, Math.floor(parsed));
-}
-
 function personName(parts: Array<string | null | undefined>): string {
   return parts.map((part) => part?.trim() || "").filter(Boolean).join(" ");
 }
@@ -229,15 +221,11 @@ export function searchDirectoryRows(input: {
   learners.sort(byName);
   employers.sort(byName);
   candidates.sort(byName);
-  const limits = {
-    learners: input.limits?.learners ?? SEARCH_PAGE,
-    employers: input.limits?.employers ?? SEARCH_PAGE,
-    applicants: input.limits?.applicants ?? SEARCH_PAGE,
-  };
+  const limits = input.limits;
   return {
-    learners: learners.slice(0, limits.learners),
-    employers: employers.slice(0, limits.employers),
-    candidates: candidates.slice(0, limits.applicants),
+    learners: limits?.learners != null ? learners.slice(0, limits.learners) : learners,
+    employers: limits?.employers != null ? employers.slice(0, limits.employers) : employers,
+    candidates: limits?.applicants != null ? candidates.slice(0, limits.applicants) : candidates,
     totals: { learners: learners.length, employers: employers.length, applicants: candidates.length },
   };
 }
@@ -255,10 +243,9 @@ type ApprenticeRow = {
 export async function loadSearchDirectory(
   query: string,
   criteria: SearchCriteria,
-  limits?: { learners?: number; employers?: number; applicants?: number },
 ): Promise<SearchDirectory> {
   const supabase = await createSupabaseServerClient();
-  return readSearchDirectory(supabase, query, criteria, limits);
+  return readSearchDirectory(supabase, query, criteria);
 }
 
 export async function loadSearchFilterOptions(): Promise<{
@@ -302,7 +289,6 @@ export async function readSearchDirectory(
   supabase: SupabaseClient,
   query: string,
   criteria: SearchCriteria,
-  limits?: { learners?: number; employers?: number; applicants?: number },
 ): Promise<SearchDirectory> {
   const today = londonToday();
   const needle = query.trim();
@@ -523,7 +509,6 @@ export async function readSearchDirectory(
   const matched = searchDirectoryRows({
     needle,
     criteria,
-    limits,
     learners: learnerRows,
     employers: employerRows,
     candidates: candidates.error ? [] : candidateRows,

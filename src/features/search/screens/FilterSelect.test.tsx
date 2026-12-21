@@ -8,21 +8,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FilterSelect } from "./FilterSelect";
 
-vi.mock("next/link", () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: {
-    href: string;
-    children: React.ReactNode;
-  }) => createElement("a", { href, ...props }, children),
-}));
-
 const OPTIONS = [
-  { value: "", label: "Tutor: All tutors" },
-  { value: "dan", label: "Tutor: Dan Hanmer" },
-  { value: "anne", label: "Tutor: Anne-Marie Sanderson" },
+  { value: "dan", label: "Dan Hanmer" },
+  { value: "anne", label: "Anne-Marie Sanderson" },
 ];
 
 describe("Search FilterSelect", () => {
@@ -37,58 +25,56 @@ describe("Search FilterSelect", () => {
     document.body.innerHTML = "";
   });
 
-  it("keeps the prefixed pill label and GET field names", () => {
-    const html = renderToStaticMarkup(
+  it("shows a short unset label and the selected option when a value is set", () => {
+    const unset = renderToStaticMarkup(
       createElement(FilterSelect, {
-        action: "/administration/search",
+        name: "tutor",
+        label: "Tutor",
+        value: "",
+        options: OPTIONS,
+        onChange: () => undefined,
+      }),
+    );
+    expect(unset).toContain(">Tutor<");
+    expect(unset).not.toContain("Tutor: All tutors");
+    expect(unset).toContain('name="tutor"');
+    expect(unset).not.toContain("<select");
+
+    const set = renderToStaticMarkup(
+      createElement(FilterSelect, {
         name: "tutor",
         label: "Tutor",
         value: "dan",
         options: OPTIONS,
-        clearHref: "/administration/search",
-        hidden: [{ name: "q", value: "bca" }],
+        onChange: () => undefined,
       }),
     );
-    expect(html).toContain("Tutor: Dan Hanmer");
-    expect(html).toContain('name="tutor"');
-    expect(html).toContain('value="dan"');
-    expect(html).toContain('name="q"');
-    expect(html).toContain('method="get"');
-    expect(html).not.toContain("<select");
+    expect(set).toContain("Dan Hanmer");
+    expect(set).toContain('data-active="true"');
+    expect(set).toContain('value="dan"');
   });
 
-  it("opens a menu of unprefixed labels and submits the GET form", async () => {
+  it("opens a compact menu and reports the chosen tutor", async () => {
     const host = document.createElement("div");
     document.body.appendChild(host);
     const root = createRoot(host);
     roots.push({ host, root });
+    const onChange = vi.fn();
 
     await act(async () => {
       root.render(
         createElement(FilterSelect, {
-          action: "/administration/search",
           name: "tutor",
           label: "Tutor",
           value: "",
           options: OPTIONS,
-          hidden: [{ name: "q", value: "bca" }],
+          onChange,
         }),
       );
     });
 
-    const form = host.querySelector("form") as HTMLFormElement;
-    let submittedTutor = "";
-    const submit = vi.fn((event: Event) => {
-      event.preventDefault();
-      submittedTutor = (host.querySelector('input[name="tutor"]') as HTMLInputElement).value;
-    });
-    form.addEventListener("submit", submit);
-    form.requestSubmit = () => {
-      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    };
-
     const trigger = host.querySelector('[role="combobox"]') as HTMLButtonElement;
-    expect(trigger.textContent).toContain("Tutor: All tutors");
+    expect(trigger.textContent).toContain("Tutor");
 
     await act(async () => {
       trigger.click();
@@ -97,8 +83,7 @@ describe("Search FilterSelect", () => {
     const labels = [...document.body.querySelectorAll('[role="option"]')].map(
       (option) => option.textContent?.replace("✓", "").trim(),
     );
-    expect(labels).toEqual(["All tutors", "Dan Hanmer", "Anne-Marie Sanderson"]);
-    expect(labels.some((label) => label?.includes("Tutor:"))).toBe(false);
+    expect(labels).toEqual(["Dan Hanmer", "Anne-Marie Sanderson"]);
 
     const dan = [...document.body.querySelectorAll('[role="option"]')].find((option) =>
       option.textContent?.includes("Dan Hanmer"),
@@ -107,7 +92,6 @@ describe("Search FilterSelect", () => {
       dan.click();
     });
 
-    expect(submit).toHaveBeenCalled();
-    expect(submittedTutor).toBe("dan");
+    expect(onChange).toHaveBeenCalledWith("dan");
   });
 });

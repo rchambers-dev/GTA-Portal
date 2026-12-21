@@ -108,6 +108,34 @@ describe("search directory", () => {
     expect(open.candidates.map((row) => row.id)).toEqual(["GTA-C-000042"]);
   });
 
+  it("returns every matching row unless a caller asks for a slice", () => {
+    const many = Array.from({ length: 12 }, (_, index) => ({
+      ...learners[0],
+      gtaId: `GTA-0001${String(index).padStart(2, "0")}`,
+      name: `Learner ${String(index).padStart(2, "0")}`,
+    }));
+    const open = searchDirectoryRows({
+      needle: "",
+      criteria: criteria({ recordType: "apprentices" }),
+      learners: many,
+      employers,
+      candidates,
+    });
+    expect(open.learners).toHaveLength(12);
+    expect(open.totals.learners).toBe(12);
+
+    const sliced = searchDirectoryRows({
+      needle: "",
+      criteria: criteria({ recordType: "apprentices" }),
+      learners: many,
+      employers,
+      candidates,
+      limits: { learners: 10 },
+    });
+    expect(sliced.learners).toHaveLength(10);
+    expect(sliced.totals.learners).toBe(12);
+  });
+
   it("stays empty with no search and no filters, and browses as soon as a filter is on", () => {
     const open = searchDirectoryRows({
       needle: "  ",
