@@ -79,7 +79,7 @@
   line-height: 1.5;
 }
 
-/* Custom select — matches TextInput look; navy options, not browser blue. */
+/* Custom select — Portal card menu, soft selected row, navy tick. */
 .selectWrap {
   position: relative;
   width: 100%;
@@ -94,6 +94,16 @@
   width: 100%;
   text-align: left;
   cursor: pointer;
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+}
+
+.selectTrigger:focus,
+.selectTrigger:focus-visible,
+.selectTrigger[aria-expanded="true"] {
+  outline: none !important;
+  outline-offset: 0 !important;
+  border-color: #24324f;
+  box-shadow: 0 0 0 3px rgb(36 50 79 / 0.16);
 }
 
 .selectValue {
@@ -103,15 +113,21 @@
   white-space: nowrap;
 }
 
+.selectTrigger[data-placeholder="true"] .selectValue {
+  color: color-mix(in srgb, #24324f 45%, transparent);
+  font-weight: 500;
+}
+
 .selectChevron {
   flex: none;
   width: 0.55rem;
   height: 0.55rem;
-  border-right: 2px solid var(--color-navy-700);
-  border-bottom: 2px solid var(--color-navy-700);
+  border-right: 2px solid #24324f;
+  border-bottom: 2px solid #24324f;
   transform: rotate(45deg);
   margin-top: -0.2rem;
   opacity: 0.75;
+  transition: transform var(--duration-fast, 150ms) var(--ease-out, ease);
 }
 
 .selectTrigger[aria-expanded="true"] .selectChevron {
@@ -120,32 +136,54 @@
 }
 
 .selectMenu {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 0.35rem);
-  left: 0;
-  right: 0;
+  position: fixed;
+  z-index: 420;
   margin: 0;
-  padding: 0.35rem;
+  padding: 5px;
   list-style: none;
-  border: 1.5px solid color-mix(in srgb, var(--color-navy-700) 28%, var(--border-subtle));
-  border-radius: var(--radius-sm);
-  background: var(--color-white, white);
+  border: 1px solid #d1d5de;
+  border-radius: 12px;
+  background: #ffffff;
   box-shadow:
-    0 8px 24px color-mix(in srgb, var(--color-navy-900, #0f172a) 12%, transparent),
-    0 1px 0 color-mix(in srgb, var(--color-navy-900, #0f172a) 4%, transparent);
-  max-height: 16rem;
+    0 10px 28px rgb(13 16 36 / 0.12),
+    0 1px 0 rgb(13 16 36 / 0.04);
+  max-height: 280px;
   overflow-y: auto;
+  font-family: var(--font-body), "Source Sans 3", sans-serif;
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5de transparent;
+}
+
+.selectMenu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.selectMenu::-webkit-scrollbar-thumb {
+  background: #d1d5de;
+  border-radius: 999px;
+}
+
+.selectGroup {
+  padding: 0.4rem 0.7rem 0.2rem;
+  color: #8b93a7;
+  font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .selectOption {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
   width: 100%;
   appearance: none;
   border: 0;
-  border-radius: calc(var(--radius-sm) - 2px);
+  border-radius: 8px;
   background: transparent;
-  color: var(--color-navy-900, #0f172a);
+  color: #1a1f3d;
   font: inherit;
   font-size: 0.92rem;
   font-weight: 550;
@@ -154,20 +192,65 @@
   cursor: pointer;
 }
 
+.selectOptionLabel {
+  min-width: 0;
+}
+
+.selectTick {
+  flex: none;
+  display: inline-flex;
+  color: #24324f;
+}
+
 .selectOption:hover,
 .selectOption[data-active="true"] {
-  background: color-mix(in srgb, var(--color-navy-700) 10%, white);
-  color: var(--color-navy-800, #1e3a5f);
+  background: #f5f6f8;
+  color: #24324f;
 }
 
 .selectOption[data-selected="true"] {
-  background: var(--color-navy-700);
-  color: white;
+  background: #eef2f8;
+  color: #24324f;
   font-weight: 650;
 }
 
 .selectOption[data-selected="true"]:hover,
 .selectOption[data-selected="true"][data-active="true"] {
-  background: color-mix(in srgb, var(--color-navy-700) 88%, black);
-  color: white;
+  background: #eef2f8;
+  color: #24324f;
+}
+
+.selectOption[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.selectCompact .selectTrigger {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.88rem;
+}
+
+.selectPill {
+  width: auto;
+  max-width: 100%;
+}
+
+.selectPill .selectTrigger {
+  width: auto;
+  min-height: 2.15rem;
+  padding: 7px 14px;
+  border: 1px solid #d1d5de;
+  border-radius: 999px;
+  color: #24324f;
+  font-weight: 600;
+}
+
+.selectPill .selectTrigger[data-active="true"] {
+  border-color: #24324f;
+  padding-right: 2.6rem;
+}
+
+.selectPill .selectChevron {
+  margin-left: 0.35rem;
 }

@@ -156,7 +156,20 @@ export function EmployerSearchField({
                     onMouseEnter={() => setActive(index)}
                     onClick={() => pick(employer.id)}
                   >
-                    {employer.name}
+                    <span className={fieldStyles.selectOptionLabel}>{employer.name}</span>
+                    {employer.id === value ? (
+                      <span className={fieldStyles.selectTick} aria-hidden>
+                        <svg viewBox="0 0 16 16" width="14" height="14" fill="none">
+                          <path
+                            d="M3.2 8.2 6.4 11.3 12.8 4.6"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </span>
+                    ) : null}
                   </button>
                 </li>
               ))

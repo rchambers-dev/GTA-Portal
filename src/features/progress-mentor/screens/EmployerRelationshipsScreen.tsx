@@ -9,6 +9,7 @@ import {
   StatusChip,
 } from "../components/MentorWorkQueue";
 import queueStyles from "../components/MentorWorkQueue.module.css";
+import { Select } from "@/components/ui/Select";
 
 export function EmployerRelationshipsScreen({
   fromLifecycle,
@@ -45,17 +46,17 @@ export function EmployerRelationshipsScreen({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <select
+          <Select
             className={queueStyles.filterSelect}
             value={engagement}
-            onChange={(e) => setEngagement(e.target.value)}
+            onChange={(e) => setEngagement(e)}
           >
             <option value="all">All engagement</option>
             <option value="strong">Strong</option>
             <option value="steady">Steady</option>
             <option value="low">Low</option>
             <option value="at_risk">At risk</option>
-          </select>
+          </Select>
         </div>
       }
     >

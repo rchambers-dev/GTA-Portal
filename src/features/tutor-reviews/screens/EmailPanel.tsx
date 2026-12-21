@@ -8,6 +8,7 @@ import type { EmailMode, EmailPlan, EmailRunSummary } from "../domain/email";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { resendFailedTutorReviewEmailsAction, resendTutorReviewEmailAction, resetTutorReviewTestAction, sendTestTutorReviewEmailAction, sendTutorReviewInvitesAction } from "./actions";
 import styles from "./tutor-reviews.module.css";
+import { Select } from "@/components/ui/Select";
 
 const FILTERS = ["all", "queued", "sending", "sent", "dry_run", "failed", "bounced"] as const;
 
@@ -234,9 +235,9 @@ export function EmailAttempts({
         <div className={styles.actions}>
           <label className={styles.fieldInline}>
             Status
-            <select value={filter} onChange={(event) => setFilter(event.target.value as (typeof FILTERS)[number])}>
+            <Select value={filter} onChange={(event) => setFilter(event as (typeof FILTERS)[number])}>
               {FILTERS.map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}
-            </select>
+            </Select>
           </label>
           <button
             type="button"

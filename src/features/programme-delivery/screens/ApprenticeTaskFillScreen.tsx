@@ -29,6 +29,7 @@ import {
   serializeDifficultyFeedback,
 } from "@/features/programme-delivery/domain/task-schema";
 import styles from "./programme-delivery.module.css";
+import { Select } from "@/components/ui/Select";
 
 type Props = { taskId: string };
 
@@ -387,7 +388,7 @@ export function ApprenticeTaskFillScreen({ taskId }: Props) {
                 <label className={styles.fieldLabel} htmlFor="diff-upload">
                   How easy or hard was this learning?
                 </label>
-                <select
+                <Select
                   id="diff-upload"
                   className={styles.select}
                   disabled={locked}
@@ -397,7 +398,7 @@ export function ApprenticeTaskFillScreen({ taskId }: Props) {
                     setField(
                       "difficulty",
                       serializeDifficultyFeedback({
-                        rating: e.target.value,
+                        rating: e,
                         why: prev.why,
                       }),
                     );
@@ -409,7 +410,7 @@ export function ApprenticeTaskFillScreen({ taskId }: Props) {
                   <option value="3 — About right">3 — About right</option>
                   <option value="4 — Hard">4 — Hard</option>
                   <option value="5 — Too hard">5 — Too hard</option>
-                </select>
+                </Select>
               </div>
               <div className={styles.difficultyWhy}>
                 <label className={styles.fieldLabel} htmlFor="diff-upload-why">

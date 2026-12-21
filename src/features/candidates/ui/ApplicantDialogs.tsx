@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { linkCandidateEmployerAction, recordVacancyInterestAction, updateCandidateDetailsAction } from "../actions";
 import type { ApplicantTracking } from "../load";
 import type { EmployerChoice } from "../domain/employers";
+import { Select } from "@/components/ui/Select";
 
 export function EditDetailsButton({
   returnTo,
@@ -39,19 +40,19 @@ export function EditDetailsButton({
           <label className="field"><span className="label">Phone</span><input name="phone" required defaultValue={tracking.phone ?? ""} /></label>
           <label className="field"><span className="label">Original first-contact date</span><input name="firstContact" type="date" required defaultValue={tracking.firstContactOn} /></label>
           <label className="field"><span className="label">Centre</span>
-            <select name="centreId" required defaultValue={tracking.centreId}>
+            <Select name="centreId" required defaultValue={tracking.centreId}>
               {centres.map((centre) => <option key={centre.id} value={centre.id}>{centre.name}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="field"><span className="label">Programme</span>
-            <select name="programmeId" required defaultValue={tracking.programmeId}>
+            <Select name="programmeId" required defaultValue={tracking.programmeId}>
               {programmes.map((programme) => <option key={programme.id} value={programme.id}>{programme.label}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="field"><span className="label">Enquiry source</span>
-            <select name="sourceId" required defaultValue={tracking.sourceId}>
+            <Select name="sourceId" required defaultValue={tracking.sourceId}>
               {sources.map((source) => <option key={source.id} value={source.id}>{source.label}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="field wide"><span className="label">Source detail</span><input name="sourceDetail" defaultValue={tracking.sourceDetail ?? ""} /></label>
           <label className="field wide"><span className="label">Notes</span><textarea name="notes" defaultValue={tracking.notes ?? ""} /></label>
@@ -93,29 +94,29 @@ export function EmployerLinkButton({
         <input type="hidden" name="candidateId" value={candidateId} />
         <div className="form-grid" style={{ marginTop: 12 }}>
           <label className="field"><span className="label">Status</span>
-            <select name="employerStatus" value={status} onChange={(event) => setStatus(event.target.value)}>
+            <Select name="employerStatus" value={status} onChange={(event) => setStatus(event)}>
               <option value="needed">Employer needed</option>
               <option value="identified">Identified</option>
               <option value="confirmed">Confirmed</option>
-            </select>
+            </Select>
           </label>
           <label className="field wide"><span className="label">Employer</span>
-            <select name="employerId" value={employerId} onChange={(event) => setEmployerId(event.target.value)}>
+            <Select name="employerId" value={employerId} onChange={(event) => setEmployerId(event)}>
               <option value="">No employer</option>
               {employers.map((employer) => <option key={employer.employerId} value={employer.employerId}>{employer.name}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="field"><span className="label">Site</span>
-            <select name="employerSiteId" defaultValue={tracking.employerSiteId ?? ""}>
+            <Select name="employerSiteId" defaultValue={tracking.employerSiteId ?? ""}>
               <option value="">No site</option>
               {sites.map((site) => <option key={site.id} value={site.id}>{site.label}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="field"><span className="label">Manager</span>
-            <select name="employerManagerId" defaultValue={tracking.employerManagerId ?? ""}>
+            <Select name="employerManagerId" defaultValue={tracking.employerManagerId ?? ""}>
               <option value="">No manager</option>
               {managers.map((manager) => <option key={manager.id} value={manager.id}>{manager.label}</option>)}
-            </select>
+            </Select>
           </label>
         </div>
         <div className="dialog-actions">
@@ -157,27 +158,27 @@ export function VacancyLinkButton({
         )}
         <div className="form-grid" style={{ marginTop: 12 }}>
           <label className="field"><span className="label">Employer filter</span>
-            <select value={employerId} onChange={(event) => setEmployerId(event.target.value)}>
+            <Select value={employerId} onChange={(event) => setEmployerId(event)}>
               <option value="">All open vacancies</option>
               {[...new Set(tracking.vacancies.map((vacancy) => vacancy.employerId))].map((id) => (
                 <option key={id} value={id}>{employerName.get(id) || id}</option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="field wide"><span className="label">Vacancy</span>
-            <select name="vacancyId" required={tracking.vacancyInterestsReady} defaultValue="">
+            <Select name="vacancyId" required={tracking.vacancyInterestsReady} defaultValue="">
               <option value="">Choose a vacancy</option>
               {vacancies.map((vacancy) => <option key={vacancy.id} value={vacancy.id}>{vacancy.title} · {vacancy.status}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="field"><span className="label">Interest</span>
-            <select name="interestStatus" defaultValue="proposed">
+            <Select name="interestStatus" defaultValue="proposed">
               <option value="proposed">Proposed</option>
               <option value="applied">Applied</option>
               <option value="offered">Offered</option>
               <option value="declined">Declined</option>
               <option value="withdrawn">Withdrawn</option>
-            </select>
+            </Select>
           </label>
           <label className="field wide"><span className="label">Notes</span><textarea name="notes" /></label>
         </div>

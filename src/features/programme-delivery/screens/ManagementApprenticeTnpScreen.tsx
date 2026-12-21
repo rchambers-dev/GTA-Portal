@@ -23,6 +23,7 @@ import {
 } from "../domain/apprentice-block-rpl-store";
 import styles from "@/features/administration/screens/admin-pages.module.css";
 import deliveryStyles from "./programme-delivery.module.css";
+import { Select } from "@/components/ui/Select";
 
 function money(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return "—";
@@ -138,9 +139,9 @@ export function ManagementApprenticeTnpScreen() {
         <div className={styles.toolbar}>
           <label className={styles.field} style={{ minWidth: "16rem" }}>
             <span>Apprentice</span>
-            <select
+            <Select
               value={apprenticeId}
-              onChange={(e) => setApprenticeId(e.target.value)}
+              onChange={(e) => setApprenticeId(e)}
             >
               <option value="">Select apprentice…</option>
               {enrolments.map((e) => (
@@ -149,7 +150,7 @@ export function ManagementApprenticeTnpScreen() {
                   {e.gtaProgrammeVersionId ? "" : " · unpinned"}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
 
@@ -163,11 +164,11 @@ export function ManagementApprenticeTnpScreen() {
             <p className={styles.muted}>{resolution.reason}</p>
             <label className={styles.field}>
               <span>Programme version</span>
-              <select
+              <Select
                 disabled={bindBusy || candidates.length === 0}
                 defaultValue=""
                 onChange={(e) => {
-                  if (e.target.value) void bindProgrammeVersion(e.target.value);
+                  if (e) void bindProgrammeVersion(e);
                 }}
               >
                 <option value="">
@@ -181,7 +182,7 @@ export function ManagementApprenticeTnpScreen() {
                     {p.externalVersion} · {p.parameters?.formulaKey}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </article>
         ) : !plan || !pinned ? (

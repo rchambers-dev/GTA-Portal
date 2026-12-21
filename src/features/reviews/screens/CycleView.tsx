@@ -7,6 +7,7 @@ import { CYCLE_STEPS } from "../domain/cycle";
 import { peersFor, type CycleLearner, type CyclePage } from "../domain/cycle-view";
 import { releaseReviewToTutorAction, signSafeguardingAction } from "./cycle-actions";
 import styles from "./cycle.module.css";
+import { Select } from "@/components/ui/Select";
 
 function signCountLabel(count: number) {
   return `Sign ${count} ${count === 1 ? "apprentice" : "apprentices"}`;
@@ -101,12 +102,12 @@ export function CycleView({
           placeholder="Search a name, tutor, company or postcode"
           aria-label="Search learners"
         />
-        <select className={styles.select} value={tutor} onChange={(event) => setTutor(event.target.value)} aria-label="All tutors">
+        <Select className={styles.select} value={tutor} onChange={(event) => setTutor(event)} aria-label="All tutors">
           <option value="all">All tutors</option>
           {(page.tutors.includes("No tutor set") ? page.tutors : [...page.tutors, "No tutor set"]).map((name) => (
             <option key={name} value={name}>{name}</option>
           ))}
-        </select>
+        </Select>
         <span className={styles.count}>{filtered.length} learners</span>
       </div>
       {!filtered.length ? <p className={styles.emptyStep}>No learners match that search.</p> : null}

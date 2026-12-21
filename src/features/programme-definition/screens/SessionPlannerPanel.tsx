@@ -16,6 +16,7 @@ import {
   type TaskAvailabilityPreviewRow,
 } from "@/features/programme-delivery/domain/task-availability-preview";
 import styles from "./programme-builder.module.css";
+import { Select } from "@/components/ui/Select";
 
 type Props = {
   programmeVersionId: string;
@@ -312,9 +313,9 @@ export function SessionPlannerPanel({
         <div>
           <label className={styles.meta}>
             Filter by block{" "}
-            <select
+            <Select
               value={filterBlock}
-              onChange={(e) => setFilterBlock(e.target.value)}
+              onChange={(e) => setFilterBlock(e)}
             >
               <option value="all">All blocks</option>
               {blockSpineItems.map((b) => (
@@ -322,7 +323,7 @@ export function SessionPlannerPanel({
                   B{blockOrdinalOf(b)} · {b.title}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <div className={styles.spineTableWrap} style={{ marginTop: "0.75rem" }}>
             <table className={styles.spineTable}>
@@ -361,22 +362,22 @@ export function SessionPlannerPanel({
           <div className={styles.startLayout}>
             <label className={styles.meta}>
               Task
-              <select
+              <Select
                 value={linkTaskId}
-                onChange={(e) => setLinkTaskId(e.target.value)}
+                onChange={(e) => setLinkTaskId(e)}
               >
                 {tasks.map((t) => (
                   <option key={t.id} value={t.id}>
                     B{t.blockOrdinal} T{t.taskNumber} · {t.title}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className={styles.meta}>
               Session
-              <select
+              <Select
                 value={linkSessionId}
-                onChange={(e) => setLinkSessionId(e.target.value)}
+                onChange={(e) => setLinkSessionId(e)}
               >
                 {sessions.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -387,14 +388,14 @@ export function SessionPlannerPanel({
                     · {s.title}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className={styles.meta}>
               Link type
-              <select
+              <Select
                 value={linkType}
                 onChange={(e) =>
-                  setLinkType(e.target.value as TaskSessionLinkType)
+                  setLinkType(e as TaskSessionLinkType)
                 }
               >
                 {TASK_SESSION_LINK_TYPES.map((t) => (
@@ -402,7 +403,7 @@ export function SessionPlannerPanel({
                     {t}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           <div className={styles.startActions}>

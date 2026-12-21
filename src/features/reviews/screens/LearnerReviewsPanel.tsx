@@ -7,6 +7,7 @@ import type { LearnerReviews } from "../domain/cycle-view";
 import { openReviewAction, setReviewerAction } from "./cycle-actions";
 import { UndoCompletedButton } from "./MarkCompletedControl";
 import styles from "./learner-reviews.module.css";
+import { Select } from "@/components/ui/Select";
 
 function DueStanding({ reviews, canSet }: { reviews: LearnerReviews; canSet: boolean }) {
   if (reviews.dueTone === "none") {
@@ -125,15 +126,15 @@ export function LearnerReviewsPanel({
           <label>
             Reviewer
             {canChangeReviewer && reviews.openReviewId ? (
-              <select
+              <Select
                 value={reviews.reviewerId || ""}
                 aria-label="Reviewer"
-                onChange={(event) => changeReviewer(event.target.value)}
+                onChange={(event) => changeReviewer(event)}
               >
                 {reviews.reviewers.map((reviewer) => (
                   <option key={reviewer.id} value={reviewer.id}>{reviewer.name}</option>
                 ))}
-              </select>
+              </Select>
             ) : (
               <strong>{reviews.reviewerName}</strong>
             )}

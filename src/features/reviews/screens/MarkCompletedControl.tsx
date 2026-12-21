@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { recordUnbookedReviewAction, undoUnbookedReviewAction } from "./plan-actions";
 import styles from "./plan.module.css";
+import { Select } from "@/components/ui/Select";
 
 export function MarkCompletedControl({
   gtaId,
@@ -66,11 +67,11 @@ export function MarkCompletedControl({
       </label>
       <label>
         Method
-        <select aria-label={`Method for ${name}`} value={method} onChange={(event) => setMethod(event.target.value)}>
+        <Select aria-label={`Method for ${name}`} value={method} onChange={(event) => setMethod(event)}>
           <option value="in_person">In person</option>
           <option value="phone">Phone</option>
           <option value="teams">Teams</option>
-        </select>
+        </Select>
       </label>
       <button type="button" className={styles.noteOn} disabled={pending || !completedOn} onClick={() => void save()}>
         {pending ? "Saving…" : "Save"}

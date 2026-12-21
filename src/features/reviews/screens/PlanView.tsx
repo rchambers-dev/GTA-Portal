@@ -52,6 +52,7 @@ import {
 import { PlanMap } from "./PlanMap";
 import { RebookPanel } from "./RebookPanel";
 import styles from "./plan.module.css";
+import { Select } from "@/components/ui/Select";
 
 const TABS: { id: PlanCounter; label: string }[] = [
   { id: "waiting", label: "Waiting" },
@@ -1877,12 +1878,12 @@ function ConcernChip({
             <>
               <label>
                 Reason
-                <select value={reasonId} required onChange={(event) => setReasonId(event.target.value)}>
+                <Select value={reasonId} required onChange={(event) => setReasonId(event)}>
                   <option value="">Choose a reason</option>
                   {reasons.map((reason) => (
                     <option key={reason.id} value={reason.id}>{reason.label}</option>
                   ))}
-                </select>
+                </Select>
               </label>
               {reasons.length === 0 ? <p>No concern reasons are available.</p> : null}
               <label>
