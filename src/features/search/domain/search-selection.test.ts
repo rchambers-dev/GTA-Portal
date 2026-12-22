@@ -3,6 +3,7 @@ import { PERMISSIONS } from "@/lib/permissions/capabilities";
 import { emptySearchCriteria, parseSearchCriteria, type SearchCriteria } from "./search-criteria";
 import {
   apprenticeSearchRedirect,
+  parseSearchLocation,
   parseSearchSelection,
   searchHref,
   searchPanelAccess,
@@ -103,6 +104,32 @@ describe("search selection", () => {
       }),
     ).toEqual(criteria);
     expect(parseSearchCriteria({ filter: "in_learning" }).status).toBe("in_learning");
+  });
+
+  it("reads filters, search text, and the open employer from the query string", () => {
+    expect(parseSearchLocation("")).toEqual({
+      query: "",
+      criteria: emptySearchCriteria(),
+      selection: { ok: true, selection: null },
+    });
+    expect(
+      parseSearchLocation(
+        "?q=bca&type=apprentices&status=in_learning&programme=prog-1&tutor=tutor-1&review=1&concern=1&open=employer%3AGTA-EMP-000011",
+      ),
+    ).toEqual({
+      query: "bca",
+      criteria: {
+        recordType: "apprentices",
+        status: "in_learning",
+        programmeId: "prog-1",
+        tutorId: "tutor-1",
+        reviewDue: true,
+        concern: true,
+      },
+      selection: { ok: true, selection: { kind: "employer", id: "GTA-EMP-000011" } },
+    });
+    expect(parseSearchLocation("filter=review_due").criteria.reviewDue).toBe(true);
+    expect(parseSearchLocation("open=applicant:GTA-C-000042").selection.ok).toBe(false);
   });
 
   it("lets Administrator and Management edit, and leaves tutors read-only", () => {

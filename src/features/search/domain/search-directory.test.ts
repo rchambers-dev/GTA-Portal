@@ -5,8 +5,10 @@ import {
   buildTutorOptions,
   formatApprenticeSearchDetail,
   formatEmployerSearchDetail,
+  filterSearchDirectory,
   searchDirectoryRows,
   type SearchCandidate,
+  type SearchDirectoryCorpus,
   type SearchEmployer,
   type SearchLearner,
 } from "./search-directory";
@@ -99,6 +101,19 @@ const candidates: SearchCandidate[] = [
 ];
 
 const rows = { learners, employers, candidates };
+
+const corpus: SearchDirectoryCorpus = {
+  programmes: [
+    { id: "prog-1", name: "Level 3 Engineering Technician" },
+    { id: "prog-2", name: "Level 2 Autocare" },
+  ],
+  tutors: [
+    { id: "tutor-1", name: "Priya Shah" },
+    { id: "tutor-2", name: "Mark Reid" },
+  ],
+  ...rows,
+  loadError: null,
+};
 
 describe("search directory", () => {
   it("searches learners, employers and candidates, and keeps people who have left", () => {
@@ -244,6 +259,35 @@ describe("search directory", () => {
     });
     expect(dueApplicants.candidates.map((row) => row.id)).toEqual(["GTA-C-000042"]);
     expect(dueApplicants.learners).toEqual([]);
+  });
+
+  it("filters a loaded directory corpus in memory for the Search page", () => {
+    const blank = filterSearchDirectory(corpus, "  ", emptySearchCriteria());
+    expect(blank.learners).toEqual([]);
+    expect(blank.query).toBe("");
+
+    const status = filterSearchDirectory(corpus, "", criteria({ status: "in_learning" }));
+    expect(status.learners.map((row) => row.name)).toEqual(["Callum Reid", "Fiona Blake", "Joel Richardson"]);
+    expect(status.employers).toEqual([]);
+    expect(status.programmes).toHaveLength(2);
+
+    const programme = filterSearchDirectory(corpus, "", criteria({ programmeId: "prog-2" }));
+    expect(programme.learners.map((row) => row.name)).toEqual(["Fiona Blake"]);
+    expect(programme.candidates.map((row) => row.id)).toEqual(["GTA-C-000043"]);
+
+    const tutor = filterSearchDirectory(corpus, "", criteria({ tutorId: "tutor-2" }));
+    expect(tutor.learners.map((row) => row.name)).toEqual(["Amina Shah"]);
+
+    const due = filterSearchDirectory(corpus, "bca", criteria({ reviewDue: true }));
+    expect(due.learners.map((row) => row.gtaId)).toEqual(["GTA-000055", "GTA-000012"]);
+    expect(due.candidates.map((row) => row.id)).toEqual(["GTA-C-000042"]);
+
+    const concern = filterSearchDirectory(corpus, "bca", criteria({ concern: true }));
+    expect(concern.learners.map((row) => row.name)).toEqual(["Amina Shah", "Callum Reid"]);
+
+    const employersOnly = filterSearchDirectory(corpus, "", criteria({ recordType: "employers" }));
+    expect(employersOnly.employers.map((row) => row.name)).toEqual(["BCA", "Don Valley"]);
+    expect(employersOnly.learners).toEqual([]);
   });
 
   it("sorts programme and tutor choices from the live lists", () => {

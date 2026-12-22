@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import {
   apprenticeStatusChoices,
   emptySearchCriteria,
@@ -13,8 +11,6 @@ import {
 import { searchHref, type SearchSelection, type SearchWorkspace } from "../domain/search-selection";
 import { FilterSelect } from "./FilterSelect";
 import styles from "./search.module.css";
-
-const SEARCH_DEBOUNCE_MS = 220;
 
 export function searchFiltersAreActive(query: string, criteria: SearchCriteria): boolean {
   return Boolean(
@@ -27,6 +23,12 @@ export function searchFiltersAreActive(query: string, criteria: SearchCriteria):
   );
 }
 
+function stayOnPage(event: MouseEvent<HTMLAnchorElement>): boolean {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return false;
+  event.preventDefault();
+  return true;
+}
+
 export function SearchToolbar({
   workspace,
   query,
@@ -34,6 +36,9 @@ export function SearchToolbar({
   programmes,
   tutors,
   selection,
+  onQueryChange,
+  onCriteriaChange,
+  onClear,
 }: {
   workspace: SearchWorkspace;
   query: string;
@@ -41,8 +46,10 @@ export function SearchToolbar({
   programmes: SearchOption[];
   tutors: SearchOption[];
   selection: SearchSelection | null;
+  onQueryChange: (query: string) => void;
+  onCriteriaChange: (criteria: SearchCriteria) => void;
+  onClear: () => void;
 }) {
-  const router = useRouter();
   const applies = searchFilterApplicability(criteria.recordType);
   const showFilters = applies.status || applies.programme || applies.tutor || applies.reviewDue || applies.concern;
   const canClear = searchFiltersAreActive(query, criteria);
@@ -58,18 +65,6 @@ export function SearchToolbar({
     });
   }, [query]);
 
-  useEffect(() => {
-    const next = draft.trim();
-    if (next === query.trim()) return;
-    const handle = window.setTimeout(() => {
-      router.replace(
-        searchHref({ workspace, query: next, criteria, selection }),
-        { scroll: false },
-      );
-    }, SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(handle);
-  }, [criteria, draft, query, router, selection, workspace]);
-
   function hrefFor(nextQuery: string, nextCriteria: SearchCriteria = criteria): string {
     return searchHref({
       workspace,
@@ -79,19 +74,14 @@ export function SearchToolbar({
     });
   }
 
-  function visit(nextQuery: string, nextCriteria: SearchCriteria = criteria, replace = false) {
-    const href = hrefFor(nextQuery, nextCriteria);
-    if (replace) router.replace(href, { scroll: false });
-    else router.push(href, { scroll: false });
-  }
-
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    visit(draft, criteria, true);
+    onQueryChange(draft);
   }
 
   function onFilter(patch: Partial<SearchCriteria>) {
-    visit(draft, { ...criteria, ...patch });
+    onQueryChange(draft);
+    onCriteriaChange({ ...criteria, ...patch });
   }
 
   const clearHref = searchHref({
@@ -112,7 +102,11 @@ export function SearchToolbar({
           aria-label="Search apprentices, employers and applicants"
           placeholder="Search apprentices, employers and applicants"
           autoComplete="off"
-          onChange={(event) => setDraft(event.currentTarget.value)}
+          onChange={(event) => {
+            const next = event.currentTarget.value;
+            setDraft(next);
+            onQueryChange(next);
+          }}
         />
       </label>
       {criteria.recordType !== "all" ? <input type="hidden" name="type" value={criteria.recordType} /> : null}
@@ -164,6 +158,7 @@ export function SearchToolbar({
               icon={<ClockIcon />}
               pressed={criteria.reviewDue}
               href={hrefFor(draft, { ...criteria, reviewDue: !criteria.reviewDue })}
+              onToggle={() => onFilter({ reviewDue: !criteria.reviewDue })}
             />
           ) : null}
           {applies.concern ? (
@@ -172,15 +167,24 @@ export function SearchToolbar({
               icon={<FlagIcon />}
               pressed={criteria.concern}
               href={hrefFor(draft, { ...criteria, concern: !criteria.concern })}
+              onToggle={() => onFilter({ concern: !criteria.concern })}
             />
           ) : null}
         </>
       ) : null}
 
       {canClear ? (
-        <Link className={styles.clearFilters} href={clearHref} data-clear-filters="true">
+        <a
+          className={styles.clearFilters}
+          href={clearHref}
+          data-clear-filters="true"
+          onClick={(event) => {
+            if (!stayOnPage(event)) return;
+            onClear();
+          }}
+        >
           Clear
-        </Link>
+        </a>
       ) : null}
     </form>
   );
@@ -191,22 +195,29 @@ function FilterToggle({
   icon,
   pressed,
   href,
+  onToggle,
 }: {
   label: string;
   icon: ReactNode;
   pressed: boolean;
   href: string;
+  onToggle: () => void;
 }) {
   return (
-    <Link
+    <a
       className={pressed ? `${styles.toggle} ${styles.toggleOn}` : styles.toggle}
       href={href}
+      role="button"
       aria-pressed={pressed}
       data-filter-toggle={label}
+      onClick={(event) => {
+        if (!stayOnPage(event)) return;
+        onToggle();
+      }}
     >
       {icon}
       {label}
-    </Link>
+    </a>
   );
 }
 

@@ -2,21 +2,14 @@ import { redirect } from "next/navigation";
 import { getSupabaseEffectiveSession } from "@/adapters/supabase/auth";
 import { loadEmployerRecord } from "@/features/administration/domain/employer-repository";
 import { parseSearchCriteria, shouldBrowseSearch } from "../domain/search-criteria";
-import { emptySearchDirectory, loadSearchDirectory, loadSearchFilterOptions } from "../domain/search-directory";
+import { loadSearchDirectoryCorpus } from "../domain/search-directory-load";
 import {
   apprenticeSearchRedirect,
   parseSearchSelection,
   searchHref,
   searchPanelAccess,
-  type SearchPanelAccess,
 } from "../domain/search-selection";
 import { SearchView } from "./SearchView";
-
-const closedAccess: SearchPanelAccess = {
-  canEditEmployers: false,
-  canEditApprentice: false,
-  canAssignTutor: false,
-};
 
 export async function SearchScreen({
   workspace,
@@ -47,34 +40,25 @@ export async function SearchScreen({
   const apprenticeTarget = parsed.ok ? apprenticeSearchRedirect(workspace, parsed.selection) : null;
   if (apprenticeTarget) redirect(apprenticeTarget);
 
-  if (!shouldBrowseSearch(query, criteria)) {
-    if (open?.trim()) redirect(searchHref({ workspace, criteria }));
-    const options = await loadSearchFilterOptions();
-    return (
-      <SearchView
-        workspace={workspace}
-        page={emptySearchDirectory(query, criteria, options)}
-        selection={null}
-        selectionInvalid={false}
-        record={null}
-        access={closedAccess}
-      />
-    );
+  if (!shouldBrowseSearch(query, criteria) && open?.trim()) {
+    redirect(searchHref({ workspace, criteria }));
   }
 
   const selection = parsed.ok && parsed.selection?.kind === "employer" ? parsed.selection : null;
   const sessionPromise = getSupabaseEffectiveSession();
-  const pagePromise = loadSearchDirectory(query, criteria);
+  const corpusPromise = loadSearchDirectoryCorpus();
   const recordPromise = selection ? loadEmployerRecord(selection.id) : Promise.resolve(null);
-  const [session, page, record] = await Promise.all([sessionPromise, pagePromise, recordPromise]);
+  const [session, corpus, record] = await Promise.all([sessionPromise, corpusPromise, recordPromise]);
 
   return (
     <SearchView
       workspace={workspace}
-      page={page}
-      selection={selection}
+      corpus={corpus}
+      initialQuery={query}
+      initialCriteria={criteria}
+      initialSelection={selection}
       selectionInvalid={!parsed.ok}
-      record={record}
+      initialRecord={record}
       access={searchPanelAccess(session)}
     />
   );
