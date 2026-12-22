@@ -84,6 +84,11 @@ const DRAFTS: PageDraft[] = [
   page("staff", "Staff Management", "staff.closed-days", "Closed days", "/management/settings/closed-days", {
     supportsDelete: true,
   }),
+  page("staff", "Staff Management", "staff.staff-roles", "Staff roles", "/management/staff-roles", {
+    supportsDelete: false,
+    isNew: true,
+    lockedPolicy: true,
+  }),
   page("staff", "Staff Management", "staff.permissions", "Permissions", "/management/permissions", {
     supportsDelete: false,
     isNew: true,

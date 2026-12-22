@@ -55,6 +55,18 @@ describe("route access fails closed (DEV-227, DEV-234, DEV-235)", () => {
     expect(canAccessRoute(manager, "/management/roles")).toBe(true);
   });
 
+  it("keeps Staff roles on Management even when portal_pages has not been migrated", () => {
+    const tutor = session([PERMISSIONS.STAFF_WORKSPACE_VIEW]);
+    expect(canAccessRoute(tutor, "/management/staff-roles")).toBe(false);
+    const manager = {
+      ...session([PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW, PERMISSIONS.MANAGEMENT_ROLES_ASSIGN]),
+      account: { ...session([]).account, baseRole: "Management", workspace: "management" as const },
+      pageAccess: {},
+      pageAccessMigrated: true,
+    };
+    expect(canAccessRoute(manager, "/management/staff-roles")).toBe(true);
+  });
+
   it("returns no stub for an unknown workspace slug", () => {
     expect(resolveWorkspaceStub("staff", ["not-a-page"])).toBeNull();
     expect(resolveWorkspaceStub("staff", ["dashboard"])?.title).toBeTruthy();

@@ -9,7 +9,7 @@ import type {
   RecordScope,
   StaffOverride,
 } from "./types";
-import { PERMISSIONS_PAGE_KEY } from "./types";
+import { PERMISSIONS_PAGE_KEY, STAFF_ROLES_PAGE_KEY } from "./types";
 
 export type GrantBits = {
   canView: boolean;
@@ -267,7 +267,11 @@ export function applyToggle(input: {
     const page = targetType === "page" ? portalPage(targetKey) : undefined;
     if (page && !page.supportsEdit) updated.canEdit = false;
     if (page && !page.supportsDelete) updated.canDelete = false;
-    if (input.lockedPermissions && targetType === "page" && targetKey === PERMISSIONS_PAGE_KEY) {
+    if (
+      input.lockedPermissions &&
+      targetType === "page" &&
+      (targetKey === PERMISSIONS_PAGE_KEY || targetKey === STAFF_ROLES_PAGE_KEY)
+    ) {
       updated.canView = true;
       updated.canEdit = true;
     }
@@ -325,7 +329,9 @@ export function scopeSelectValue(
   targetKey: string,
   policy: AccessPolicy,
 ): string {
-  if (targetType === "page" && targetKey === PERMISSIONS_PAGE_KEY) return "management_only";
+  if (targetType === "page" && (targetKey === PERMISSIONS_PAGE_KEY || targetKey === STAFF_ROLES_PAGE_KEY)) {
+    return "management_only";
+  }
   const page = targetType === "page" ? portalPage(targetKey) : undefined;
   if (page && !page.supportsEdit && !page.supportsDelete) return "view_only";
 
@@ -359,7 +365,12 @@ export function applyScopeValue(input: {
   targetKey: string;
   value: string;
 }): PolicyGrant[] {
-  if (input.targetKey === PERMISSIONS_PAGE_KEY || input.value === "management_only" || input.value === "view_only") {
+  if (
+    input.targetKey === PERMISSIONS_PAGE_KEY ||
+    input.targetKey === STAFF_ROLES_PAGE_KEY ||
+    input.value === "management_only" ||
+    input.value === "view_only"
+  ) {
     return input.grants;
   }
   const next = input.grants.map((grant) => ({ ...grant }));

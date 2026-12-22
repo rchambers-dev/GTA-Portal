@@ -20,6 +20,7 @@ import type {
 import {
   DELETION_POLICY_LABELS,
   PERMISSIONS_PAGE_KEY,
+  STAFF_ROLES_PAGE_KEY,
   RECORD_SCOPE_LABELS,
   SAFEGUARDING_LABELS,
 } from "../domain/types";
@@ -355,7 +356,9 @@ export function PermissionsEditor({
                             const bits = pageGrantBits(policyGrants, selected.id, page.key);
                             const viewOn = bits.canView;
                             const editDisabled = !page.supportsEdit || !viewOn;
-                            const permissionsLocked = lockedManagement && page.key === PERMISSIONS_PAGE_KEY;
+                            const permissionsLocked =
+                              lockedManagement &&
+                              (page.key === PERMISSIONS_PAGE_KEY || page.key === STAFF_ROLES_PAGE_KEY);
                             return (
                               <div key={page.key} className={`${styles.cols} ${styles.pg}`}>
                                 <span className={styles.nm}>
@@ -395,7 +398,7 @@ export function PermissionsEditor({
                                   )}
                                 </span>
                                 <span className={styles.scope}>
-                                  {page.key === PERMISSIONS_PAGE_KEY ? (
+                                  {page.key === PERMISSIONS_PAGE_KEY || page.key === STAFF_ROLES_PAGE_KEY ? (
                                     <Select
                                       size="compact"
                                       disabled

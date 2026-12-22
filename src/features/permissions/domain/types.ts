@@ -116,6 +116,7 @@ export const SAFEGUARDING_LABELS: Record<SafeguardingScope, string> = {
 };
 
 export const PERMISSIONS_PAGE_KEY = "staff.permissions";
+export const STAFF_ROLES_PAGE_KEY = "staff.staff-roles";
 export const MANAGEMENT_ROLE_SLUG = "management";
 export const ADMINISTRATOR_ROLE_SLUG = "administrator";
 export const TUTOR_ROLE_SLUG = "tutor";

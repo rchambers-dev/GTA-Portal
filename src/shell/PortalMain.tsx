@@ -176,4 +176,4 @@ export function PortalMain({
 }
 
 /** Routes that should fill the viewport height (own internal scroll). */
-const FILL_ROUTES = ["/messages", "/search", "/permissions"];
+const FILL_ROUTES = ["/messages", "/search", "/permissions", "/staff-roles"];

@@ -4,7 +4,7 @@ import { PERMISSIONS } from "./capabilities";
 import { getDefaultWorkspaceRoute } from "./workspace";
 import { pageKeyForPath } from "@/features/permissions/domain/catalog";
 import { sessionCanViewPage } from "@/features/permissions/domain/fallback";
-import { PERMISSIONS_PAGE_KEY } from "@/features/permissions/domain/types";
+import { PERMISSIONS_PAGE_KEY, STAFF_ROLES_PAGE_KEY } from "@/features/permissions/domain/types";
 
 export type RouteRule = {
   pattern: RegExp;
@@ -17,6 +17,7 @@ export const ROUTE_RULES: RouteRule[] = [
   { pattern: /^\/administration/, permission: PERMISSIONS.ADMIN_WORKSPACE_VIEW },
   { pattern: /^\/management\/permissions(?:\/|$)/, permission: PERMISSIONS.MANAGEMENT_ROLES_ASSIGN },
   { pattern: /^\/management\/roles(?:\/|$)/, permission: PERMISSIONS.MANAGEMENT_ROLES_ASSIGN },
+  { pattern: /^\/management\/staff-roles(?:\/|$)/, permission: PERMISSIONS.MANAGEMENT_ROLES_ASSIGN },
   { pattern: /^\/management/, permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
   { pattern: /^\/quality/, permission: PERMISSIONS.QUALITY_WORKSPACE_VIEW },
   // Must not match `/apprentices…` — staff pack search
@@ -72,6 +73,9 @@ export function canAccessRoute(
   }
   if (pathname === "/management/permissions" || pathname === "/management/roles") {
     return session.account.baseRole === "Management" && sessionCanViewPage(session, PERMISSIONS_PAGE_KEY);
+  }
+  if (pathname === "/management/staff-roles") {
+    return session.account.baseRole === "Management" && sessionCanViewPage(session, STAFF_ROLES_PAGE_KEY);
   }
   const required = getRequiredPermission(pathname);
   if (!required) return false;
