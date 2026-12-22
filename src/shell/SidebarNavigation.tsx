@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { NavItem, NavSection } from "@/lib/portal/types";
 import { usePortalSession } from "./session/PortalSessionProvider";
 import { NavIcon } from "./nav-icons";
@@ -131,29 +131,35 @@ export function SidebarSections({
 
   return (
     <>
-      {visible.map((section) => {
+      {visible.map((section, index) => {
         const group = isFocusGroup(section);
         const open = group && section.title === focused;
         const showItems = !group || open;
         const current = activeHref(pathname, showItems ? section.items : []);
+        const previous = visible[index - 1];
+        const showDivider =
+          !focused &&
+          Boolean(section.group) &&
+          Boolean(previous?.group) &&
+          section.group !== previous.group;
         return (
-          <div
-            key={section.title ?? "default"}
-            className={group ? `${styles.section} ${styles.sectionGroup}` : styles.section}
-          >
-            {section.title && group ? (
-              <CategoryButton title={section.title} open={Boolean(open)} onToggle={onToggle} />
-            ) : section.title ? (
-              <p className={styles.sectionTitle}>{section.title}</p>
-            ) : null}
-            {showItems ? (
-              <ul className={styles.list}>
-                {section.items.map((item) => (
-                  <NavLeaf key={item.href} item={item} active={item.href === current} />
-                ))}
-              </ul>
-            ) : null}
-          </div>
+          <Fragment key={section.title ?? section.items[0]?.href ?? `section-${index}`}>
+            {showDivider ? <div className={styles.groupDivider} role="separator" /> : null}
+            <div className={group ? `${styles.section} ${styles.sectionGroup}` : styles.section}>
+              {section.title && group ? (
+                <CategoryButton title={section.title} open={Boolean(open)} onToggle={onToggle} />
+              ) : section.title ? (
+                <p className={styles.sectionTitle}>{section.title}</p>
+              ) : null}
+              {showItems ? (
+                <ul className={styles.list}>
+                  {section.items.map((item) => (
+                    <NavLeaf key={item.href} item={item} active={item.href === current} />
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          </Fragment>
         );
       })}
     </>
