@@ -116,7 +116,7 @@ export function PermissionsEditor({
   const [cloneFrom, setCloneFrom] = useState(selected?.id ?? "");
   const [copyOpen, setCopyOpen] = useState(false);
   const [staffQuery, setStaffQuery] = useState("");
-  const [selectedStaffId, setSelectedStaffId] = useState<string | null>(staff[0]?.id ?? null);
+  const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
   const [overrides, setOverrides] = useState(initialOverrides);
   const [overrideDraft, setOverrideDraft] = useState({
     targetType: "page" as "page" | "category",
@@ -219,6 +219,22 @@ export function PermissionsEditor({
   }, [staff, staffQuery]);
 
   const selectedStaff = staff.find((member) => member.id === selectedStaffId) ?? null;
+
+  async function saveOverride() {
+    if (!selectedStaff) return;
+    const result = await saveStaffOverrideAction({
+      profileId: selectedStaff.id,
+      targetType: overrideDraft.targetType,
+      targetKey: overrideDraft.targetKey,
+      viewMode: overrideDraft.viewMode,
+      editMode: overrideDraft.editMode,
+      deleteMode: overrideDraft.deleteMode,
+      reason: overrideDraft.reason,
+      expiresAt: overrideDraft.expiresAt ? `${overrideDraft.expiresAt}T23:59:59.000Z` : null,
+    });
+    if (!result.ok) setFeedback({ kind: "err", text: result.error });
+    else window.location.reload();
+  }
 
   return (
     <div className={styles.page}>
@@ -463,98 +479,100 @@ export function PermissionsEditor({
                 <span className={styles.ct}>Policy rules</span>
                 <span className={styles.cs}>{selected.name}</span>
               </div>
-              <div className={styles.rpsec}>
-                <p className={styles.rph}>Record scope</p>
-                {(Object.keys(RECORD_SCOPE_LABELS) as Array<keyof typeof RECORD_SCOPE_LABELS>).map((scope) => (
-                  <button
-                    key={scope}
-                    type="button"
-                    className={`${styles.opt} ${draftPolicy.recordScope === scope ? styles.optOn : ""}`}
-                    onClick={() => setDraftPolicy({ ...draftPolicy, recordScope: scope })}
-                  >
-                    <span className={styles.rd} />
-                    <span>{RECORD_SCOPE_LABELS[scope]}</span>
-                  </button>
-                ))}
-              </div>
-              <div className={styles.rpsec}>
-                <p className={styles.rph}>Deletion policy</p>
-                {(Object.keys(DELETION_POLICY_LABELS) as Array<keyof typeof DELETION_POLICY_LABELS>).map((policy) => (
-                  <button
-                    key={policy}
-                    type="button"
-                    className={`${styles.opt} ${draftPolicy.deletionPolicy === policy ? styles.optOn : ""}`}
-                    onClick={() => setDraftPolicy({ ...draftPolicy, deletionPolicy: policy })}
-                  >
-                    <span className={styles.rd} />
-                    <span>{DELETION_POLICY_LABELS[policy]}</span>
-                  </button>
-                ))}
-                <div className={styles.kv} style={{ marginTop: 4 }}>
-                  <span>Confirm before delete</span>
-                  <Switch
-                    state={draftPolicy.requireDeleteConfirmation ? "on" : "off"}
-                    label="Confirm before delete"
-                    onToggle={() =>
-                      setDraftPolicy({ ...draftPolicy, requireDeleteConfirmation: !draftPolicy.requireDeleteConfirmation })
-                    }
-                  />
+              <div className={styles.rpBody} data-testid="policy-rules-scroll">
+                <div className={styles.rpsec}>
+                  <p className={styles.rph}>Record scope</p>
+                  {(Object.keys(RECORD_SCOPE_LABELS) as Array<keyof typeof RECORD_SCOPE_LABELS>).map((scope) => (
+                    <button
+                      key={scope}
+                      type="button"
+                      className={`${styles.opt} ${draftPolicy.recordScope === scope ? styles.optOn : ""}`}
+                      onClick={() => setDraftPolicy({ ...draftPolicy, recordScope: scope })}
+                    >
+                      <span className={styles.rd} />
+                      <span>{RECORD_SCOPE_LABELS[scope]}</span>
+                    </button>
+                  ))}
                 </div>
-              </div>
-              <div className={styles.rpsec}>
-                <p className={styles.rph}>Guardrails</p>
-                <div className={styles.kv}>
-                  <span>Log every edit &amp; delete</span>
-                  <Switch
-                    state={draftPolicy.auditChanges ? "on" : "off"}
-                    label="Log every edit and delete"
-                    onToggle={() => setDraftPolicy({ ...draftPolicy, auditChanges: !draftPolicy.auditChanges })}
-                  />
-                </div>
-                <div className={styles.kv}>
-                  <span>Safeguarding records</span>
-                  <Select
-                    size="compact"
-                    aria-label="Safeguarding records"
-                    value={draftPolicy.safeguardingScope}
-                    options={Object.entries(SAFEGUARDING_LABELS).map(([value, label]) => ({ value, label }))}
-                    onChange={(value) =>
-                      setDraftPolicy({ ...draftPolicy, safeguardingScope: value as AccessPolicy["safeguardingScope"] })
-                    }
-                  />
-                </div>
-                <div className={styles.kv}>
-                  <span>Who can change permissions</span>
-                  <Select
-                    size="compact"
-                    disabled
-                    aria-label="Who can change permissions"
-                    value="management_only"
-                    options={[{ value: "management_only", label: "Management only" }]}
-                  />
-                </div>
-              </div>
-              <div className={styles.rpsec} style={{ flex: 1 }}>
-                <p className={styles.rph}>
-                  <span>
-                    Staff on this role · {roleStaff.length}
-                  </span>
-                  <button type="button" className={styles.lnk} onClick={() => setTab("overrides")}>
-                    Staff overrides
-                  </button>
-                </p>
-                {visibleStaff.map((member) => (
-                  <div key={member.id} className={styles.staff}>
-                    <span className={styles.av}>{member.initials}</span>
-                    <span className={styles.sn}>{member.name}</span>
-                    <span className={styles.ss}>{member.status}</span>
+                <div className={styles.rpsec}>
+                  <p className={styles.rph}>Deletion policy</p>
+                  {(Object.keys(DELETION_POLICY_LABELS) as Array<keyof typeof DELETION_POLICY_LABELS>).map((policy) => (
+                    <button
+                      key={policy}
+                      type="button"
+                      className={`${styles.opt} ${draftPolicy.deletionPolicy === policy ? styles.optOn : ""}`}
+                      onClick={() => setDraftPolicy({ ...draftPolicy, deletionPolicy: policy })}
+                    >
+                      <span className={styles.rd} />
+                      <span>{DELETION_POLICY_LABELS[policy]}</span>
+                    </button>
+                  ))}
+                  <div className={styles.kv} style={{ marginTop: 4 }}>
+                    <span>Confirm before delete</span>
+                    <Switch
+                      state={draftPolicy.requireDeleteConfirmation ? "on" : "off"}
+                      label="Confirm before delete"
+                      onToggle={() =>
+                        setDraftPolicy({ ...draftPolicy, requireDeleteConfirmation: !draftPolicy.requireDeleteConfirmation })
+                      }
+                    />
                   </div>
-                ))}
-                {roleStaff.length > 3 ? (
-                  <button type="button" className={styles.more} onClick={() => setShowAllStaff((value) => !value)}>
-                    {showAllStaff ? "Show fewer" : `Show all ${roleStaff.length}`}
-                  </button>
-                ) : null}
+                </div>
+                <div className={styles.rpsec}>
+                  <p className={styles.rph}>Guardrails</p>
+                  <div className={styles.kv}>
+                    <span>Log every edit &amp; delete</span>
+                    <Switch
+                      state={draftPolicy.auditChanges ? "on" : "off"}
+                      label="Log every edit and delete"
+                      onToggle={() => setDraftPolicy({ ...draftPolicy, auditChanges: !draftPolicy.auditChanges })}
+                    />
+                  </div>
+                  <div className={styles.kv}>
+                    <span>Safeguarding records</span>
+                    <Select
+                      size="compact"
+                      aria-label="Safeguarding records"
+                      value={draftPolicy.safeguardingScope}
+                      options={Object.entries(SAFEGUARDING_LABELS).map(([value, label]) => ({ value, label }))}
+                      onChange={(value) =>
+                        setDraftPolicy({ ...draftPolicy, safeguardingScope: value as AccessPolicy["safeguardingScope"] })
+                      }
+                    />
+                  </div>
+                  <div className={styles.kv}>
+                    <span>Who can change permissions</span>
+                    <Select
+                      size="compact"
+                      disabled
+                      aria-label="Who can change permissions"
+                      value="management_only"
+                      options={[{ value: "management_only", label: "Management only" }]}
+                    />
+                  </div>
+                </div>
+                <div className={styles.rpsec} style={{ flex: 1 }}>
+                  <p className={styles.rph}>
+                    <span>
+                      Staff on this role · {roleStaff.length}
+                    </span>
+                    <button type="button" className={styles.lnk} onClick={() => setTab("overrides")}>
+                      Staff overrides
+                    </button>
+                  </p>
+                  {visibleStaff.map((member) => (
+                    <div key={member.id} className={styles.staff}>
+                      <span className={styles.av}>{member.initials}</span>
+                      <span className={styles.sn}>{member.name}</span>
+                      <span className={styles.ss}>{member.status}</span>
+                    </div>
+                  ))}
+                  {roleStaff.length > 3 ? (
+                    <button type="button" className={styles.more} onClick={() => setShowAllStaff((value) => !value)}>
+                      {showAllStaff ? "Show fewer" : `Show all ${roleStaff.length}`}
+                    </button>
+                  ) : null}
+                </div>
               </div>
             </section>
           </div>
@@ -562,156 +580,160 @@ export function PermissionsEditor({
       ) : null}
 
       {tab === "overrides" ? (
-        <div className={styles.panel}>
-          <input
-            className={styles.search}
-            value={staffQuery}
-            onChange={(event) => setStaffQuery(event.target.value)}
-            placeholder="Search staff"
-            aria-label="Search staff"
-          />
-          {filteredStaff.map((member) => (
-            <button
-              key={member.id}
-              type="button"
-              className={styles.staffRow}
-              onClick={() => setSelectedStaffId(member.id)}
-            >
-              <span>
-                <strong>{member.name}</strong> · {member.baseRole}
-              </span>
-              <span>
-                {member.customPolicyIds.length} policies · {member.overrideCount} overrides
-              </span>
-            </button>
-          ))}
+        <div className={styles.panel} data-testid="staff-overrides-panel">
           {selectedStaff ? (
-            <div style={{ marginTop: 16 }}>
-              <h2>{selectedStaff.name}</h2>
-              <p className={styles.note}>Base role: {selectedStaff.baseRole}</p>
-              <div className={styles.overrideGrid}>
-                {customPolicies.map((policy) => {
-                  const attached = selectedStaff.customPolicyIds.includes(policy.id);
-                  return (
-                    <label key={policy.id}>
-                      <input
-                        type="checkbox"
-                        checked={attached}
-                        onChange={async (event) => {
-                          const result = await setStaffPolicyAssignmentAction({
-                            profileId: selectedStaff.id,
-                            policyId: policy.id,
-                            assigned: event.target.checked,
-                          });
-                          if (!result.ok) setFeedback({ kind: "err", text: result.error });
-                          else window.location.reload();
-                        }}
-                      />{" "}
-                      {policy.name}
-                    </label>
-                  );
-                })}
-              </div>
-              <h3>Overrides</h3>
-              {overrides
-                .filter((override) => override.profileId === selectedStaff.id)
-                .map((override) => (
-                  <div key={override.id} className={styles.staffRow}>
-                    <span>
-                      {override.targetType} {override.targetKey}: view {override.viewMode}, edit {override.editMode}, delete{" "}
-                      {override.deleteMode}
-                      {override.reason ? ` — ${override.reason}` : ""}
-                    </span>
-                    <button
-                      type="button"
-                      className={`${styles.btn} ${styles.ghost}`}
-                      onClick={async () => {
-                        const result = await deleteStaffOverrideAction(override.id);
-                        if (!result.ok) setFeedback({ kind: "err", text: result.error });
-                        else setOverrides((current) => current.filter((item) => item.id !== override.id));
-                      }}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ))}
-              <div className={styles.overrideGrid}>
-                <Select
-                  aria-label="Override target type"
-                  value={overrideDraft.targetType}
-                  options={[
-                    { value: "page", label: "Page" },
-                    { value: "category", label: "Category" },
-                  ]}
-                  onChange={(value) => setOverrideDraft({ ...overrideDraft, targetType: value as "page" | "category" })}
-                />
-                <input
-                  value={overrideDraft.targetKey}
-                  onChange={(event) => setOverrideDraft({ ...overrideDraft, targetKey: event.target.value })}
-                  aria-label="Override target key"
-                />
-                {(["viewMode", "editMode", "deleteMode"] as const).map((field) => (
-                  <Select
-                    key={field}
-                    aria-label={field}
-                    value={overrideDraft[field]}
-                    options={[
-                      { value: "inherit", label: `${field} inherit` },
-                      { value: "allow", label: `${field} allow` },
-                      { value: "deny", label: `${field} deny` },
-                    ]}
-                    onChange={(value) => setOverrideDraft({ ...overrideDraft, [field]: value })}
-                  />
-                ))}
-                <input
-                  value={overrideDraft.reason}
-                  onChange={(event) => setOverrideDraft({ ...overrideDraft, reason: event.target.value })}
-                  placeholder="Reason"
-                  aria-label="Override reason"
-                />
-                <input
-                  type="date"
-                  value={overrideDraft.expiresAt}
-                  onChange={(event) => setOverrideDraft({ ...overrideDraft, expiresAt: event.target.value })}
-                  aria-label="Override expiry"
-                />
+            <>
+              <div className={styles.panelHead}>
                 <button
                   type="button"
-                  className={`${styles.btn} ${styles.primary}`}
-                  onClick={async () => {
-                    const result = await saveStaffOverrideAction({
-                      profileId: selectedStaff.id,
-                      targetType: overrideDraft.targetType,
-                      targetKey: overrideDraft.targetKey,
-                      viewMode: overrideDraft.viewMode,
-                      editMode: overrideDraft.editMode,
-                      deleteMode: overrideDraft.deleteMode,
-                      reason: overrideDraft.reason,
-                      expiresAt: overrideDraft.expiresAt ? `${overrideDraft.expiresAt}T23:59:59.000Z` : null,
-                    });
-                    if (!result.ok) setFeedback({ kind: "err", text: result.error });
-                    else window.location.reload();
-                  }}
+                  className={`${styles.btn} ${styles.ghost}`}
+                  onClick={() => setSelectedStaffId(null)}
                 >
+                  Back
+                </button>
+                <div className={styles.panelHeadMain}>
+                  <h2>{selectedStaff.name}</h2>
+                  <p className={styles.note}>Base role: {selectedStaff.baseRole}</p>
+                </div>
+                <button type="button" className={`${styles.btn} ${styles.primary}`} onClick={saveOverride}>
                   Save override
                 </button>
               </div>
-            </div>
-          ) : null}
+              <div className={styles.panelScroll} data-testid="staff-override-scroll">
+                <div className={styles.overrideGrid}>
+                  {customPolicies.map((policy) => {
+                    const attached = selectedStaff.customPolicyIds.includes(policy.id);
+                    return (
+                      <label key={policy.id}>
+                        <input
+                          type="checkbox"
+                          checked={attached}
+                          onChange={async (event) => {
+                            const result = await setStaffPolicyAssignmentAction({
+                              profileId: selectedStaff.id,
+                              policyId: policy.id,
+                              assigned: event.target.checked,
+                            });
+                            if (!result.ok) setFeedback({ kind: "err", text: result.error });
+                            else window.location.reload();
+                          }}
+                        />{" "}
+                        {policy.name}
+                      </label>
+                    );
+                  })}
+                </div>
+                <h3>Overrides</h3>
+                {overrides
+                  .filter((override) => override.profileId === selectedStaff.id)
+                  .map((override) => (
+                    <div key={override.id} className={styles.staffRow}>
+                      <span>
+                        {override.targetType} {override.targetKey}: view {override.viewMode}, edit {override.editMode}, delete{" "}
+                        {override.deleteMode}
+                        {override.reason ? ` — ${override.reason}` : ""}
+                      </span>
+                      <button
+                        type="button"
+                        className={`${styles.btn} ${styles.ghost}`}
+                        onClick={async () => {
+                          const result = await deleteStaffOverrideAction(override.id);
+                          if (!result.ok) setFeedback({ kind: "err", text: result.error });
+                          else setOverrides((current) => current.filter((item) => item.id !== override.id));
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                <div className={styles.overrideGrid}>
+                  <Select
+                    aria-label="Override target type"
+                    value={overrideDraft.targetType}
+                    options={[
+                      { value: "page", label: "Page" },
+                      { value: "category", label: "Category" },
+                    ]}
+                    onChange={(value) => setOverrideDraft({ ...overrideDraft, targetType: value as "page" | "category" })}
+                  />
+                  <input
+                    value={overrideDraft.targetKey}
+                    onChange={(event) => setOverrideDraft({ ...overrideDraft, targetKey: event.target.value })}
+                    aria-label="Override target key"
+                  />
+                  {(["viewMode", "editMode", "deleteMode"] as const).map((field) => (
+                    <Select
+                      key={field}
+                      aria-label={field}
+                      value={overrideDraft[field]}
+                      options={[
+                        { value: "inherit", label: `${field} inherit` },
+                        { value: "allow", label: `${field} allow` },
+                        { value: "deny", label: `${field} deny` },
+                      ]}
+                      onChange={(value) => setOverrideDraft({ ...overrideDraft, [field]: value })}
+                    />
+                  ))}
+                  <input
+                    value={overrideDraft.reason}
+                    onChange={(event) => setOverrideDraft({ ...overrideDraft, reason: event.target.value })}
+                    placeholder="Reason"
+                    aria-label="Override reason"
+                  />
+                  <input
+                    type="date"
+                    value={overrideDraft.expiresAt}
+                    onChange={(event) => setOverrideDraft({ ...overrideDraft, expiresAt: event.target.value })}
+                    aria-label="Override expiry"
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <input
+                className={styles.search}
+                value={staffQuery}
+                onChange={(event) => setStaffQuery(event.target.value)}
+                placeholder="Search staff"
+                aria-label="Search staff"
+              />
+              <div className={styles.panelScroll} data-testid="staff-list-scroll">
+                {filteredStaff.length === 0 ? <p className={styles.note}>No staff match that search.</p> : null}
+                {filteredStaff.map((member) => (
+                  <button
+                    key={member.id}
+                    type="button"
+                    className={styles.staffRow}
+                    onClick={() => setSelectedStaffId(member.id)}
+                  >
+                    <span>
+                      <strong>{member.name}</strong> · {member.baseRole}
+                    </span>
+                    <span>
+                      {member.customPolicyIds.length} policies · {member.overrideCount} overrides
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       ) : null}
 
       {tab === "log" ? (
-        <div className={styles.panel}>
-          {changeLog.length === 0 ? <p className={styles.note}>No permission changes have been logged yet.</p> : null}
-          {changeLog.map((entry) => (
-            <div key={entry.id} className={styles.logRow}>
-              <span>
-                <strong>{entry.actorName}</strong> {entry.summary}
-              </span>
-              <time dateTime={entry.occurredAt}>{new Date(entry.occurredAt).toLocaleString("en-GB")}</time>
-            </div>
-          ))}
+        <div className={styles.panel} data-testid="change-log-panel">
+          <div className={styles.panelScroll} data-testid="change-log-scroll">
+            {changeLog.length === 0 ? <p className={styles.note}>No permission changes have been logged yet.</p> : null}
+            {changeLog.map((entry) => (
+              <div key={entry.id} className={styles.logRow}>
+                <span>
+                  <strong>{entry.actorName}</strong> {entry.summary}
+                </span>
+                <time dateTime={entry.occurredAt}>{new Date(entry.occurredAt).toLocaleString("en-GB")}</time>
+              </div>
+            ))}
+          </div>
         </div>
       ) : null}
 
