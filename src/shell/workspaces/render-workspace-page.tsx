@@ -53,6 +53,7 @@ import { PlanScreen } from "@/features/reviews/screens/PlanScreen";
 import { ReviewBoardScreen } from "@/features/reviews/screens/ReviewBoardScreen";
 import { ClosedDaysScreen } from "@/features/calendar/screens/ClosedDaysScreen";
 import { PermissionsScreen } from "@/features/permissions/screens/PermissionsScreen";
+import { StaffRolesScreen } from "@/features/staff-roles/screens/StaffRolesScreen";
 import { SettingsScreen } from "@/features/reviews/screens/SettingsScreen";
 import { AccountScreen } from "@/features/account/screens/AccountScreen";
 import { accountSettingsPath, accountTabFromReviewSettings } from "@/features/account/account-tabs";
@@ -694,6 +695,8 @@ export async function renderWorkspacePage(
         return reviewSettingsPage("management", search);
       case "settings/closed-days":
         return <ClosedDaysScreen />;
+      case "staff-roles":
+        return <StaffRolesScreen />;
       case "permissions":
         return <PermissionsScreen />;
       case "roles":

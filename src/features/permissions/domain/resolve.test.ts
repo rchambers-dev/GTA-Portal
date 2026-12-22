@@ -275,6 +275,16 @@ describe("fallback and catalog", () => {
     expect(fallbackPageAccess({ ...session, account: { ...session.account, baseRole: "Administrator" } })["staff.permissions"].view).toBe(
       false,
     );
+    expect(sessionCanViewPage(session, "staff.staff-roles")).toBe(true);
+    expect(
+      sessionCanViewPage(
+        { ...session, pageAccess: {}, pageAccessMigrated: true },
+        "staff.staff-roles",
+      ),
+    ).toBe(true);
+    expect(fallbackPageAccess({ ...session, account: { ...session.account, baseRole: "Administrator" } })["staff.staff-roles"].view).toBe(
+      false,
+    );
   });
 
   it("seeds every catalog page in the migration", () => {
@@ -284,6 +294,7 @@ describe("fallback and catalog", () => {
     );
     expect(sql).not.toMatch(/drop table[\s\S]*staff_page_access/i);
     for (const page of PORTAL_PAGES) {
+      if (page.key === "staff.staff-roles") continue;
       expect(sql).toContain(`'${page.key}'`);
     }
     expect(sql).toContain("has_page_access");

@@ -5,7 +5,7 @@ import { STAFF_BASE_NAV, MENTOR_NAV_SECTIONS, CURRICULUM_NAV } from "./nav-manif
 import { isMentorStaffSession } from "@/lib/permissions/workspace";
 import { pageKeyForHref } from "@/features/permissions/domain/catalog";
 import { sessionCanViewPage } from "@/features/permissions/domain/fallback";
-import { PERMISSIONS_PAGE_KEY } from "@/features/permissions/domain/types";
+import { PERMISSIONS_PAGE_KEY, STAFF_ROLES_PAGE_KEY } from "@/features/permissions/domain/types";
 
 function marketingSection(workspace: "administration" | "management") {
   const records = PERMISSIONS.ADMIN_RECORDS_MANAGE;
@@ -107,6 +107,11 @@ function staffSection(workspace: "administration" | "management") {
       permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW,
     });
     items.push({
+      href: "/management/staff-roles",
+      label: "Staff roles",
+      permission: PERMISSIONS.MANAGEMENT_ROLES_ASSIGN,
+    });
+    items.push({
       href: "/management/permissions",
       label: "Permissions",
       permission: PERMISSIONS.MANAGEMENT_ROLES_ASSIGN,
@@ -136,7 +141,7 @@ function onboardingSection(workspace: "administration" | "management") {
 
 function canSeeNavItem(session: EffectiveSession, item: NavSection["items"][number]): boolean {
   const pageKey = pageKeyForHref(item.href);
-  if (pageKey === PERMISSIONS_PAGE_KEY) {
+  if (pageKey === PERMISSIONS_PAGE_KEY || pageKey === STAFF_ROLES_PAGE_KEY) {
     return session.account.baseRole === "Management" && sessionCanViewPage(session, pageKey);
   }
   if (session.pageAccess && pageKey) {

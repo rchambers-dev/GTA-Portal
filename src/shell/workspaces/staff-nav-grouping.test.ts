@@ -297,7 +297,7 @@ describe("sidebar grouping", () => {
     });
     expect(
       management.find((section) => section.title === "Staff Management")?.items.map((item) => item.label),
-    ).toEqual(["Staff Records", "Closed days", "Permissions"]);
+    ).toEqual(["Staff Records", "Closed days", "Staff roles", "Permissions"]);
 
     const recordsWithoutWorkspace = resolveNavigation(
       session("management", [PERMISSIONS.ADMIN_USERS_MANAGE]),

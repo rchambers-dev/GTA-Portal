@@ -3,14 +3,18 @@ import { hasPermission } from "@/lib/permissions/effective-permissions";
 import { PERMISSIONS } from "@/lib/permissions/capabilities";
 import { PORTAL_PAGES, pageKeyForHref } from "./catalog";
 import type { EffectivePageAccess, PageAccessMap } from "./types";
-import { PERMISSIONS_PAGE_KEY } from "./types";
+import { PERMISSIONS_PAGE_KEY, STAFF_ROLES_PAGE_KEY } from "./types";
+
+function isManagementOnlyPage(pageKey: string): boolean {
+  return pageKey === PERMISSIONS_PAGE_KEY || pageKey === STAFF_ROLES_PAGE_KEY;
+}
 
 function fallbackAccess(session: EffectiveSession, pageKey: string): EffectivePageAccess {
   const page = PORTAL_PAGES.find((item) => item.key === pageKey);
   const role = session.account.baseRole;
   let view = false;
 
-  if (pageKey === PERMISSIONS_PAGE_KEY) {
+  if (isManagementOnlyPage(pageKey)) {
     view = role === "Management";
   } else if (page) {
     const hrefs = [page.route, ...page.aliases];
@@ -28,7 +32,7 @@ function fallbackAccess(session: EffectiveSession, pageKey: string): EffectivePa
 }
 
 function fallbackHrefAllowed(session: EffectiveSession, href: string, pageKey: string): boolean {
-  if (pageKey === PERMISSIONS_PAGE_KEY) return session.account.baseRole === "Management";
+  if (isManagementOnlyPage(pageKey)) return session.account.baseRole === "Management";
   if (href.startsWith("/management") || href.startsWith("/reports")) {
     if (!hasPermission(session, PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW) && session.account.workspace !== "management") {
       if (session.account.workspace !== "administration") return false;
@@ -94,7 +98,13 @@ export function sessionPageAccess(session: EffectiveSession): PageAccessMap {
 }
 
 export function sessionCanViewPage(session: EffectiveSession, pageKey: string): boolean {
-  if (pageKey === PERMISSIONS_PAGE_KEY && session.account.baseRole !== "Management") return false;
-  if (session.pageAccess) return Boolean(session.pageAccess[pageKey]?.view);
+  if (isManagementOnlyPage(pageKey) && session.account.baseRole !== "Management") return false;
+  if (session.pageAccess) {
+    const access = session.pageAccess[pageKey];
+    if (access) return Boolean(access.view);
+    // New catalog pages can ship before portal_pages is migrated.
+    if (pageKey === STAFF_ROLES_PAGE_KEY) return fallbackAccess(session, pageKey).view;
+    return false;
+  }
   return fallbackAccess(session, pageKey).view;
 }
