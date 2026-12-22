@@ -68,9 +68,9 @@
   position: relative;
   display: flex;
   align-items: center;
-  flex: 0 1 324px;
+  flex: 0 1 340px;
   min-width: 14rem;
-  max-width: 324px;
+  max-width: 340px;
 }
 .searchIcon {
   position: absolute;

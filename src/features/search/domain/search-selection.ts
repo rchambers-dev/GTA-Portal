@@ -2,7 +2,7 @@ import { canManageApprenticeProgramme } from "@/features/administration/domain/a
 import { isAssignedGtaId } from "@/features/administration/domain/apprentice-record";
 import { apprenticeLearnerPath, canAssignApprenticeTutor } from "@/features/administration/domain/apprentice-tutor";
 import { canManageEmployers, isAssignedEmployerId } from "@/features/administration/domain/employer-record";
-import { emptySearchCriteria, type SearchCriteria } from "./search-criteria";
+import { emptySearchCriteria, parseSearchCriteria, type SearchCriteria } from "./search-criteria";
 
 export type SearchWorkspace = "staff" | "administration" | "management";
 
@@ -91,4 +91,36 @@ export function searchHref(input: {
   if (input.selection) params.set("open", selectionOpenValue(input.selection));
   const queryString = params.toString();
   return `/${input.workspace}/search${queryString ? `?${queryString}` : ""}`;
+}
+
+export type SearchLocation = {
+  query: string;
+  criteria: SearchCriteria;
+  selection: SearchSelectionParse;
+};
+
+/** Reads q, filters, and open from a location search string, including a leading `?`. */
+export function parseSearchLocation(search: string): SearchLocation {
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  return {
+    query: params.get("q")?.trim() ?? "",
+    criteria: parseSearchCriteria({
+      filter: params.get("filter") ?? undefined,
+      type: params.get("type") ?? undefined,
+      status: params.get("status") ?? undefined,
+      programme: params.get("programme") ?? undefined,
+      tutor: params.get("tutor") ?? undefined,
+      review: params.get("review") ?? undefined,
+      concern: params.get("concern") ?? undefined,
+    }),
+    selection: parseSearchSelection(params.get("open") ?? undefined),
+  };
+}
+
+export function writeSearchUrl(href: string, mode: "replace" | "push" = "replace"): void {
+  if (typeof window === "undefined") return;
+  const current = window.history.state;
+  const state = current && typeof current === "object" ? current : { __NA: true };
+  if (mode === "push") History.prototype.pushState.call(window.history, state, "", href);
+  else History.prototype.replaceState.call(window.history, state, "", href);
 }

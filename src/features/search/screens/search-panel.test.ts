@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { EmployerListItem } from "@/features/administration/domain/employer-record";
 import { emptySearchCriteria, parseSearchCriteria, type SearchCriteria } from "../domain/search-criteria";
-import type { SearchDirectory, SearchLearner } from "../domain/search-directory";
+import type { SearchDirectory, SearchDirectoryCorpus, SearchLearner } from "../domain/search-directory";
 import type { SearchPanelAccess } from "../domain/search-selection";
 import { SearchView } from "./SearchView";
 
@@ -23,6 +23,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => undefined, push: () => undefined, replace: () => undefined }),
   usePathname: () => "/administration/search",
   useSearchParams: () => new URLSearchParams(),
+}));
+
+vi.mock("./search-actions", () => ({
+  loadSearchEmployerAction: vi.fn(async () => ({ employer: null, loadError: null })),
 }));
 
 vi.mock("../../administration/screens/employer-actions", () => ({
@@ -111,7 +115,7 @@ const directory: SearchDirectory = {
       id: "GTA-C-000042",
       name: "Maya Henshaw",
       detail: "BCA",
-      searchText: "Maya Henshaw",
+      searchText: "Maya Henshaw BCA",
       programmeId: "prog-1",
       statusLabel: "Active",
       active: true,
@@ -134,16 +138,35 @@ const reader: SearchPanelAccess = {
   canAssignTutor: false,
 };
 
-function render(props: Partial<Parameters<typeof SearchView>[0]> = {}) {
+function corpusFrom(page: SearchDirectory): SearchDirectoryCorpus {
+  return {
+    programmes: page.programmes,
+    tutors: page.tutors,
+    learners: page.learners,
+    employers: page.employers,
+    candidates: page.candidates,
+    loadError: page.loadError,
+  };
+}
+
+function render(
+  props: Partial<Parameters<typeof SearchView>[0]> & {
+    page?: SearchDirectory;
+    selection?: Parameters<typeof SearchView>[0]["initialSelection"];
+    record?: Parameters<typeof SearchView>[0]["initialRecord"];
+  } = {},
+) {
+  const page = props.page ?? directory;
   return renderToStaticMarkup(
     createElement(SearchView, {
       workspace: "administration",
-      page: directory,
-      selection: null,
-      selectionInvalid: false,
-      record: null,
-      access: editor,
-      ...props,
+      corpus: props.corpus ?? corpusFrom(page),
+      initialQuery: props.initialQuery ?? page.query,
+      initialCriteria: props.initialCriteria ?? page.criteria,
+      initialSelection: props.initialSelection ?? props.selection ?? null,
+      selectionInvalid: props.selectionInvalid ?? false,
+      initialRecord: props.initialRecord ?? props.record ?? null,
+      access: props.access ?? editor,
     }),
   );
 }
@@ -329,7 +352,7 @@ describe("search page", () => {
         totals: { learners: 30, employers: 0, applicants: 0 },
       },
     });
-    expect(html).toContain("30 apprentices · A–Z");
+    expect(html).toContain("1 apprentice · A–Z");
     expect(html).toContain("In learning");
     expect(html).toContain("Level 3 Engineering Technician");
     expect(html).toContain("Priya Shah");
@@ -339,14 +362,11 @@ describe("search page", () => {
     expect(html).not.toContain("Show more");
     expect(html).not.toContain("data-show-more");
     expect(html).toContain(
-      'href="/administration/search?q=bca&amp;type=apprentices&amp;status=in_learning&amp;programme=prog-1&amp;tutor=tutor-1&amp;review=1&amp;concern=1"',
+      'href="/administration/search?q=bca&amp;type=apprentices&amp;status=in_learning&amp;programme=prog-1&amp;tutor=tutor-1&amp;review=1&amp;concern=1&amp;open=employer%3AGTA-EMP-000011"',
     );
-    const close = html.match(/<a[^>]*data-employer-close="true"[^>]*>/)?.[0] ?? "";
-    expect(close).toContain(
-      'href="/administration/search?q=bca&amp;type=apprentices&amp;status=in_learning&amp;programme=prog-1&amp;tutor=tutor-1&amp;review=1&amp;concern=1"',
-    );
-    expect(close).not.toContain("open=");
+    expect(html).toContain('data-employer-close="true"');
     expect(html).toContain('data-employer-slideover="search"');
+    expect(html).toContain('name="open" value="employer:GTA-EMP-000011"');
   });
 
   it("leaves employer filters unused when the record type is employers", () => {
@@ -406,7 +426,6 @@ describe("search page", () => {
     expect(html).not.toContain("open=apprentice");
     expect(html).toContain('data-employer-close="true"');
     expect(html).toContain('data-employer-backdrop="true"');
-    expect(html).toContain('href="/administration/search?q=bca"');
     expect(html).toContain('aria-current="page"');
     expect(html).not.toContain("Nothing open");
   });
@@ -456,7 +475,7 @@ describe("search page", () => {
     expect(search).toContain("#ffffff");
     expect(search).toContain("#d1d5de");
     expect(search).toContain("#24324f");
-    expect(search).toContain("flex: 0 1 324px");
+    expect(search).toContain("flex: 0 1 340px");
     expect(search).toContain("min-width: 14rem");
     expect(search).toContain("gap: 6px");
     expect(search).toMatch(/\.toolbarSelect \{[\s\S]*flex: none;/);
@@ -472,6 +491,12 @@ describe("search page", () => {
     const toolbar = readFileSync(new URL("./SearchToolbar.tsx", import.meta.url), "utf8");
     expect(toolbar).not.toContain('from "@/components/ui/Select"');
     expect(toolbar).toContain("FilterSelect");
+    expect(toolbar).not.toContain("useRouter");
+    expect(toolbar).not.toContain("router.replace");
+    expect(toolbar).not.toContain("router.push");
+    expect(view).toContain("filterSearchDirectory");
+    expect(view).toContain("writeSearchUrl");
+    expect(view).toContain("popstate");
     const filter = readFileSync(new URL("./FilterSelect.tsx", import.meta.url), "utf8");
     expect(filter).toContain('from "@/components/ui/Select"');
   });
