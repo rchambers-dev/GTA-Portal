@@ -1,8 +1,11 @@
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
 import { PERMISSIONS } from "@/lib/permissions/capabilities";
-import type { EffectiveSession, WorkspaceId } from "@/lib/portal/types";
+import type { EffectiveSession, NavSection, WorkspaceId } from "@/lib/portal/types";
+import { SidebarSections } from "../SidebarNavigation";
 import { MENTOR_NAV_SECTIONS, STAFF_BASE_NAV } from "./nav-manifests";
 import { resolveNavigation } from "./resolve-navigation";
 
@@ -35,6 +38,25 @@ function labels(workspace: "administration" | "management") {
       PERMISSIONS.MESSAGES_VIEW,
     ]),
   );
+}
+
+function spine(sections: NavSection[]) {
+  return sections.map((section) => section.title ?? section.items.map((item) => item.label));
+}
+
+function renderSidebar(navigation: NavSection[], pathname: string, focused: string | null = null) {
+  return renderToStaticMarkup(
+    createElement(SidebarSections, {
+      navigation,
+      pathname,
+      focused,
+      onToggle: () => undefined,
+    }),
+  );
+}
+
+function dividerCount(html: string) {
+  return html.match(/role="separator"/g)?.length ?? 0;
 }
 
 describe("sidebar grouping", () => {
@@ -78,6 +100,7 @@ describe("sidebar grouping", () => {
       expect(top?.items.map((item) => item.label)).not.toContain("Add apprentice");
       expect(top?.items.map((item) => item.label)).not.toContain("Closed days");
       expect(top?.items.map((item) => item.label)).not.toContain("Apprentice progression BRAG");
+      expect(top?.items.map((item) => item.label)).not.toContain("Safeguarding");
       expect(top?.items.find((item) => item.href === `/${workspace}/search`)?.label).toBe("Directory");
       const apprentice = sections.find((section) => section.title === "Apprentice");
       if (workspace === "management") {
@@ -92,8 +115,7 @@ describe("sidebar grouping", () => {
         const apprenticeshipIndex = sections.findIndex(
           (section) => section.title === "Apprenticeship Management",
         );
-        expect(apprenticeIndex).toBeGreaterThan(0);
-        expect(apprenticeIndex).toBeLessThan(apprenticeshipIndex);
+        expect(apprenticeIndex).toBeGreaterThan(apprenticeshipIndex);
       } else {
         expect(apprentice).toBeUndefined();
       }
@@ -346,5 +368,110 @@ describe("sidebar grouping", () => {
     expect(mentor.flatMap((section) => section.items).find((item) => item.href === "/staff/search")?.label).toBe(
       "Directory",
     );
+  });
+
+  it("orders Management and Administration into workspace, journey, and governance groups", () => {
+    expect(spine(labels("management"))).toEqual([
+      ["Management Dashboard", "Directory", "Shared Drive", "Messages"],
+      "Marketing & Recruitment",
+      "Onboarding",
+      "Apprenticeship Management",
+      "Apprentice",
+      "Reviews",
+      ["Safeguarding"],
+      "Staff Management",
+    ]);
+    expect(labels("management").map((section) => section.group)).toEqual([
+      "workspace",
+      "journey",
+      "journey",
+      "journey",
+      "journey",
+      "journey",
+      "governance",
+      "governance",
+    ]);
+    expect(spine(labels("administration"))).toEqual([
+      ["Administration Dashboard", "Directory", "Apprentice Account Setup", "Shared Drive", "Messages"],
+      "Marketing & Recruitment",
+      "Onboarding",
+      "Apprenticeship Management",
+      "Reviews",
+      ["Safeguarding"],
+      "Staff Management",
+    ]);
+    expect(labels("administration").map((section) => section.group)).toEqual([
+      "workspace",
+      "journey",
+      "journey",
+      "journey",
+      "journey",
+      "governance",
+      "governance",
+    ]);
+    expect(labels("management").find((section) => section.title === "Staff Management")?.items.map((item) => item.label)).toEqual(
+      ["Staff Records", "Closed days"],
+    );
+  });
+
+  it("renders hairline dividers between remaining groups and hides them when a category is focused", () => {
+    const management = labels("management");
+    const html = renderSidebar(management, "/management/dashboard");
+    expect(dividerCount(html)).toBe(2);
+    expect(html).toContain('role="separator"');
+    expect(html).not.toContain(">Workspace<");
+    expect(html).not.toContain(">Apprentice journey<");
+    expect(html).not.toContain(">Governance");
+    const firstDivider = html.indexOf('role="separator"');
+    const secondDivider = html.indexOf('role="separator"', firstDivider + 1);
+    expect(html.indexOf("Messages")).toBeLessThan(firstDivider);
+    expect(html.indexOf("Marketing")).toBeGreaterThan(firstDivider);
+    expect(html.indexOf("Reviews")).toBeLessThan(secondDivider);
+    expect(html.indexOf("Safeguarding")).toBeGreaterThan(secondDivider);
+
+    const administration = labels("administration");
+    const adminHtml = renderSidebar(administration, "/administration/dashboard");
+    expect(dividerCount(adminHtml)).toBe(2);
+    expect(adminHtml.indexOf("Messages")).toBeLessThan(adminHtml.indexOf('role="separator"'));
+    expect(adminHtml.indexOf("Safeguarding")).toBeGreaterThan(adminHtml.lastIndexOf('role="separator"'));
+
+    const focused = renderSidebar(management, "/management/onboarding", "Onboarding");
+    expect(dividerCount(focused)).toBe(0);
+    expect(focused).toContain(">Onboarding<");
+    expect(focused).not.toContain("Management Dashboard");
+
+    const css = readFileSync(path.join(process.cwd(), "src/shell/SidebarNavigation.module.css"), "utf8");
+    expect(css).toMatch(/\.groupDivider\s*\{[^}]*border-top:\s*1px solid rgb\(255 255 255 \/ 0\.1\)/s);
+    expect(css).toMatch(/\.groupDivider\s*\{[^}]*width:\s*100%/s);
+  });
+
+  it("omits leading, trailing, and duplicate dividers when permissions empty a group", () => {
+    const emptyJourney = resolveNavigation(
+      session("administration", [PERMISSIONS.ADMIN_WORKSPACE_VIEW, PERMISSIONS.MESSAGES_VIEW]),
+    );
+    expect(spine(emptyJourney)).toEqual([
+      ["Administration Dashboard", "Directory", "Messages"],
+      ["Safeguarding"],
+    ]);
+    expect(emptyJourney.map((section) => section.group)).toEqual(["workspace", "governance"]);
+    expect(dividerCount(renderSidebar(emptyJourney, "/administration/dashboard"))).toBe(1);
+
+    const journeyOnly = resolveNavigation(session("management", [PERMISSIONS.ADMIN_RECORDS_MANAGE]));
+    expect(spine(journeyOnly)).toEqual([
+      "Marketing & Recruitment",
+      "Onboarding",
+      "Apprenticeship Management",
+      "Reviews",
+    ]);
+    expect(journeyOnly.every((section) => section.group === "journey")).toBe(true);
+    expect(dividerCount(renderSidebar(journeyOnly, "/management/marketing"))).toBe(0);
+
+    const reviewsOnly = resolveNavigation(session("administration", [PERMISSIONS.REVIEWS_MANAGE]));
+    expect(spine(reviewsOnly)).toEqual(["Reviews"]);
+    expect(dividerCount(renderSidebar(reviewsOnly, "/reviews"))).toBe(0);
+
+    const staff = resolveNavigation(session("staff", [PERMISSIONS.STAFF_WORKSPACE_VIEW]));
+    expect(staff.every((section) => section.group === undefined)).toBe(true);
+    expect(dividerCount(renderSidebar(staff, "/staff/dashboard"))).toBe(0);
   });
 });

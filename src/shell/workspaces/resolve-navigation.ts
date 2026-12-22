@@ -1,4 +1,4 @@
-import type { EffectiveSession, NavSection } from "@/lib/portal/types";
+import type { EffectiveSession, NavGroupId, NavSection } from "@/lib/portal/types";
 import { hasPermission } from "@/lib/permissions/effective-permissions";
 import { PERMISSIONS } from "@/lib/permissions/capabilities";
 import { STAFF_BASE_NAV, MENTOR_NAV_SECTIONS, CURRICULUM_NAV } from "./nav-manifests";
@@ -168,6 +168,10 @@ function filterSections(
     .filter((s): s is NavSection => s !== null);
 }
 
+function grouped(group: NavGroupId, section: NavSection): NavSection {
+  return { ...section, group };
+}
+
 export function resolveNavigation(session: EffectiveSession): NavSection[] {
   const { workspace } = session.account;
 
@@ -253,44 +257,50 @@ export function resolveNavigation(session: EffectiveSession): NavSection[] {
   }
 
   if (workspace === "management") {
-    // Order follows Temp Portal management spine; extras slotted into the journey.
     return filterSections(session, [
-      {
+      grouped("workspace", {
         items: [
           { href: "/management/dashboard", label: "Management Dashboard", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
           { href: "/management/search", label: "Directory", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
           { href: "/management/shared-drive", label: "Shared Drive", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
           { href: "/management/messages", label: "Messages", permission: PERMISSIONS.MESSAGES_VIEW },
+        ],
+      }),
+      grouped("journey", marketingSection("management")),
+      grouped("journey", onboardingSection("management")),
+      grouped("journey", apprenticeshipManagementSection("management")),
+      grouped("journey", apprenticeSection()),
+      grouped("journey", reviewsSection("management")),
+      grouped("governance", {
+        items: [
           { href: "/management/safeguarding", label: "Safeguarding", permission: PERMISSIONS.MANAGEMENT_WORKSPACE_VIEW },
         ],
-      },
-      apprenticeSection(),
-      apprenticeshipManagementSection("management"),
-      staffSection("management"),
-      marketingSection("management"),
-      onboardingSection("management"),
-      reviewsSection("management"),
+      }),
+      grouped("governance", staffSection("management")),
     ]);
   }
 
   if (workspace === "administration") {
-    // Order follows Temp Portal administration spine; extras slotted alongside.
     return filterSections(session, [
-      {
+      grouped("workspace", {
         items: [
           { href: "/administration/dashboard", label: "Administration Dashboard", permission: PERMISSIONS.ADMIN_WORKSPACE_VIEW },
           { href: "/administration/search", label: "Directory", permission: PERMISSIONS.ADMIN_WORKSPACE_VIEW },
           { href: "/administration/accounts", label: "Apprentice Account Setup", permission: PERMISSIONS.ADMIN_USERS_MANAGE },
           { href: "/administration/shared-drive", label: "Shared Drive", permission: PERMISSIONS.ADMIN_RECORDS_MANAGE },
           { href: "/administration/messages", label: "Messages", permission: PERMISSIONS.MESSAGES_VIEW },
+        ],
+      }),
+      grouped("journey", marketingSection("administration")),
+      grouped("journey", onboardingSection("administration")),
+      grouped("journey", apprenticeshipManagementSection("administration")),
+      grouped("journey", reviewsSection("administration")),
+      grouped("governance", {
+        items: [
           { href: "/administration/safeguarding", label: "Safeguarding", permission: PERMISSIONS.ADMIN_WORKSPACE_VIEW },
         ],
-      },
-      apprenticeshipManagementSection("administration"),
-      staffSection("administration"),
-      marketingSection("administration"),
-      onboardingSection("administration"),
-      reviewsSection("administration"),
+      }),
+      grouped("governance", staffSection("administration")),
     ]);
   }
 

@@ -80,7 +80,11 @@ export type NavItem = {
   permission: string;
 };
 
+/** Visual groups for Management and Administration. Hairline dividers sit between groups. */
+export type NavGroupId = "workspace" | "journey" | "governance";
+
 export type NavSection = {
   title?: string;
   items: NavItem[];
+  group?: NavGroupId;
 };
