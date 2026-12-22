@@ -82,11 +82,6 @@ export function StaffPackSearchScreen({ fromContext = "management" }: Props) {
       <header className={styles.header}>
         <p className={styles.eyebrow}>Shared across workspaces</p>
         <h1 className={styles.title}>Staff</h1>
-        <p className={styles.description}>
-          Open a staff employment file — legal and HR documents needed before
-          they can be employed. Checklist is assumed until the real form is
-          confirmed.
-        </p>
       </header>
 
       <div className={styles.searchPanel}>

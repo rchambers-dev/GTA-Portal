@@ -38,7 +38,6 @@ export function EmployerConcernsScreen({ filters }: Props) {
     <MentorPageShell
       eyebrow="Progress Mentor · Employers"
       title="Employer Concerns"
-      description="GTA-first case management. Apprentices do not automatically see the employer’s raw concern. Opens the shared concern case."
       fromLifecycle={filters.from === "lifecycle"}
     >
       <ViewTabs

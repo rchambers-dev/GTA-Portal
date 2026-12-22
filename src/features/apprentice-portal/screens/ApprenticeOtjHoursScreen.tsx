@@ -472,7 +472,6 @@ export function ApprenticeOtjHoursScreen() {
   return (
     <ApprenticePageShell
       title="OTJ hours"
-      description="Log off-the-job training with task details, time, and training type. Track progress toward your programme hours."
     >
       <div className={styles.stack}>
         <section className={styles.otjHero} aria-labelledby="otj-heading">

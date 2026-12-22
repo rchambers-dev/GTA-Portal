@@ -88,7 +88,6 @@ export function CycleView({
     <div className={styles.page} style={{ ["--cycle-name" as string]: nameColumn }}>
       <header className={styles.head}>
         <h1>Review cycle</h1>
-        <p>Search a name, tutor, company or postcode.</p>
       </header>
       {page.loadError ? <p className={styles.error} role="alert">{page.loadError}</p> : null}
       {page.loadError ? null : (

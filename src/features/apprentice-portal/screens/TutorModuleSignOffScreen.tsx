@@ -133,10 +133,6 @@ export function TutorModuleSignOffScreen() {
       <header className={styles.header}>
         <p className={styles.eyebrow}>Tutor workspace</p>
         <h1 className={styles.title}>Module sign-offs</h1>
-        <p className={styles.lead}>
-          Everything that needs covering or signing off for your apprentices —
-          completed outcomes, outstanding work, and ask-to-do-again (stubbed).
-        </p>
       </header>
 
       <div className={styles.summary}>

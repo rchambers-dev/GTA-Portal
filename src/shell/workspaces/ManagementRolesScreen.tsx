@@ -11,10 +11,6 @@ export function ManagementRolesScreen() {
     <div className={styles.root}>
       <header className={styles.header}>
         <h1 className={styles.title}>Roles &amp; Responsibilities</h1>
-        <p className={styles.lead}>
-          Temporary Curriculum Editor grants will be managed against live staff
-          profiles. The previous demo account switcher has been removed.
-        </p>
       </header>
 
       <section className={styles.panel}>

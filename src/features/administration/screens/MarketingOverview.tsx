@@ -15,7 +15,6 @@ export function MarketingOverview({
     <ApprenticePageShell
       eyebrow="Marketing & Recruitment"
       title="Overview"
-      description="Open days are managed on their own page. Employers use the same example records as Onboarding. Vacancies, the activity calendar, recruitment actions, and settings are not built."
     >
       <div className={styles.stack} data-marketing-overview={workspace}>
         <p className={styles.previewBanner} role="status">

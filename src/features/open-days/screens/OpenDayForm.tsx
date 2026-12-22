@@ -65,7 +65,6 @@ export function OpenDayForm({
     <ApprenticePageShell
       eyebrow="Marketing & Recruitment"
       title={title}
-      description="Published and closed days can be listed on the website. Draft and cancelled days stay off it. New sign-ups are accepted only while the day is published and bookings are open."
     >
       <form className={admin.stack} data-open-days="form" onSubmit={onSubmit}>
         <OpenDaysNotice banner={mode.banner} savingMessage={mode.savingMessage} error={mode.error} />

@@ -129,7 +129,6 @@ export function CandidatesList(props: CandidatesViewProps) {
       <PageHead
         crumb={<>Onboarding / <span>Applicants</span></>}
         title="Applicants"
-        lede="Recruitment records for people who have not yet started as an apprentice. Nothing is removed automatically — overdue reviews stay on Due for review until you archive them."
         actions={
           <>
             <ExampleChip show={example} />
@@ -411,7 +410,6 @@ export function AddCandidate(props: CandidatesViewProps) {
       <PageHead
         crumb={<>Onboarding / Applicants / <span>Add applicant</span></>}
         title="Add applicant"
-        lede="Manual entry for a new enquiry. An intended intake is a plan date only — it does not book a place. At entry, the personal fields are name, email and phone."
         actions={<ExampleChip show={example} />}
       />
       <div className="form-layout">
@@ -474,7 +472,6 @@ export function InterviewsPage(props: CandidatesViewProps) {
       <PageHead
         crumb={<>Onboarding / <span>Interviews</span></>}
         title="Interviews"
-        lede="Group sessions run on Mondays, with a maximum of 8 applicants. Bank holidays are skipped. Resits are booked on their own dates. An applicant can be interviewed without an employer, but cannot enter Stage 2 until one is confirmed."
         actions={<ExampleChip show={example} />}
       />
       {props.date ? <div className="banner banner-green"><div><strong>Monday {ukDate(props.date)}.</strong> Interviews for this Monday. Group sessions are on Mondays, and bank-holiday Mondays are skipped.</div></div> : null}
@@ -581,7 +578,6 @@ export function OverviewPage(props: CandidatesViewProps) {
       <PageHead
         crumb={<>Onboarding / <span>Overview</span></>}
         title="Applicants overview"
-        lede="A snapshot of the recruitment pipeline. Use the site filter to look at Doncaster or Sheffield on their own."
         actions={
           <>
             <ExampleChip show={example} />
@@ -666,7 +662,6 @@ export function EmployersPage(props: CandidatesViewProps) {
       <PageHead
         crumb={<>Onboarding / <span>Employers & vacancies</span></>}
         title="Employers & vacancies"
-        lede="Employers are the Portal’s employer records. Vacancies sit on an employer and can be offered to applicants. An applicant can have a confirmed employer with no vacancy. Filled and cancelled vacancies are kept, but their places are not available."
         actions={<><ExampleChip show={example} /><Link className="btn-secondary" href={addEmployerHref}>Add employer</Link><Link className="btn" href={`${base}/vacancies${q(example)}`}><Plus /> Add vacancy</Link></>}
       />
       <div className="tabs">
@@ -735,7 +730,6 @@ export function VacanciesPage(props: CandidatesViewProps) {
       <PageHead
         crumb={<>Onboarding / <span>Employers & vacancies</span></>}
         title="Employers & vacancies"
-        lede="Each vacancy belongs to one employer and one programme. Filled, cancelled and on-hold vacancies stay on the list so the history is not lost, but their places cannot be offered."
         actions={<><ExampleChip show={example} /><Link className="btn" href={`${base}/employers${q(example)}`}><Plus /> Add vacancy</Link></>}
       />
       <div className="tabs">
@@ -869,7 +863,6 @@ export function CalendarPage(props: CandidatesViewProps) {
       <PageHead
         crumb={<>Onboarding / <span>Activity calendar</span></>}
         title="Activity calendar"
-        lede="A shared month view for marketing and careers activity at both sites. Assigning an owner does not send a message."
         actions={
           <>
             <ExampleChip show={example} />
@@ -950,7 +943,6 @@ export function ActionsPage(props: CandidatesViewProps) {
       <PageHead
         crumb={<>Onboarding / <span>Actions</span></>}
         title="Actions and decisions"
-        lede="Work that needs an owner and a deadline, including decisions that should be checked later. Overdue deadlines are shown in red."
         actions={<><ExampleChip show={example} /></>}
       />
       <div className="card card-pad">
@@ -1015,7 +1007,6 @@ export function ReportsPage(props: CandidatesViewProps) {
       <PageHead
         crumb={<>Onboarding / <span>Reports</span></>}
         title="Monthly report"
-        lede="A workspace for the month’s recruitment and marketing figures, ready to preview as a Word report. Definitions are provisional and can be changed before this is used for official reporting."
         actions={<ExampleChip show={example} />}
       />
       <form className="card card-pad report-head" method="get">
@@ -1134,7 +1125,6 @@ export function DuePage(props: CandidatesViewProps & { confirmName: string | nul
       <PageHead
         crumb={<>Onboarding / Applicants / <span>Due for review</span></>}
         title="Due for review"
-        lede="Review is due 1 year after the original entry date if the applicant is Responsive, or 3 months if Unresponsive. Switching back to responsive restores 1 year from that original date. Responsiveness is set manually."
         actions={<ExampleChip show={example} />}
       />
       <div className="banner banner-amber"><div><strong>Nothing is deleted automatically.</strong> Applicants stay on this list until you mark them responsive, archive them, or delete them permanently. Archived records can still be found later.</div></div>
@@ -1246,7 +1236,6 @@ export function InductionsPage(props: CandidatesViewProps) {
       <PageHead
         crumb={<>Onboarding / <span>Inductions</span></>}
         title="Inductions"
-        lede="Intake dates are shared across Doncaster and Sheffield, and each intake has its own booking deadline. There is no default deadline and no capacity cap. Missed deadlines are flagged for Anne-Marie — applicants are never moved automatically."
         actions={<ExampleChip show={example} />}
       />
       {example ? <div className="banner banner-amber"><div><strong>Flagged for Anne-Marie.</strong> Katie Shaw was booked onto the 2 Nov intake two days after the 12 Oct deadline, and two applicants booked on 4 Jan are not yet Stage 2 ready. Nobody has been moved or unbooked automatically.</div></div> : null}

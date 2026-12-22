@@ -307,7 +307,6 @@ export function AdminStaffScreen({ eyebrow = "Administration" }: Props) {
       <ApprenticePageShell
         eyebrow={`${eyebrow} · Staff`}
         title="Add a staff member"
-        description="Create their login first. You can set or change their role afterwards."
       >
         <div className={styles.stack}>
           <section className={styles.formGroup}>
@@ -399,7 +398,6 @@ export function AdminStaffScreen({ eyebrow = "Administration" }: Props) {
     <ApprenticePageShell
       eyebrow={`${eyebrow} · Staff`}
       title="Staff"
-      description="Attach one or more job titles per person. Unique titles like CEO can only sit on one staff member. Portal access stays Tutor or Administrator."
       actions={
         <button
           type="button"

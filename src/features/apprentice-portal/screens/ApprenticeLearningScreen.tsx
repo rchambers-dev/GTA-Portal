@@ -77,7 +77,6 @@ export function ApprenticeLearningScreen() {
   return (
     <ApprenticePageShell
       title="My Learning"
-      description="Follow your learning journey. Sessions become available when your tutor releases them. You can come back to released learning any time."
     >
       <div className={styles.stack}>
         {journey.isTest ? (

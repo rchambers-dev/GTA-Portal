@@ -34,7 +34,6 @@ export function OpenDaysList({
     <ApprenticePageShell
       eyebrow="Marketing & Recruitment"
       title="Open days"
-      description="Create the open day headers the public website will read, and open a day to see every sign-up."
       actions={
         <Link className={admin.primaryBtn} href={openDaysPath(workspace, "new")}>
           New open day

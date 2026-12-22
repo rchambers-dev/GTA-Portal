@@ -581,7 +581,6 @@ export function TutorReviewList({
   return (
     <div className={styles.page}>
       <h1 className={styles.title}>{tutorName ? `${tutorName}’s learners` : "Your learners"}</h1>
-      <p className={styles.meta}>Your learners are listed by due date. A review can be filled from two weeks before it is due.</p>
       <input
         className={styles.search}
         aria-label="Search a name, company or postcode"

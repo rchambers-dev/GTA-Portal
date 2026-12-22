@@ -233,7 +233,6 @@ export function ManagementApprenticeRplScreen() {
   return (
     <ApprenticePageShell
       title="Apprentice programme funding (RPL / KSB)"
-      description="Adjust prior learning % against the enrolment’s pinned GTA programme version. Newer published programmes do not move existing learners automatically."
       eyebrow="Management"
     >
       <div className={styles.root}>

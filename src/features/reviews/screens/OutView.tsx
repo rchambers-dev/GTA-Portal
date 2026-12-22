@@ -26,7 +26,6 @@ export function OutView({ page }: { page: OutPage }) {
     <div className={styles.raPage}>
       <header className={styles.head}>
         <h1 className={styles.planTitle}>Out</h1>
-        <p className={styles.meta}>The visit round. Signatures are collected here. Completing the plan day is still the review.</p>
       </header>
       {page.loadError ? <p role="alert">{page.loadError}</p> : null}
       {notice ? <p className={styles.status} role="status">{notice}</p> : null}

@@ -1006,7 +1006,6 @@ export function ApprenticeCvBuilderScreen() {
     <>
     <ApprenticePageShell
       title="CV builder"
-      description="Build a clean, professional CV from your details. Use AI to polish wording — everything saves as you type, then export as PDF or email yourself a copy."
       actions={
         <div className={styles.cvActions} data-print-hide>
           <input

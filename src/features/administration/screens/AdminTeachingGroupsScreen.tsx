@@ -264,7 +264,6 @@ export function AdminTeachingGroupsScreen() {
     <ApprenticePageShell
       eyebrow="Administration"
       title="Teaching Groups"
-      description="Independent tutor-led classes pinned to a GTA Programme Version. Learners from different intakes can share a group when their programme version matches."
       actions={
         <button type="button" className={styles.primaryBtn} onClick={openCreate}>
           Add teaching group

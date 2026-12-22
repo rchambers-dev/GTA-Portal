@@ -499,7 +499,6 @@ export function AdminApprenticeIntakeScreenLive() {
       <ApprenticePageShell
         eyebrow="Administration · Apprentice Intake"
         title="Add an apprentice"
-        description="Capture login, personal details and placement once. Enrolment is created from this form."
       >
         <div className={styles.stack}>
           <section className={styles.formGroup}>
@@ -923,7 +922,7 @@ export function AdminApprenticeIntakeScreenLive() {
       <ApprenticePageShell
         eyebrow="Administration · Apprentice Intake"
         title={active.displayName}
-        description={`${active.apprenticeReference} · finish personal details — pack documents are managed on Apprentices`}
+        description={active.apprenticeReference}
         actions={
           <div className={styles.toolbarActions}>
             <Link
@@ -1120,7 +1119,6 @@ export function AdminApprenticeIntakeScreenLive() {
     <ApprenticePageShell
       eyebrow="Administration"
       title="Apprentice Intake"
-      description="Add apprentices with account and placement in one go. Finish any remaining personal details afterwards. Staff onboarding sits on Management."
       actions={
         <button type="button" className={styles.primaryBtn} onClick={startNew}>
           Start new apprentice

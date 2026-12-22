@@ -36,7 +36,6 @@ export function EmployerRelationshipsScreen({
     <MentorPageShell
       eyebrow="Progress Mentor · Employers"
       title="Employer Relationships"
-      description="Engagement, commitments and contact — not just a contact list. Opens the shared employer record."
       fromLifecycle={fromLifecycle}
       toolbar={
         <div className={queueStyles.filters}>

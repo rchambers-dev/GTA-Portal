@@ -109,7 +109,7 @@ export function ApprenticeModulesScreen() {
   return (
     <ApprenticePageShell
       title="Modules"
-      description={`All ${BLANK_MODULES.length} modules on ${BLANK_APPRENTICE_PROFILE.programmeName}. ${releasedCount} released by your tutor — the rest stay visible but locked until released.`}
+      description={`All ${BLANK_MODULES.length} modules on ${BLANK_APPRENTICE_PROFILE.programmeName}. ${releasedCount} released by your tutor.`}
     >
       <div className={styles.stack}>
         {groups.map((group) => (

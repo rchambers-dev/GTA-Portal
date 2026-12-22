@@ -73,7 +73,6 @@ export function TutorProgrammeDeliveryScreen() {
     <ApprenticePageShell
       eyebrow="Tutor"
       title="Programme delivery"
-      description="Choose your teaching group, open the planned Session, then release the approved learning to the group."
     >
       <div className={styles.root}>
         <div className={styles.purpose}>

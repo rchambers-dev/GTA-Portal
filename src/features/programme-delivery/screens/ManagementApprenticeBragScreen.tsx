@@ -354,7 +354,6 @@ export function ManagementApprenticeBragScreen() {
   return (
     <ApprenticePageShell
       title="Apprentice progression BRAG"
-      description="Training blocks use Blue / Green / Amber / Red against this apprentice’s start date. Gateway 1, Gateway 2 and EPA use Green / Amber / Red (RAG)."
       eyebrow="Apprentice › Apprentice progression BRAG"
     >
       <div className={styles.root}>
