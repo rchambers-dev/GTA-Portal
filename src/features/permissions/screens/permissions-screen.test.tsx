@@ -1,5 +1,7 @@
 /** @vitest-environment happy-dom */
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -181,5 +183,67 @@ describe("Permissions screen", () => {
     const log = [...host.querySelectorAll("button")].find((button) => button.textContent === "Change log");
     act(() => log?.click());
     expect(host.textContent).toContain("Updated Administrator permissions");
+  });
+
+  it("keeps staff overrides and the change log in scrollable fill panels", () => {
+    const host = mount();
+    const overrides = [...host.querySelectorAll("button")].find((button) => button.textContent === "Staff overrides");
+    act(() => overrides?.click());
+
+    const panel = host.querySelector('[data-testid="staff-overrides-panel"]');
+    const search = host.querySelector('input[aria-label="Search staff"]');
+    const staffScroll = host.querySelector('[data-testid="staff-list-scroll"]');
+    expect(panel).toBeTruthy();
+    expect(search).toBeTruthy();
+    expect(staffScroll).toBeTruthy();
+    expect(panel?.contains(search)).toBe(true);
+    expect(panel?.contains(staffScroll)).toBe(true);
+    expect(staffScroll?.contains(search)).toBe(false);
+    expect(staffScroll?.textContent).toContain("Anne-Marie Sanderson");
+    expect(staffScroll?.textContent).toContain("Rob Ruston");
+
+    const staffRow = [...(staffScroll?.querySelectorAll("button") ?? [])].find((button) =>
+      button.textContent?.includes("Charlotte McLaughlin"),
+    );
+    act(() => staffRow?.click());
+    expect(host.querySelector('input[aria-label="Search staff"]')).toBeNull();
+    expect(host.textContent).toContain("Back");
+    expect(host.textContent).toContain("Save override");
+    expect(host.textContent).toContain("Charlotte McLaughlin");
+    const overrideScroll = host.querySelector('[data-testid="staff-override-scroll"]');
+    expect(overrideScroll).toBeTruthy();
+    expect(overrideScroll?.textContent).toContain("Overrides");
+    expect(host.querySelector('[data-testid="staff-overrides-panel"]')?.contains(overrideScroll)).toBe(true);
+
+    const back = [...host.querySelectorAll("button")].find((button) => button.textContent === "Back");
+    act(() => back?.click());
+    expect(host.querySelector('input[aria-label="Search staff"]')).toBeTruthy();
+    expect(host.querySelector('[data-testid="staff-list-scroll"]')).toBeTruthy();
+
+    const log = [...host.querySelectorAll("button")].find((button) => button.textContent === "Change log");
+    act(() => log?.click());
+    const logPanel = host.querySelector('[data-testid="change-log-panel"]');
+    const logScroll = host.querySelector('[data-testid="change-log-scroll"]');
+    expect(logPanel).toBeTruthy();
+    expect(logScroll).toBeTruthy();
+    expect(logPanel?.contains(logScroll)).toBe(true);
+    expect(logScroll?.textContent).toContain("Updated Administrator permissions");
+  });
+
+  it("lets the policy rules card scroll inside the roles layout", () => {
+    const host = mount();
+    const rulesScroll = host.querySelector('[data-testid="policy-rules-scroll"]');
+    expect(rulesScroll).toBeTruthy();
+    expect(rulesScroll?.textContent).toContain("Record scope");
+    expect(rulesScroll?.textContent).toContain("Staff on this role");
+  });
+
+  it("defines fill-and-scroll rules for staff overrides, the change log, and policy rules", () => {
+    const css = readFileSync(path.join(process.cwd(), "src/features/permissions/screens/permissions.module.css"), "utf8");
+    expect(css).toMatch(/\.panel\s*\{[^}]*flex:\s*1;[^}]*min-height:\s*0;[^}]*display:\s*flex;[^}]*flex-direction:\s*column;[^}]*overflow:\s*hidden;/s);
+    expect(css).toMatch(/\.panelScroll\s*\{[^}]*flex:\s*1;[^}]*min-height:\s*0;[^}]*overflow-y:\s*auto;/s);
+    expect(css).toMatch(/\.rpBody\s*\{[^}]*flex:\s*1;[^}]*min-height:\s*0;[^}]*overflow-y:\s*auto;/s);
+    expect(css).toMatch(/\.search\s*\{[^}]*flex:\s*none;/s);
+    expect(css).toMatch(/\.panelHead\s*\{[^}]*flex:\s*none;/s);
   });
 });
